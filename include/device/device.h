@@ -2,13 +2,11 @@
 #define RVISS_DEVICE_DEVICE_H
 
 #include <common.h>
-#include <device/irq.h>
 
 /*
  * MemObject 是一块可映射对象，不保存基址。
  * 具体设备的 init 分配 ctx，并填好 read/write。复位在 init 里完成。
- * update、advance 可以为空。板卡按登记顺序调用 advance（推进逻辑时间）
- * 和 update（刷新输出）。
+ * update 可为空。板卡传入累计逻辑 tick，设备据此推进内部时间。
  * 页表访问靠 object.name 识别 RAM，不在区域上另加标志。
  */
 
@@ -17,8 +15,7 @@ typedef struct MemObject {
   void* ctx;
   bool (*read)(void* ctx, paddr_t offset, int len, word_t* data);
   bool (*write)(void* ctx, paddr_t offset, int len, word_t data);
-  void (*update)(void* ctx);
-  void (*advance)(void* ctx, uint64_t logical_ticks);
+  void (*update)(void* ctx, uint64_t logical_ticks);
 } MemObject;
 
 typedef struct MemRegion {

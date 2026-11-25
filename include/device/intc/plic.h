@@ -5,7 +5,7 @@
 
 /*
  * PLIC。全局只有一个。plic_init 分配并复位。
- * 板卡把 external_irq[0] 接到 CPU 的机器外部中断，[1] 接到监管者外部中断。
+ * 板级读取 context 0 的机器外部中断和 context 1 的监管者外部中断。
  */
 
 #define PLIC_NR_SOURCES 32 /* ID 0 保留；source 1..31 */
@@ -13,18 +13,17 @@
 #define PLIC_NR_CONTEXTS 2
 
 typedef struct Plic {
-  IrqLine* external_irq[PLIC_NR_CONTEXTS];
   uint32_t priority[PLIC_NR_SOURCES];
   uint32_t enable_bits[PLIC_NR_CONTEXTS];
   uint32_t threshold[PLIC_NR_CONTEXTS];
-  uint32_t levels;
   uint32_t pending;
   uint32_t busy;
 } Plic;
 
 MemObject plic_init(void);
-/* 没有编进 PLIC 时这是空符号，调用方要先判断。 */
-void plic_set_source(Plic* plic, unsigned source, bool level)
-    __attribute__((weak));
+/* 只读 context 输出电平，不执行 claim。 */
+bool plic_irq_level(const Plic* plic, unsigned context);
+/* 源电平为高时每步调用，直到 claim/complete 后才能再次挂起。 */
+void plic_set_source(Plic* plic, unsigned source);
 
 #endif /* RVISS_DEVICE_INTC_PLIC_H */

@@ -28,7 +28,9 @@ static ExecResult csr_access(ExecContext* ctx, bool always_write, bool set,
   }
 
   if (do_write) {
-    const word_t value = set ? (old | src) : clear ? (old & ~src) : src;
+    /* mip.SEIP 的硬件电平只参与读 rd，不参与置位或清位的写回。 */
+    const word_t base = addr == CSR_MIP ? ctx->hart->mip : old;
+    const word_t value = set ? (base | src) : clear ? (base & ~src) : src;
     if (!csr_write(ctx->hart, addr, value)) {
       return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
     }

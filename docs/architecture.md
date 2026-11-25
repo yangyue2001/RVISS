@@ -90,7 +90,6 @@ ISS/
 │   ├── memory/image.h      镜像加载（ELF / raw 自动探测）
 │   ├── device/             （与 src/device 同构：框架在顶层，设备按类别分目录）
 │   │   ├── device.h        框架：MmioRegion（不含地址）+ bus_init/mmio_map + devices_tick
-│   │   ├── irq.h           中断线对象 IrqLine（设备只 raise/lower，接线由板子做）
 │   │   ├── char/uart16550.h   各设备的公开接口（实例结构体 + init/reset）
 │   │   ├── timer/clint.h      只被板级代码包含；守护宏含完整路径
 │   │   └── intc/plic.h        （RVISS_DEVICE_CHAR_UART16550_H 等）
@@ -158,6 +157,7 @@ ISS/
 │   │   ├── Kconfig         机器参数：MBASE / MSIZE / PC_RESET_OFFSET
 │   │   ├── machine.h       MachineConfig（内存图/设备地址/复位向量）+ machine_get
 │   │   ├── machine.c       复位 CPU，按板级清单映射设备并接线
+│   │   ├── irq.c           仲裁前采样 UART → PLIC、PLIC/CLINT → hart
 │   │   ├── parts/          每种设备一份：map 映射，connect 接中断
 │   │   └── boards/minimal.c 最小板（内存图取自 Kconfig，设备地址 QEMU virt 风格）
 │   │

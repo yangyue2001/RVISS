@@ -92,12 +92,13 @@ void machine_init(const MachineConfig* cfg) {
   Log("machine: %s", active.name);
   cpu_reset(cfg->reset_pc);
   machine_register(&active);
+  machine_connect_irqs(&active);
 }
 
 void machine_advance(uint64_t logical_ticks) {
   for (int i = 0; i < mem_region_count(); i++) {
     const MemObject* object = &mem_region_at(i)->object;
-    if (object->advance != NULL) object->advance(object->ctx, logical_ticks);
+    if (object->update != NULL) object->update(object->ctx, logical_ticks);
   }
   for (int i = 0; i < nr_parts; i++) {
     if (parts[i].used && parts[i].part->poll != NULL) parts[i].part->poll();
@@ -105,9 +106,6 @@ void machine_advance(uint64_t logical_ticks) {
 }
 
 void machine_update(StepResult* result) {
-  for (int i = 0; i < mem_region_count(); i++) {
-    const MemObject* object = &mem_region_at(i)->object;
-    if (object->update != NULL) object->update(object->ctx);
-  }
+  machine_sample_irqs();
   riscv_step(result);
 }

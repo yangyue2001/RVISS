@@ -12,17 +12,12 @@ static Clint* clint_alloc(void) {
   return &clint;
 }
 
-static void clint_drive(Clint* dev) {
-  for (int hart = 0; hart < CLINT_NHART; hart++) {
-    if (dev->mtime >= dev->mtimecmp[hart])
-      irq_raise(dev->mtimer_irq[hart]);
-    else
-      irq_lower(dev->mtimer_irq[hart]);
-    if (dev->msip[hart] & 1u)
-      irq_raise(dev->msip_irq[hart]);
-    else
-      irq_lower(dev->msip_irq[hart]);
-  }
+bool clint_msip_level(const Clint* dev, unsigned hart) {
+  return hart < CLINT_NHART && dev->msip[hart] != 0;
+}
+
+bool clint_mtip_level(const Clint* dev, unsigned hart) {
+  return hart < CLINT_NHART && dev->mtime >= dev->mtimecmp[hart];
 }
 
 static int msip_hart(paddr_t offset, int len) {
@@ -66,7 +61,7 @@ static void write_reg(uint64_t* reg, int len, unsigned shift, word_t data) {
 }
 
 static bool clint_read(void* ctx, paddr_t offset, int len, word_t* data) {
-  Clint* dev = ctx;
+  const Clint* dev = ctx;
   unsigned shift = 0;
   int hart = msip_hart(offset, len);
   if (hart >= 0) {
@@ -99,7 +94,6 @@ static bool clint_write(void* ctx, paddr_t offset, int len, word_t data) {
       return false;
     }
   }
-  clint_drive(dev);
   return true;
 }
 
@@ -112,15 +106,9 @@ static void clint_reset(void* ctx) {
     dev->msip[hart] = 0;
     dev->mtimecmp[hart] = UINT64_MAX;
   }
-  clint_drive(dev);
 }
 
-static void clint_update(void* ctx) {
-  Assert(ctx != NULL, "CLINT 为空");
-  clint_drive(ctx);
-}
-
-static void clint_advance(void* ctx, uint64_t logical_ticks) {
+static void clint_update(void* ctx, uint64_t logical_ticks) {
   Clint* dev = ctx;
   Assert(dev != NULL, "CLINT 为空");
   if (logical_ticks >= dev->last_ticks) {
@@ -128,7 +116,6 @@ static void clint_advance(void* ctx, uint64_t logical_ticks) {
         logical_ticks / TICKS_PER_MTIME - dev->last_ticks / TICKS_PER_MTIME;
   }
   dev->last_ticks = logical_ticks;
-  clint_drive(dev);
 }
 
 MemObject clint_init(void) {
@@ -141,7 +128,6 @@ MemObject clint_init(void) {
       .read = clint_read,
       .write = clint_write,
       .update = clint_update,
-      .advance = clint_advance,
   };
 }
 

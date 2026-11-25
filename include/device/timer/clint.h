@@ -3,12 +3,10 @@
 
 #include <common.h>
 #include <device/device.h>
-#include <device/irq.h>
 
 /*
  * CLINT 全局唯一。mtime 所有 hart 共用，每 128 个逻辑 tick 加 1。
- * msip、mtimecmp 和中断线按 hart 存放。当前只有 hart 0。
- * 全局只有一个。clint_init 分配并复位。板卡随后把中断线写进 mtimer_irq / msip_irq。
+ * msip、mtimecmp 按 hart 存放。当前只有 hart 0。
  * MMIO 基址不在这里。
  */
 
@@ -16,8 +14,6 @@
 #define CLINT_MMIO_SIZE UINT64_C(0x10000)
 
 typedef struct Clint {
-  IrqLine* mtimer_irq[CLINT_NHART];
-  IrqLine* msip_irq[CLINT_NHART];
   uint64_t last_ticks;
   uint64_t mtime;
   uint64_t mtimecmp[CLINT_NHART];
@@ -26,6 +22,9 @@ typedef struct Clint {
 
 MemObject clint_init(void);
 
+/* 只读输出电平；hart 为 CLINT 的 hart 索引。 */
+bool clint_msip_level(const Clint* dev, unsigned hart);
+bool clint_mtip_level(const Clint* dev, unsigned hart);
 uint64_t clint_mtime_now(void);
 
 #endif /* RVISS_DEVICE_TIMER_CLINT_H */

@@ -1,0 +1,59 @@
+#include <cpu/cpu.h>
+#include <device/char/uart16550.h>
+#include <device/intc/plic.h>
+#include <device/timer/clint.h>
+
+#include "machine.h"
+
+#ifdef CONFIG_HAS_CLINT
+static const Clint* clint;
+#endif
+#ifdef CONFIG_HAS_PLIC
+static Plic* plic;
+#ifdef CONFIG_HAS_UART16550
+static struct {
+  const Uart16550* uart;
+  unsigned source;
+} uart_irqs[MACHINE_NODE_MAX];
+static int nr_uart_irqs;
+#endif
+#endif
+
+void machine_connect_irqs(const MachineConfig* cfg) {
+#ifdef CONFIG_HAS_CLINT
+  clint = machine_device("clint");
+#endif
+#ifdef CONFIG_HAS_PLIC
+  plic = machine_device("plic");
+#ifdef CONFIG_HAS_UART16550
+  nr_uart_irqs = 0;
+  for (int i = 0; i < cfg->nr_node; i++) {
+    const MachineNode* node = &cfg->node[i];
+    if (strcmp(node->name, "uart16550") != 0 || node->irq == 0 ||
+        node->irq >= PLIC_NR_SOURCES) continue;
+    uart_irqs[nr_uart_irqs].uart = mem_region_find(node->base, 1)->object.ctx;
+    uart_irqs[nr_uart_irqs].source = node->irq;
+    nr_uart_irqs++;
+  }
+#endif
+#endif
+}
+
+void machine_sample_irqs(void) {
+#ifdef CONFIG_HAS_CLINT
+  cpu.hw_msip = clint && clint_msip_level(clint, 0);
+  cpu.hw_mtip = clint && clint_mtip_level(clint, 0);
+#endif
+#ifdef CONFIG_HAS_PLIC
+#ifdef CONFIG_HAS_UART16550
+  if (plic) {
+    for (int i = 0; i < nr_uart_irqs; i++) {
+      if (uart16550_irq_pending(uart_irqs[i].uart))
+        plic_set_source(plic, uart_irqs[i].source);
+    }
+  }
+#endif
+  cpu.hw_meip = plic && plic_irq_level(plic, 0);
+  cpu.hw_seip = plic && plic_irq_level(plic, 1);
+#endif
+}

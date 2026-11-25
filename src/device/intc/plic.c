@@ -13,6 +13,7 @@ static Plic* plic_alloc(void) {
 static unsigned select_irq(const Plic* plic, unsigned context) {
   unsigned best = 0;
   const uint32_t candidates = plic->pending & plic->enable_bits[context];
+  if (!candidates) return 0;
   for (unsigned id = 1; id < PLIC_NR_SOURCES; id++) {
     if ((candidates & (UINT32_C(1) << id)) &&
         plic->priority[id] > plic->priority[best])
@@ -21,14 +22,10 @@ static unsigned select_irq(const Plic* plic, unsigned context) {
   return best;
 }
 
-static void plic_drive(Plic* plic) {
-  for (unsigned context = 0; context < PLIC_NR_CONTEXTS; context++) {
-    const unsigned id = select_irq(plic, context);
-    if (id != 0 && plic->priority[id] > plic->threshold[context])
-      irq_raise(plic->external_irq[context]);
-    else
-      irq_lower(plic->external_irq[context]);
-  }
+bool plic_irq_level(const Plic* plic, unsigned context) {
+  if (context >= PLIC_NR_CONTEXTS) return false;
+  const unsigned id = select_irq(plic, context);
+  return id != 0 && plic->priority[id] > plic->threshold[context];
 }
 
 static bool plic_accepts(paddr_t offset, int len) {
@@ -66,7 +63,6 @@ static bool plic_read(void* ctx, paddr_t offset, int len, word_t* data) {
     if (offset == 0x200004 + context * 0x1000) {
       const unsigned id = select_irq(plic, context); /* claim 忽略 threshold */
       if (id != 0) plic->pending &= ~(UINT32_C(1) << id);
-      plic_drive(plic);
       *data = id;
       return true;
     }
@@ -88,16 +84,9 @@ static bool plic_write(void* ctx, paddr_t offset, int len, word_t data) {
     if (offset == 0x200004 + context * 0x1000 && data > 0 &&
         data < PLIC_NR_SOURCES) {
       const uint32_t bit = UINT32_C(1) << data;
-      if (plic->enable_bits[context] & bit) {
-        plic->busy &= ~bit;
-        if (plic->levels & bit) {
-          plic->busy |= bit;
-          plic->pending |= bit;
-        }
-      }
+      if (plic->enable_bits[context] & bit) plic->busy &= ~bit;
     }
   }
-  plic_drive(plic);
   return true;
 }
 
@@ -107,15 +96,8 @@ static void plic_reset(void* ctx) {
   memset(plic->priority, 0, sizeof(plic->priority));
   memset(plic->enable_bits, 0, sizeof(plic->enable_bits));
   memset(plic->threshold, 0, sizeof(plic->threshold));
-  plic->levels = 0;
   plic->pending = 0;
   plic->busy = 0;
-  plic_drive(plic);
-}
-
-static void plic_update(void* ctx) {
-  Assert(ctx != NULL, "PLIC 为空");
-  plic_drive(ctx);
 }
 
 MemObject plic_init(void) {
@@ -127,22 +109,14 @@ MemObject plic_init(void) {
       .ctx = plic,
       .read = plic_read,
       .write = plic_write,
-      .update = plic_update,
   };
 }
 
-void plic_set_source(Plic* plic, unsigned source, bool level) {
+void plic_set_source(Plic* plic, unsigned source) {
   Assert(plic != NULL, "PLIC 为空");
   if (source == 0 || source >= PLIC_NR_SOURCES) return;
   const uint32_t bit = UINT32_C(1) << source;
-  if (level) {
-    plic->levels |= bit;
-    if ((plic->busy & bit) == 0) {
-      plic->pending |= bit;
-      plic->busy |= bit;
-    }
-  } else {
-    plic->levels &= ~bit; /* 已经转发的请求不能撤回 */
-  }
-  plic_drive(plic);
+  if (plic->busy & bit) return;
+  plic->pending |= bit;
+  plic->busy |= bit;
 }

@@ -40,12 +40,9 @@ static unsigned interrupt_id(const Uart16550* uart) {
   return 1;
 }
 
-static void uart_drive(Uart16550* uart) {
+bool uart16550_irq_pending(const Uart16550* uart) {
   /* 0 是 modem status 中断，1 才是没有中断。 */
-  if (interrupt_id(uart) != 1)
-    irq_raise(uart->irq);
-  else
-    irq_lower(uart->irq);
+  return interrupt_id(uart) != 1;
 }
 
 static void activity(Uart16550* uart) {
@@ -68,20 +65,14 @@ static uint64_t uart_deadline(const Uart16550* uart) {
                                                 : uart->rx_activity + delay;
 }
 
-static void uart_advance(void* ctx, uint64_t logical_ticks) {
+static void uart_update(void* ctx, uint64_t logical_ticks) {
   Uart16550* uart = ctx;
   Assert(uart != NULL, "UART 为空");
   uart->now = logical_ticks;
   if (!uart->timeout && logical_ticks >= uart_deadline(uart) &&
       uart->count && (uart->fcr & 1)) {
     uart->timeout = true;
-    uart_drive(uart);
   }
-}
-
-static void uart_update(void* ctx) {
-  Assert(ctx != NULL, "UART 为空");
-  uart_drive(ctx);
 }
 
 bool uart16550_receive(Uart16550* uart, uint8_t byte) {
@@ -92,13 +83,11 @@ bool uart16550_receive(Uart16550* uart, uint8_t byte) {
       uart->fifo[uart->head] = byte;
       activity(uart);
     }
-    uart_drive(uart);
     return false;
   }
   uart->fifo[(uart->head + uart->count) % 16] = byte;
   uart->count++;
   activity(uart);
-  uart_drive(uart);
   return true;
 }
 
@@ -120,7 +109,6 @@ static bool uart_read(void* ctx, paddr_t offset, int len, word_t* data) {
         uart->head = (uart->head + 1) % 16;
         uart->count--;
         activity(uart);
-        uart_drive(uart);
         *data = value;
         return true;
       }
@@ -134,7 +122,6 @@ static bool uart_read(void* ctx, paddr_t offset, int len, word_t* data) {
       *data = id | ((uart->fcr & 1) ? 0xc0 : 0);
       if (id == 2) {
         uart->thre_pending = false;
-        uart_drive(uart);
       }
       return true;
     }
@@ -147,12 +134,10 @@ static bool uart_read(void* ctx, paddr_t offset, int len, word_t* data) {
     case 5:
       *data = 0x60 | (uart->count != 0) | (uart->overrun ? 2 : 0);
       uart->overrun = false;
-      uart_drive(uart);
       return true;
     case 6: {
       uint8_t value = uart->msr;
       uart->msr &= 0xf0;
-      uart_drive(uart);
       *data = value;
       return true;
     }
@@ -223,7 +208,6 @@ static bool uart_write(void* ctx, paddr_t offset, int len, word_t data) {
     default:
       break;
   }
-  uart_drive(uart);
   return true;
 }
 
@@ -246,7 +230,6 @@ static void uart_reset(void* ctx) {
   uart->timeout = false;
   uart->now = 0;
   uart->rx_activity = 0;
-  uart_drive(uart);
 }
 
 MemObject uart16550_init(void) {
@@ -259,6 +242,5 @@ MemObject uart16550_init(void) {
       .read = uart_read,
       .write = uart_write,
       .update = uart_update,
-      .advance = uart_advance,
   };
 }

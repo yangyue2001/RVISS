@@ -32,7 +32,12 @@ typedef struct {
   reg_t medeleg;
   reg_t mideleg;
   reg_t mie;
-  reg_t mip;
+  reg_t mip; /* CSR 挂起位的存储。可见值由 cpu_read_mip 合并硬件输入。 */
+  /* ---- 板级硬件中断输入（当前电平） ---- */
+  bool hw_msip; /* CLINT msip */
+  bool hw_mtip; /* CLINT mtime >= mtimecmp */
+  bool hw_meip; /* PLIC M context */
+  bool hw_seip; /* PLIC S context，与 mip.SEIP 软件位取或 */
   reg_t mtvec;
   reg_t mscratch;
   reg_t mepc;
@@ -57,8 +62,6 @@ typedef struct {
   uint8_t pmp_count;
   uint8_t pmpcfg[CPU_PMP_ENTRIES];
   word_t pmpaddr[CPU_PMP_ENTRIES];
-  /* PLIC 的 SEIP 电平。mip.SEIP 只存软件位，读出和中断判断再取或。 */
-  bool hw_seip;
 } CpuState;
 
 extern CpuState cpu;

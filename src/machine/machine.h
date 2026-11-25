@@ -57,11 +57,15 @@ void machine_map(paddr_t base, paddr_t size, const MemObject* object);
 /* 按 MemObject 名字找已经映射的实例。没有则返回 NULL。 */
 void* machine_device(const char* name);
 
-/* 按登记顺序调用 MemObject.advance，再处理板级宿主输入。 */
+/* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
+void machine_connect_irqs(const MachineConfig* cfg);
+void machine_sample_irqs(void);
+
+/* 按逻辑时间更新设备，再处理板级宿主输入。 */
 void machine_advance(uint64_t logical_ticks);
 
 /*
- * 一步的板卡入口：按登记顺序调用 MemObject.update，再查询中断。
+ * 一步的板卡入口：先采样中断电平，再查询中断。
  * 有可响应中断则进入中断，否则执行一条指令。
  */
 typedef struct StepResult StepResult;
