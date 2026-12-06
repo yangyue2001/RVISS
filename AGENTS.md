@@ -41,7 +41,7 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
 2. 澄清会改变用户目标或外部行为的关键歧义；常规内部实现选择记录假设后继续。
 3. 每次交付一个可验证行为。普通指令按语义组拆分，复杂 MMU/CSR/设备按规则拆分。
 4. 使用边界用例、真实执行路径和独立参考；不要复制实现公式作为测试 oracle。
-5. 先运行相关验证，必要时运行 `make check`；失败保留首个差异和最小复现。
+5. 运行与改动相关的验证，失败时保留首个差异和最小复现。
    不得改期望、扩大 skip 或关闭检查来取得通过。
 6. 基线失败与本次回归分开报告。需要扩大范围时解释依赖，不顺手重构。
 7. 更新相关任务状态与证据；仅提炼可复用结论，不保存整段聊天作为每次必读上下文。
@@ -61,27 +61,6 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
 
 ## 本工作区构建提示
 
-当前 PATH 中的 `gcc` 可能是 ccache 包装器。必要时使用
-`make CC=/usr/bin/gcc check`。2026-10-12 的 [T001](docs/plans/t001_baseline.md)
-已从源码重建 CLI/ref，6 个 unit（101 checks）和 minimal 两个 smoke 通过；
-随后 [T003](docs/plans/t003_execution_boundary.md) 已 verified：minimal/ref/debug
-7 个 unit 共 729 checks，CLI 配置 3 smoke 和 14 CLI/UI checks。
-[T004](docs/plans/t004_spike_minimal.md) 已 verified：固定 Spike 29 cases / 343 events
-逐事件差分、3 种差异注入和原有回归通过。[T005](docs/plans/t005_m_extension.md)
-M 13 条指令已 verified，I/M Spike 346 cases / 4359 events、UBSan 和双配置回归通过。
-[T006](docs/plans/t006_a_extension.md) A 22 条指令已 verified：I/M/A Spike
-982 cases / 9172 events、UBSan、minimal/MA/A-only 回归通过。
-[T007](docs/plans/t007_c_extension.md) 整数 C/IALIGN 已 verified，全部 49152 个
-16 位编码的 Spike 差分通过，含其它用例 50215 cases / 59406 events；三配置
-make check 和 UBSan 通过。T008 CSR 检查点通过：MAC/CSR 1741 / 11442，
-minimal/MAC 回归与 UBSan；同步委派/xRET 也 verified：2195 / 12505。
-T009 中断 verified：2652 / 13405、回归与 UBSan；
-T010 counter verified：3249 / 15178、12 unit 回归与 UBSan；
-T011 PMP verified：4378 / 16606、三配置与 UBSan；T012 Sv39 verified：5267 / 17554、三配置与 UBSan；T013 F/D verified：17141 / 83079、三配置与 UBSan；T014 设备 verified：476+32 unit、GC8949/74887、固定Linux1轮与整机重放。
-[T015](docs/plans/t015_linux_acceptance.md) verified：最终 GC Spike 66293 cases /
-132231 events、reset 重放与4种差异注入通过；固定 Linux 三次冷启动各100轮
-和一次1000轮全部正常关机，17 unit /25676 checks、3 smoke、CLI14通过。
-用户本次 Linux 启动已 complete，证据见
-[最终验收](docs/validation/t015_completion.json)。difftest 源码随后已删除。
-后续任务按用户的新请求确定。
+首次构建可运行 `make defconfig` 生成 Kconfig 默认配置，或运行 `make menuconfig` 选择配置。
+当前 PATH 中的 `gcc` 可能是 ccache 包装器，必要时使用 `make CC=/usr/bin/gcc`。
 使用 `BUILD_DIR` 隔离构建；不要以 `make clean` 删除同在 build/ 下的固定 Linux 工件。

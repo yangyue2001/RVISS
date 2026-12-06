@@ -17,7 +17,7 @@ choice
 	prompt "优化等级"
 	default CC_O2
 	help
-	  -O2 适合日常跑；用 gdb 单步时建议 -O0（见 debug_defconfig）。
+	  -O2 适合日常跑；用 gdb 单步时建议 -O0。
 
 config CC_O0
 	bool "-O0（不优化，便于调试）"

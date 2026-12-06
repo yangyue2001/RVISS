@@ -6,7 +6,7 @@
 也不会记录到 ccache 包装或重复条目。
 
 设计要点：
-  - 收录**全部** src/ 与 tests/ 下的 .c（含被当前 Kconfig 排除的文件），
+  - 收录**全部** src/ 下的 .c（含被当前 Kconfig 排除的文件），
     这样即使某个设备/模块当前没编进去，clangd 也能正确索引它。
   - 用 JSON 的 "arguments" 数组而不是 "command" 字符串：无需处理 shell 转义。
   - 每条都带上真实的 -I 路径与 -D，clangd 因此能解析 <device/...> 这类包含。
@@ -30,10 +30,7 @@ def main() -> int:
     flags = shlex.split(args.flags)
     files = args.files.split()
     if not files:
-        print(
-            "错误: 源文件列表为空。请先运行 `make xxx_defconfig`（或 menuconfig）生成 .config。",
-            file=sys.stderr,
-        )
+        print("错误: 源文件列表为空。", file=sys.stderr)
         return 1
 
     entries = [
