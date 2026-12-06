@@ -26,8 +26,7 @@ static const char *const abi_name[32] = {
 };
 
 static void print_regs(void) {
-  printf("pc = " FMT_WORD "  priv = %s  retired=%lu attempts=%lu events=%lu\n",
-         cpu.pc, cpu_priv_name(cpu.priv), sim.instret, sim.attempts, sim.event_seq);
+  printf("pc = " FMT_WORD "  priv = %s\n", cpu.pc, cpu_priv_name(cpu.priv));
   for (int i = 0; i < 32; i++) {
     printf("x%-2d/%-4s = " FMT_WORD "%s", i, abi_name[i], (word_t)cpu.gpr[i],
            (i % 4 == 3) ? "\n" : "  ");
@@ -64,7 +63,7 @@ void ui_mainloop(void) {
     } else if (strncmp(line, "si", 2) == 0) {
       uint64_t n = 1;
       if (line[2] != '\0') n = strtoull(line + 3, NULL, 0);
-      engine_exec(n); /* n 次指令尝试，含同步异常；纯中断独立记录 */
+      engine_exec(n);
     } else if (strcmp(line, "info r") == 0) {
       print_regs();
     } else if (line[0] == 'x' && line[1] == ' ') {

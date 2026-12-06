@@ -29,36 +29,26 @@ static void ref_export(RvissRefState* out) {
     out->fpr[i] = cpu.fpr[i];
   }
   out->gpr[0] = 0;
-  out->fcsr = ref_peek(CSR_FCSR);
   out->pc = cpu.pc;
   out->priv = (uint64_t)cpu.priv;
   out->mstatus = ref_peek(CSR_MSTATUS);
-  out->medeleg = ref_peek(CSR_MEDELEG);
-  out->mideleg = ref_peek(CSR_MIDELEG);
-  out->mie = ref_peek(CSR_MIE);
-  out->mip = ref_peek(CSR_MIP);
-  out->mtvec = ref_peek(CSR_MTVEC);
-  out->mscratch = ref_peek(CSR_MSCRATCH);
+  out->sstatus = ref_peek(CSR_SSTATUS);
   out->mepc = ref_peek(CSR_MEPC);
-  out->mcause = ref_peek(CSR_MCAUSE);
-  out->mtval = ref_peek(CSR_MTVAL);
-  out->mcounteren = ref_peek(CSR_MCOUNTEREN);
-  out->mcountinhibit = ref_peek(CSR_MCOUNTINHIBIT);
-  out->mcycle = ref_peek(CSR_MCYCLE);
-  out->minstret = ref_peek(CSR_MINSTRET);
-  out->mhartid = ref_peek(CSR_MHARTID);
-  out->stvec = ref_peek(CSR_STVEC);
-  out->scounteren = ref_peek(CSR_SCOUNTEREN);
-  out->sscratch = ref_peek(CSR_SSCRATCH);
   out->sepc = ref_peek(CSR_SEPC);
-  out->scause = ref_peek(CSR_SCAUSE);
+  out->mtval = ref_peek(CSR_MTVAL);
   out->stval = ref_peek(CSR_STVAL);
+  out->mtvec = ref_peek(CSR_MTVEC);
+  out->stvec = ref_peek(CSR_STVEC);
+  out->mcause = ref_peek(CSR_MCAUSE);
+  out->scause = ref_peek(CSR_SCAUSE);
   out->satp = ref_peek(CSR_SATP);
-  for (int i = 0; i < CPU_PMP_ENTRIES; i++) {
-    if ((unsigned)i >= cpu.pmp_count) break;
-    out->pmpcfg[i] = cpu.pmpcfg[i];
-    out->pmpaddr[i] = cpu.pmpaddr[i];
-  }
+  out->mip = ref_peek(CSR_MIP);
+  out->mie = ref_peek(CSR_MIE);
+  out->mscratch = ref_peek(CSR_MSCRATCH);
+  out->sscratch = ref_peek(CSR_SSCRATCH);
+  out->mideleg = ref_peek(CSR_MIDELEG);
+  out->medeleg = ref_peek(CSR_MEDELEG);
+  out->fcsr = ref_peek(CSR_FCSR);
 }
 
 static void ref_import(const RvissRefState* in) {
@@ -73,32 +63,21 @@ static void ref_import(const RvissRefState* in) {
   cpu.pc = in->pc;
   cpu.priv = (Priv)in->priv;
   cpu.mstatus = in->mstatus;
-  cpu.medeleg = in->medeleg;
-  cpu.mideleg = in->mideleg;
-  cpu.mie = in->mie;
-  cpu.mip = in->mip;
-  cpu.mtvec = in->mtvec;
-  cpu.mscratch = in->mscratch;
   cpu.mepc = in->mepc & CSR_EPC_MASK;
-  cpu.mcause = in->mcause;
-  cpu.mtval = in->mtval;
-  cpu.mcounteren = in->mcounteren;
-  cpu.mcountinhibit = in->mcountinhibit;
-  cpu.mcycle = in->mcycle;
-  cpu.minstret = in->minstret;
-  cpu.mhartid = in->mhartid;
-  cpu.stvec = in->stvec;
-  cpu.scounteren = in->scounteren;
-  cpu.sscratch = in->sscratch;
   cpu.sepc = in->sepc & CSR_EPC_MASK;
-  cpu.scause = in->scause;
+  cpu.mtval = in->mtval;
   cpu.stval = in->stval;
+  cpu.mtvec = in->mtvec;
+  cpu.stvec = in->stvec;
+  cpu.mcause = in->mcause;
+  cpu.scause = in->scause;
   cpu.satp = in->satp;
-  for (int i = 0; i < CPU_PMP_ENTRIES; i++) {
-    if ((unsigned)i >= cpu.pmp_count) break;
-    cpu.pmpcfg[i] = (uint8_t)in->pmpcfg[i];
-    cpu.pmpaddr[i] = in->pmpaddr[i] & PMPADDR_ADDR_RV64;
-  }
+  cpu.mip = in->mip;
+  cpu.mie = in->mie;
+  cpu.mscratch = in->mscratch;
+  cpu.sscratch = in->sscratch;
+  cpu.mideleg = in->mideleg;
+  cpu.medeleg = in->medeleg;
 }
 
 static void ref_take(word_t cause, word_t tval) {
@@ -146,6 +125,13 @@ void difftest_exec(uint64_t n) {
     if (!sim_running() || cpu.wfi_sleep) return;
     riscv_execute();
   }
+}
+
+void difftest_set_irq_lines(bool hw_msip, bool hw_mtip, bool hw_meip, bool hw_seip) {
+  cpu.hw_msip = hw_msip;
+  cpu.hw_mtip = hw_mtip;
+  cpu.hw_meip = hw_meip;
+  cpu.hw_seip = hw_seip;
 }
 
 void difftest_raise_trap(uint64_t cause, uint64_t tval) {

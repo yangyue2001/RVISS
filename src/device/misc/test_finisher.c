@@ -32,12 +32,9 @@ static bool finisher_write(void* ctx, paddr_t offset, int length, word_t data) {
   Assert(finisher != NULL, "test finisher 为空");
   if (!finisher_accepts(offset, length)) return false;
   unsigned status = data & 0xffff;
-  unsigned code = (data >> 16) & 0xffff;
   if (status == 0x5555 || status == 0x3333) {
     Assert(finisher->finish != NULL, "test finisher 没有停机回调");
-    finisher->finish(finisher->finish_opaque,
-                     status == 0x5555 ? (int)code
-                                      : (code != 0 ? (int)code : 1));
+    finisher->finish(finisher->finish_opaque, (uint32_t)data == 0x5555);
   }
   return true;
 }

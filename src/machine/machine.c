@@ -95,10 +95,10 @@ void machine_init(const MachineConfig* cfg) {
   machine_connect_irqs(&active);
 }
 
-void machine_advance(uint64_t logical_ticks) {
+void machine_advance(void) {
   for (int i = 0; i < mem_region_count(); i++) {
     const MemObject* object = &mem_region_at(i)->object;
-    if (object->update != NULL) object->update(object->ctx, logical_ticks);
+    if (object->update != NULL) object->update(object->ctx);
   }
   for (int i = 0; i < nr_parts; i++) {
     if (parts[i].used && parts[i].part->poll != NULL) parts[i].part->poll();

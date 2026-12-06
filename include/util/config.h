@@ -15,10 +15,7 @@
 
 typedef struct {
   size_t ram_size_override; /* -m：0 表示用板级默认 RAM 大小 */
-  uint64_t max_instr;  /* 指令尝试上限，含同步异常；0 = 不限 */
-  uint64_t max_events; /* 指令/陷阱/中断事件总上限；0 = 不限 */
   bool uart_stdin;     /* explicit stdin ownership, batch only */
-  const char *uart_record, *uart_replay;
   bool batch; /* 批处理：不进交互调试器 */
 
   bool log_trace; /* -t：打开指令 trace（还需编译期 CONFIG_TRACE_INST*） */

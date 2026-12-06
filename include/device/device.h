@@ -6,7 +6,7 @@
 /*
  * MemObject 是一块可映射对象，不保存基址。
  * 具体设备的 init 分配 ctx，并填好 read/write。复位在 init 里完成。
- * update 可为空。板卡传入累计逻辑 tick，设备据此推进内部时间。
+ * update 可为空。每个解释器步调用一次，包括 WFI 等待。
  * 页表访问靠 object.name 识别 RAM，不在区域上另加标志。
  */
 
@@ -15,7 +15,7 @@ typedef struct MemObject {
   void* ctx;
   bool (*read)(void* ctx, paddr_t offset, int len, word_t* data);
   bool (*write)(void* ctx, paddr_t offset, int len, word_t data);
-  void (*update)(void* ctx, uint64_t logical_ticks);
+  void (*update)(void* ctx);
 } MemObject;
 
 typedef struct MemRegion {

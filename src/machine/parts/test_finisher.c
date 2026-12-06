@@ -10,9 +10,10 @@
 
 static TestFinisher* board_finisher;
 
-static void finish_guest(void* opaque, int code) {
+static void finish_guest(void* opaque, bool success) {
   (void)opaque;
-  sim_halt(cpu.pc, code);
+  sim.halt_pc = cpu.pc;
+  sim.state = success ? SIM_HALTED : SIM_FAILED;
 }
 
 static void finisher_map(const MachineNode* node) {

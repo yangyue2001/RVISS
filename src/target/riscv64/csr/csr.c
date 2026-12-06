@@ -215,7 +215,8 @@ static bool csr_check_satp(CpuState* hart, const CsrDesc* csr, bool write) {
 static void csr_write_satp(CpuState* hart, const CsrDesc* csr, word_t value) {
   (void)csr;
   word_t mode = value & SATP64_MODE;
-  if (mode != SATP64_MODE_BARE && mode != SATP64_MODE_SV39) {
+  if (mode != SATP64_MODE_BARE && mode != SATP64_MODE_SV39 &&
+      mode != SATP64_MODE_SV48) {  // 暂时只支持39 48 对齐RTL 设计
     mode = hart->satp & SATP64_MODE;
   }
   hart->satp = mode | (value & (SATP64_ASID | SATP64_PPN));

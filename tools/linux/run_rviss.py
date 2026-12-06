@@ -3,7 +3,6 @@
 import argparse
 import json
 from pathlib import Path
-import re
 import subprocess
 import sys
 
@@ -19,10 +18,8 @@ def main():
     parser.add_argument('--boots', type=int, default=3)
     parser.add_argument('--rounds', type=int, default=100)
     parser.add_argument('--timeout', type=int, default=600)
-    parser.add_argument('--max-instr', type=int, default=2000000000)
-    parser.add_argument('--replay', type=Path)
     args = parser.parse_args()
-    if args.boots < 1 or not 1 <= args.rounds <= 100000 or args.timeout < 1 or args.max_instr < 1:
+    if args.boots < 1 or not 1 <= args.rounds <= 100000 or args.timeout < 1:
         parser.error('invalid budget')
     out, binary = args.out.resolve(), args.rviss.resolve()
     manifest_file = out / 'artifacts/manifest.json'
@@ -31,24 +28,16 @@ def main():
         if sha(out / 'artifacts' / name) != item['sha256']:
             raise RuntimeError(f'artifact identity mismatch: {name}')
     identity = sha(binary)
-    cmd = [str(binary), '-b', '--memory', '256M',
-           '--max-instr', str(args.max_instr), '--max-events', str(2 * args.max_instr + 1),
+    cmd = [str(binary), '-b', '--memory', '256M', '--uart-stdin',
            str(out / 'artifacts/fw_payload.bin')]
     results = []
-    prefix = 'rviss_replay' if args.replay else 'rviss'
+    (out / 'logs').mkdir(exist_ok=True)
     for i in range(args.boots):
-        log = out / 'logs' / f'{prefix}_{args.rounds}_{i + 1}.log'
-        input_log = out / 'logs' / f'rviss_{args.rounds}_{i + 1}.input'
-        run_cmd = cmd + (['--uart-replay', str(args.replay.resolve())] if args.replay else
-                         ['--uart-stdin', '--uart-record', str(input_log)])
-        result = verify_boot(run_cmd, log, args.rounds, args.timeout)
-        result['command'] = run_cmd
-        result['input_sha256'] = sha(args.replay or input_log)
-        text = log.read_text(errors='replace').replace('\r', '')
-        match = re.search(r'retired=(\d+) attempts=(\d+) events=(\d+) logical_ticks=(\d+)', text)
-        if match:
-            result['counters'] = dict(zip(['retired', 'attempts', 'events', 'logical_ticks'], map(int, match.groups())))
-        result['guest_shutdown'] = 'stop reason: HALTED' in text and 'halt_code = 0' in text
+        log = out / 'logs' / f'rviss_{args.rounds}_{i + 1}.log'
+        result = verify_boot(cmd, log, args.rounds, args.timeout)
+        result['command'] = cmd
+        result['guest_shutdown'] = (result['exit_code'] == 0 and
+                                    'stop reason: HALTED,' in log.read_text(errors='replace'))
         result['passed'] &= result['guest_shutdown']
         if not result['guest_shutdown']:
             result['error'] = result.get('error', '') + '; missing guest finisher shutdown'
@@ -62,7 +51,7 @@ def main():
               'manifest_sha256': sha(manifest_file), 'command': cmd,
               'requested_boots': args.boots, 'runs': results,
               'passed': len(results) == args.boots and all(r['passed'] for r in results)}
-    path = out / f'acceptance_{prefix}_{args.rounds}.json'
+    path = out / f'acceptance_rviss_{args.rounds}.json'
     path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + '\n')
     print(f'Report: {path}', flush=True)
     return 0 if report['passed'] else 1

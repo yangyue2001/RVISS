@@ -100,7 +100,7 @@ static bool clint_write(void* ctx, paddr_t offset, int len, word_t data) {
 static void clint_reset(void* ctx) {
   Clint* dev = ctx;
   Assert(dev != NULL, "CLINT 为空");
-  dev->last_ticks = 0;
+  dev->divider = 0;
   dev->mtime = 0;
   for (int hart = 0; hart < CLINT_NHART; hart++) {
     dev->msip[hart] = 0;
@@ -108,14 +108,13 @@ static void clint_reset(void* ctx) {
   }
 }
 
-static void clint_update(void* ctx, uint64_t logical_ticks) {
+static void clint_update(void* ctx) {
   Clint* dev = ctx;
   Assert(dev != NULL, "CLINT 为空");
-  if (logical_ticks >= dev->last_ticks) {
-    dev->mtime +=
-        logical_ticks / TICKS_PER_MTIME - dev->last_ticks / TICKS_PER_MTIME;
+  if (++dev->divider == TICKS_PER_MTIME) {
+    dev->divider = 0;
+    dev->mtime++;
   }
-  dev->last_ticks = logical_ticks;
 }
 
 MemObject clint_init(void) {

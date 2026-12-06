@@ -62,7 +62,7 @@ void machine_connect_irqs(const MachineConfig* cfg);
 void machine_sample_irqs(void);
 
 /* 按逻辑时间更新设备，再处理板级宿主输入。 */
-void machine_advance(uint64_t logical_ticks);
+void machine_advance(void);
 
 /*
  * 一步的板卡入口：先采样中断电平，再查询中断。

@@ -46,13 +46,11 @@ bool uart16550_irq_pending(const Uart16550* uart) {
 }
 
 static void activity(Uart16550* uart) {
-  uart->rx_activity = uart->now;
+  uart->rx_idle = 0;
   uart->timeout = false;
 }
 
-static uint64_t uart_deadline(const Uart16550* uart) {
-  Assert(uart != NULL, "UART 为空");
-  if (!(uart->fcr & 1) || !uart->count || uart->timeout) return UINT64_MAX;
+static uint64_t rx_timeout_ticks(const Uart16550* uart) {
   unsigned divisor = uart->dll | ((unsigned)uart->dlm << 8);
   if (divisor == 0) divisor = 1;
   /* 半 bit 帧长：起始 + 5..8 数据 + 可选校验 + 停止位。 */
@@ -60,19 +58,14 @@ static uint64_t uart_deadline(const Uart16550* uart) {
   frame += (uart->lcr & 4) ? ((uart->lcr & 3) ? 4 : 3) : 2;
   const uint64_t numerator =
       UINT64_C(10000000) * 128 * 4 * frame * 16 * divisor;
-  const uint64_t delay = (numerator + 7372800 - 1) / 7372800;
-  return uart->rx_activity > UINT64_MAX - delay ? UINT64_MAX
-                                                : uart->rx_activity + delay;
+  return (numerator + 7372800 - 1) / 7372800;
 }
 
-static void uart_update(void* ctx, uint64_t logical_ticks) {
+static void uart_update(void* ctx) {
   Uart16550* uart = ctx;
   Assert(uart != NULL, "UART 为空");
-  uart->now = logical_ticks;
-  if (!uart->timeout && logical_ticks >= uart_deadline(uart) &&
-      uart->count && (uart->fcr & 1)) {
-    uart->timeout = true;
-  }
+  if ((uart->fcr & 1) && uart->count && !uart->timeout)
+    uart->timeout = ++uart->rx_idle >= rx_timeout_ticks(uart);
 }
 
 bool uart16550_receive(Uart16550* uart, uint8_t byte) {
@@ -228,8 +221,7 @@ static void uart_reset(void* ctx) {
   uart->overrun = false;
   uart->thre_pending = false;
   uart->timeout = false;
-  uart->now = 0;
-  uart->rx_activity = 0;
+  uart->rx_idle = 0;
 }
 
 MemObject uart16550_init(void) {

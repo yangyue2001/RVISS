@@ -4,20 +4,8 @@
 #include <poll.h>
 #include <stdio.h>
 #include <sys/mman.h>
-#include <sys/time.h>
 #include <unistd.h>
 #include <util/log.h>
-
-/*
- * 宿主环境实现。客户机执行本身不依赖这里的时间（用指令计数保证确定性），
- * 这里只服务于"宿主侧"的观测/统计。
- */
-
-uint64_t host_time_us(void) {
-  struct timeval tv;
-  gettimeofday(&tv, NULL);
-  return (uint64_t)tv.tv_sec * 1000000ull + (uint64_t)tv.tv_usec;
-}
 
 void* host_mmap_anon(size_t size) {
   void* p = mmap(NULL, size, PROT_READ | PROT_WRITE,

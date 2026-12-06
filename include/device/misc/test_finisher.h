@@ -11,7 +11,7 @@
 #define TEST_FINISHER_MMIO_SIZE UINT64_C(0x1000)
 
 typedef struct TestFinisher {
-  void (*finish)(void* opaque, int code);
+  void (*finish)(void* opaque, bool success);
   void* finish_opaque;
 } TestFinisher;
 

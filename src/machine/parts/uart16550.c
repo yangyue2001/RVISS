@@ -20,10 +20,6 @@ static void uart_transmit(void* opaque, uint8_t byte) {
 }
 
 static void uart_map(const MachineNode* node) {
-  if (console_uart == NULL) {
-    Assert(host_uart_input_init(rt_cfg.uart_record, rt_cfg.uart_replay),
-           "UART input initialization failed");
-  }
   MemObject object = uart16550_init();
   Uart16550* uart = object.ctx;
   machine_map(node->base, UART16550_MMIO_SIZE, &object);
@@ -34,13 +30,16 @@ static void uart_map(const MachineNode* node) {
 static void uart_poll(void) {
   Uart16550* uart = console_uart;
   Assert(uart != NULL, "控制台 UART 为空");
-  if ((!rt_cfg.uart_stdin && !host_uart_replaying()) ||
-      uart16550_loopback(uart))
+  if (!rt_cfg.uart_stdin || uart16550_loopback(uart)) return;
+  /* 限制宿主系统调用频率。每 1024 步查询一次 stdin。 */
+  static unsigned polls_until_read;
+  if (polls_until_read) {
+    polls_until_read--;
     return;
-  if (!host_uart_replaying() && sim.event_seq % 1024) return;
+  }
+  polls_until_read = 1023;
   uint8_t bytes[16];
-  int count =
-      host_uart_input(sim.event_seq, bytes, uart16550_rx_capacity(uart));
+  int count = host_stdin_read(bytes, uart16550_rx_capacity(uart));
   if (count < 0) {
     sim.state = SIM_ABORTED;
     Loge("UART host input failed");

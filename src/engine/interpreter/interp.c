@@ -19,17 +19,15 @@ void engine_init(void) {
 
 bool engine_step(StepResult* result) {
   if (!sim_running()) return false;
-  sim.logical_ticks++;
-  machine_advance(sim.logical_ticks);
+  machine_advance();
+  if (!sim_running()) return false;
   machine_update(result);
-  sim.event_seq++;
   return sim_running();
 }
 
 uint64_t engine_exec(uint64_t n) {
   uint64_t stepped = 0;
   while (stepped < n && sim_running()) {
-    if (rt_cfg.max_events != 0 && sim.event_seq >= rt_cfg.max_events) break;
     StepResult result;
     if (!engine_step(&result)) break;
     stepped++;

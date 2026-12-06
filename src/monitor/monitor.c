@@ -34,42 +34,22 @@ void monitor_init(int argc, char* argv[]) {
   engine_init();
 }
 
-static void print_summary(uint64_t us) {
+static void print_summary(void) {
   Log("cpu pc = " FMT_WORD " priv = %s satp = " FMT_WORD, cpu.pc,
       cpu_priv_name(cpu.priv), cpu.satp);
-  Log("stop reason: %s, pc = " FMT_WORD ", halt_code = %d",
-      sim.state == SIM_HALTED
-          ? "HALTED"
-          : (sim.state == SIM_STOPPED ? "STOPPED" : "ABORTED"),
-      sim.halt_pc, sim.halt_code);
-  Log("retired=%lu attempts=%lu events=%lu logical_ticks=%lu", sim.instret,
-      sim.attempts, sim.event_seq, sim.logical_ticks);
-  Log("idle advances=%lu ticks=%lu", sim.idle_advances, sim.idle_ticks);
-  if (us > 0) {
-    Log("host time = %lu us, speed = %llu instr/s", us,
-        (unsigned long long)(sim.instret * 1000000ull / us));
-  }
-
-  if (sim.state == SIM_HALTED) {
-    Log("%s at pc = " FMT_WORD,
-        sim.halt_code == 0 ? "\033[1;32mHIT GOOD TRAP\033[0m"
-                           : "\033[1;31mHIT BAD TRAP\033[0m",
-        sim.halt_pc);
-  }
+  Log("stop reason: %s, pc = " FMT_WORD,
+      ((const char*[]){"RUNNING", "STOPPED", "HALTED", "FAILED", "ABORTED"})[sim.state],
+      sim.halt_pc);
 }
 
 int monitor_run(void) {
-  const uint64_t t0 = host_time_us();
-
   if (rt_cfg.batch) {
     engine_exec(UINT64_MAX);
   } else {
     ui_mainloop();
   }
 
-  const uint64_t t1 = host_time_us();
-  print_summary(t1 - t0);
-  host_uart_input_close();
+  print_summary();
   log_close();
   return sim_exit_code();
 }

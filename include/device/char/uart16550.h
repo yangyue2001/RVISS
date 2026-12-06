@@ -17,7 +17,7 @@ typedef struct Uart16550 {
   uint8_t dll, dlm, ier, fcr, lcr, mcr, scr, msr;
   uint8_t fifo[16], head, count;
   bool overrun, thre_pending, timeout;
-  uint64_t now, rx_activity;
+  uint64_t rx_idle;
 } Uart16550;
 
 MemObject uart16550_init(void);

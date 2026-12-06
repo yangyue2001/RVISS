@@ -13,9 +13,6 @@ typedef enum {
   STEP_HOST_ERROR,
 } StepOutcome;
 
-/* 一次已完成的执行边界。引擎补入序号/退休总数，观察者只能读取副本。
- * halted 可包含成功退休的自定义退出指令；trap/interrupt 不退休。
- */
 typedef struct StepResult {
 } StepResult;
 

@@ -14,7 +14,7 @@
 #define CLINT_MMIO_SIZE UINT64_C(0x10000)
 
 typedef struct Clint {
-  uint64_t last_ticks;
+  unsigned divider;
   uint64_t mtime;
   uint64_t mtimecmp[CLINT_NHART];
   uint32_t msip[CLINT_NHART];
