@@ -1,0 +1,20 @@
+#ifndef RVISS_CPU_CSR_STATE_H
+#define RVISS_CPU_CSR_STATE_H
+
+#include <common.h>
+
+enum { CPU_PMP_ENTRIES = 16 };
+
+typedef struct CSR {
+#define CSR_REG(name, ...) reg_t name;
+#define CSR(...)
+#include "../../src/target/riscv64/csr/all.def"
+#undef CSR
+#undef CSR_REG
+
+  /* PMP 按条目存储，一个 RV64 pmpcfg 寄存器包含八个配置字节。 */
+  uint8_t pmpcfg[CPU_PMP_ENTRIES];
+  word_t pmpaddr[CPU_PMP_ENTRIES];
+} CSR;
+
+#endif /* RVISS_CPU_CSR_STATE_H */

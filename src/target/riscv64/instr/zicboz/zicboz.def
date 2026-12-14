@@ -1,0 +1,3 @@
+#ifdef CONFIG_RV_ZICBOZ
+INSTR(cbo_zero, "0000000 00100 ????? 010 00000 0001111", CBO)
+#endif

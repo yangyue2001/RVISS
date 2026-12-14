@@ -1,0 +1,42 @@
+#include <common.h>
+#include <cpu/cpu.h>
+#include <cpu/interrupt.h>
+
+#include "csr/priv-m/encoding.h"
+#include "trap.h"
+
+word_t cpu_read_mip(const CpuState* hart) {
+  word_t mip = hart->csr.mip;
+  if (hart->hw_msip) mip |= MIP_MSIP;
+  if (hart->hw_mtip) mip |= MIP_MTIP;
+  if (hart->hw_meip) mip |= MIP_MEIP;
+  if (hart->hw_seip) mip |= MIP_SEIP;
+  return mip;
+}
+
+/* 同一目标级的优先顺序；目标 M 必须整体优先于目标 S。 */
+static const int intr_priority[] = {
+    INT_MEI, INT_MSI, INT_MTI, INT_SEI, INT_SSI, INT_STI,
+};
+
+word_t riscv_query_intr(void) {
+  const word_t pending = cpu_read_mip(&cpu) & cpu.csr.mie;  // 有挂起的中断
+  word_t eligible = 0;
+  if (cpu.priv < PRV_M ||
+      (cpu.priv == PRV_M && (cpu.csr.mstatus & MSTATUS_MIE)))  // M态中断检查
+    eligible = pending & ~cpu.csr.mideleg;
+
+  if (!eligible &&
+      (cpu.priv < PRV_S ||
+       (cpu.priv == PRV_S && (cpu.csr.mstatus & MSTATUS_SIE))))  // S态中断检查
+    eligible = pending & cpu.csr.mideleg;
+
+  for (size_t i = 0; i < ARRLEN(intr_priority); i++) {
+    const int line = intr_priority[i];
+    if (eligible & (1ull << line)) return MCAUSE_INTERRUPT | (word_t)line;
+  }
+
+  return 0;
+}
+
+bool riscv_wait_resume(void) { return (cpu_read_mip(&cpu) & cpu.csr.mie) != 0; }

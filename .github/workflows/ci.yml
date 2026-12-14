@@ -1,0 +1,70 @@
+name: RVISS CI
+
+on:
+  pull_request:
+  push:
+    branches: ['**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  format:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Install formatter
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang-format-14
+      - name: Check changed lines
+        env:
+          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          # A new branch, manual run or force push may have no previous SHA.
+          if ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
+            BASE=$(git merge-base "origin/$DEFAULT_BRANCH" HEAD || true)
+            if [[ -z $BASE || $BASE == "$GITHUB_SHA" ]]; then
+              BASE=$(git rev-parse --verify --quiet HEAD^ || git hash-object -t tree /dev/null)
+            fi
+          fi
+          make format-check BASE="$BASE"
+
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        config: [default, extended]
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Install build and test dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential flex bison libzstd-dev binutils-riscv64-linux-gnu
+      - name: Configure
+        run: |
+          if [[ ${{ matrix.config }} == extended ]]; then
+            export KCONFIG_ALLCONFIG=.github/extended.config
+          fi
+          make defconfig
+          if [[ -n $KCONFIG_ALLCONFIG ]]; then
+            while read -r option; do
+              grep -Fx -- "$option" .config || { echo "Missing $option"; exit 1; }
+            done < "$KCONFIG_ALLCONFIG"
+          fi
+      - name: Build and run RV64GC tests
+        run: make -j4 check

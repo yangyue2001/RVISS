@@ -1,0 +1,9 @@
+{
+  "name": "minimal",
+  "ram_size": "0x10000000",
+  "devices": [
+    {"type": "clint", "base": "0x02000000"},
+    {"type": "plic", "base": "0x0c000000"},
+    {"type": "uart16550", "base": "0x10000000", "irq": 10}
+  ]
+}

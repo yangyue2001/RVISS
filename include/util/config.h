@@ -1,0 +1,26 @@
+#ifndef RVISS_UTIL_CONFIG_H
+#define RVISS_UTIL_CONFIG_H
+
+#include <common.h>
+#include <util/log.h> /* RuntimeConfig 里用到 LogLevel */
+
+/* 运行期配置（命令行）。 */
+typedef struct {
+  uint64_t steps; /* 批处理最多执行的解释器步数，默认 UINT64_MAX。 */
+  const char* board_path;
+  bool uart_stdin; /* explicit stdin ownership, batch only */
+  bool batch;      /* 批处理：不进交互调试器 */
+
+  bool log_trace; /* -t：打开指令 trace（还需编译期 CONFIG_TRACE_INST*） */
+  const char* log_file;
+  LogLevel log_level;
+
+  const char* image; /* 位置参数：镜像路径 */
+} RuntimeConfig;
+
+extern RuntimeConfig rt_cfg;
+
+void config_parse(int argc, char* argv[]); /* 失败时打印 usage 并退出 */
+void config_print(void);
+
+#endif /* RVISS_UTIL_CONFIG_H */

@@ -1,0 +1,18 @@
+CSR(sstatus, offsetof(CSR, mstatus), SSTATUS_READ_MASK, SSTATUS_WRITE_MASK, NULL, csr_read_mstatus, csr_write_mstatus, NULL)
+CSR(sie, offsetof(CSR, mie), SIE_READ_MASK, SIE_WRITE_MASK, NULL, csr_read_sie, csr_write_sie, NULL)
+CSR_REG(stvec, ~0ull, ~0ull, NULL, NULL, csr_write_tvec, NULL)
+CSR_REG(scounteren, SCOUNTEREN_MASK, SCOUNTEREN_MASK, NULL, NULL, NULL, NULL)
+
+CSR_REG(sscratch, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
+CSR_REG(sepc, CSR_EPC_MASK, CSR_EPC_MASK, NULL, NULL, NULL, NULL)
+CSR_REG(scause, ~0ull, ~0ull, NULL, NULL, csr_write_scause, NULL)
+CSR_REG(stval, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
+CSR(sip, offsetof(CSR, mip), SIP_READ_MASK, SIP_WRITE_MASK, NULL, csr_read_sip, csr_write_sip, NULL)
+CSR_REG(satp, ~0ull, ~0ull, csr_check_satp, NULL, csr_write_satp, NULL)
+
+/* GCPT 和固件访问的占位 CSR：写入忽略，读回零。 */
+CSR(senvcfg, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
+CSR(sstateen0, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
+CSR(sstateen1, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
+CSR(sstateen2, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
+CSR(sstateen3, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)

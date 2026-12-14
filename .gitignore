@@ -1,0 +1,27 @@
+# Kconfig and build outputs
+/.config
+/.config.old
+/include/config/
+/include/generated/
+/build/
+/tools/*/build/
+/compile_commands.json
+__pycache__/
+*.pyc
+
+# Local workspaces and task notes
+/.cache/
+/.agents/
+/.aws/
+/.codex/
+/.vscode/
+/.idea/
+/.env
+/docs/plans/
+
+# Keep local experiments separate from the bundled regressions.
+/tests/*
+!/tests/typed_operands.S
+!/tests/rvc_decode.S
+!/tests/standalone_irq.S
+!/tests/standalone_async_irq.S

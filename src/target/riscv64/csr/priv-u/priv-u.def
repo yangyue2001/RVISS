@@ -1,0 +1,4 @@
+/* 浮点环境。fflags 和 frm 共用 fcsr 的存储。 */
+CSR(fflags, offsetof(CSR, fcsr), FFLAGS_READ_MASK, FFLAGS_WRITE_MASK, csr_check_fp, NULL, csr_write_fp, NULL)
+CSR(frm, offsetof(CSR, fcsr), FRM_READ_MASK, FRM_WRITE_MASK, csr_check_fp, csr_read_frm, csr_write_frm, NULL)
+CSR_REG(fcsr, FCSR_READ_MASK, FCSR_WRITE_MASK, csr_check_fp, NULL, csr_write_fp, NULL)

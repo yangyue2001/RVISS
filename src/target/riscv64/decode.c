@@ -1,0 +1,138 @@
+#include <cpu/decode.h>
+#include <util/log.h>
+
+#include "instr/exec.h"
+#include "instr/operands.h"
+#include "instr/c/operands.h"
+#include "instr/fp/operands.h"
+
+/* 只在分派边界使用联合体。读写同一成员，原型与实现不一致时编译失败。 */
+#define FORMAT(d, type, field)                                               \
+  _Static_assert(_Generic(((ExecOperands*)0)->field, type : 1, default : 0), \
+                 #d " has the wrong ExecOperands member");                   \
+  static bool decode_##d(uint32_t, type*);                                   \
+  static inline bool unpack_##d(uint32_t i, ExecOperands* op) {              \
+    return decode_##d(i, &op->field);                                        \
+  }                                                                          \
+  static inline ExecResult call_##d(Exec_##d* fn, ExecContext* ctx,          \
+                                    const ExecOperands* op) {                \
+    return fn(ctx, &op->field);                                              \
+  }
+#include "instr/formats.def"
+#undef FORMAT
+
+static inline ExecResult call_NONE(Exec_NONE* fn, ExecContext* ctx,
+                                   const ExecOperands* op) {
+  (void)op;
+  return fn(ctx);
+}
+
+#define INSTR(n, p, d, e)                                               \
+  static ExecResult run_##n(ExecContext* ctx, const ExecOperands* op) { \
+    return call_##d(exec_##e, ctx, op);                                 \
+  }
+#include "instr/all.def"
+#undef INSTR
+
+#define unpack_NONE NULL
+#define INSTR(n, p, d, e) \
+  {.name = #n, .pattern = p, .decode = unpack_##d, .exec = run_##n},
+static InstrEntry instr_table[] = {
+#include "instr/all.def"
+};
+#undef INSTR
+#undef unpack_NONE
+
+enum { NR_INSTRS = ARRLEN(instr_table), NR_FUNCT3 = 8 };
+
+typedef struct {
+  unsigned start, count;
+} DecodeBucket;
+
+/* 32 位 opcode 的低两位固定为 11；另给 C 的三个象限各留一行。 */
+enum { NR_OPCODES = 32, NR_QUADRANTS = 3 };
+static DecodeBucket buckets[NR_OPCODES + NR_QUADRANTS][NR_FUNCT3];
+static const InstrEntry* candidates[NR_INSTRS * NR_FUNCT3];
+static bool decode_index_ready;
+
+static unsigned opcode_row(uint32_t instr) {
+  return (instr & 3) == 3 ? BITS(instr, 6, 2) : NR_OPCODES + (instr & 3);
+}
+
+static unsigned funct3_shift(unsigned row) {
+  return row < NR_OPCODES ? 12 : 13;
+}
+
+static void compile_pattern(InstrEntry* e) {
+  unsigned width = 0;
+  uint32_t key = 0, mask = 0;
+  for (const char* p = e->pattern; *p; p++) {
+    if (*p == ' ') continue;
+    if (*p != '0' && *p != '1' && *p != '?')
+      panic("非法指令编码 %s: %s", e->name, e->pattern);
+    key = (key << 1) | (*p == '1');
+    mask = (mask << 1) | (*p != '?');
+    width++;
+  }
+  const bool compressed = (key & 3) != 3;
+  const unsigned fixed = compressed ? 3 : 0x7f;
+  if (width != (compressed ? 16 : 32) || (mask & fixed) != fixed)
+    panic("非法指令长度或 opcode %s: %s", e->name, e->pattern);
+  e->key = key;
+  e->mask = mask;
+}
+
+/* 允许先列特例。若宽泛模式排在前面，后面的指令永远不可能命中。 */
+static void check_shadowing(unsigned index) {
+  const InstrEntry* e = &instr_table[index];
+  for (unsigned i = 0; i < index; i++) {
+    const InstrEntry* prev = &instr_table[i];
+    if ((e->mask & prev->mask) == prev->mask &&
+        (e->key & prev->mask) == prev->key)
+      panic("指令 %s 被前面的 %s 完全覆盖", e->name, prev->name);
+  }
+}
+
+void riscv_decode_init(void) {
+  for (unsigned i = 0; i < NR_INSTRS; i++) {
+    compile_pattern(&instr_table[i]);
+    check_shadowing(i);
+  }
+
+  /* 初始化时按清单顺序收集候选。funct3 含通配位时允许进入多个桶。 */
+  unsigned total = 0;
+  for (unsigned row = 0; row < ARRLEN(buckets); row++) {
+    const unsigned shift = funct3_shift(row);
+    for (unsigned f = 0; f < NR_FUNCT3; f++) {
+      DecodeBucket* bucket = &buckets[row][f];
+      bucket->start = total;
+      for (unsigned i = 0; i < NR_INSTRS; i++) {
+        const InstrEntry* e = &instr_table[i];
+        if (opcode_row(e->key) != row) continue;
+        const unsigned mask = (e->mask >> shift) & 7;
+        if ((f & mask) != ((e->key >> shift) & 7)) continue;
+        candidates[total++] = e;
+      }
+      bucket->count = total - bucket->start;
+    }
+  }
+  decode_index_ready = true;
+  Log("decoder: %u instructions, %u candidate entries", NR_INSTRS, total);
+}
+
+bool riscv_decode(uint32_t instr, Decode* s) {
+  Assert(decode_index_ready, "riscv_decode_init() was not called");
+  Assert(s != NULL, "riscv_decode 缺少结果");
+  *s = (Decode){0};
+  const unsigned row = opcode_row(instr);
+  const unsigned funct3 = (instr >> funct3_shift(row)) & 7;
+  const DecodeBucket* bucket = &buckets[row][funct3];
+  for (unsigned i = 0; i < bucket->count; i++) {
+    const InstrEntry* e = candidates[bucket->start + i];
+    if ((instr & e->mask) != e->key) continue;
+    if (e->decode && !e->decode(instr, &s->operands)) return false;
+    s->exec = e->exec;
+    return true;
+  }
+  return false;
+}

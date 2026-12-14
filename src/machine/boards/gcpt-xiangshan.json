@@ -1,0 +1,11 @@
+{
+  "name": "gcpt-xiangshan",
+  "ram_base": "0x80000000",
+  "ram_size": "0x80000000",
+  "reset_pc": "0x80000000",
+  "devices": [
+    {"type": "clint", "base": "0x38000000"},
+    {"type": "plic", "base": "0x3c000000"},
+    {"type": "uart16550", "base": "0x310b0000", "reg_shift": 2}
+  ]
+}
