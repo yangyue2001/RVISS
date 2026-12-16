@@ -17,6 +17,7 @@ static bool monitor_init(void) {
   MachineConfig cfg;
   if (!host_load_board(rt_cfg.board_path, &cfg)) return false;
   if (!machine_init(&cfg)) return false;
+  if (rt_cfg.dump_dts) return true;
 #ifdef CONFIG_HAS_UART16550
   host_console_init();
 #endif
@@ -30,6 +31,7 @@ static bool monitor_init(void) {
 
 static bool run_session(void) {
   if (!monitor_init()) return false;
+  if (rt_cfg.dump_dts) return host_dump_dts();
   bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
 #ifdef CONFIG_DEBUG
   const CpuState* hart = machine_hart(0);
@@ -43,7 +45,8 @@ static bool run_session(void) {
 
 int monitor_run(int argc, char* argv[]) {
   config_parse(argc, argv);
-  FILE* log = rt_cfg.log_file ? fopen(rt_cfg.log_file, "w") : stdout;
+  FILE* log = rt_cfg.log_file ? fopen(rt_cfg.log_file, "w")
+                              : (rt_cfg.dump_dts ? stderr : stdout);
   if (!log) {
     perror(rt_cfg.log_file);
     return 2;
@@ -52,7 +55,7 @@ int monitor_run(int argc, char* argv[]) {
   config_print();
   bool ok = run_session();
   log_set_output(NULL, LOG_ERROR);
-  if (log != stdout && fclose(log) != 0) {
+  if (rt_cfg.log_file && fclose(log) != 0) {
     perror(rt_cfg.log_file);
     return 2;
   }

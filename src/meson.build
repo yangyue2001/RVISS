@@ -9,6 +9,7 @@ host = ss.source_set()
 host.add(files(
   'host/board.c',
   'host/cli.c',
+  'host/dts.c',
   'host/debug/memory.c',
   'host/debug/ui.c',
   'host/image.c',

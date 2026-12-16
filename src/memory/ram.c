@@ -30,7 +30,7 @@ bool mem_init(paddr_t base, size_t size) {
   }
   mem_base = base;
   mem_size = size;
-  memset(ram, 0, size);
+  /* 匿名映射已清零。按需分配页面，导出板卡布局时无需触碰整个 RAM。 */
   Log("memory: %zu MiB @ " FMT_PADDR, size >> 20, paddr_bits(base));
   return true;
 }

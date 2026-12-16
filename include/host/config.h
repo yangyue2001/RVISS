@@ -14,6 +14,7 @@
 typedef struct {
   uint64_t steps; /* 批处理最多执行的解释器步数，默认 UINT64_MAX。 */
   const char* board_path;
+  bool dump_dts;
   bool uart_stdin; /* explicit stdin ownership, batch only */
   bool batch;      /* 批处理：不进交互调试器 */
 

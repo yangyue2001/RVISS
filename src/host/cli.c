@@ -21,6 +21,7 @@ static void usage(const char* prog) {
   printf("  -b, --batch              批处理模式（不进交互调试器）\n");
   printf("      --steps N            批处理从复位开始最多执行 N 步\n");
   printf("      --board FILE         加载板卡 JSON（默认 minimal.json）\n");
+  printf("      --dump-dts           输出板卡设备树源码并退出\n");
   printf("      --uart-stdin         将批处理 stdin 接到客户机串口\n");
   printf("  -l, --log FILE           日志输出到文件（默认 stdout）\n");
   printf(
@@ -40,12 +41,13 @@ void config_parse(int argc, char* argv[]) {
       .image = NULL,
   };
 
-  enum { OPT_UART_STDIN = 1000, OPT_STEPS, OPT_BOARD };
+  enum { OPT_UART_STDIN = 1000, OPT_STEPS, OPT_BOARD, OPT_DUMP_DTS };
 
   static const struct option table[] = {
       {"uart-stdin", no_argument, NULL, OPT_UART_STDIN},
       {"steps", required_argument, NULL, OPT_STEPS},
       {"board", required_argument, NULL, OPT_BOARD},
+      {"dump-dts", no_argument, NULL, OPT_DUMP_DTS},
       {"batch", no_argument, NULL, 'b'},
       {"log", required_argument, NULL, 'l'},
       {"log-level", required_argument, NULL, 'L'},
@@ -69,6 +71,9 @@ void config_parse(int argc, char* argv[]) {
         rt_cfg.batch = true;
         break;
       }
+      case OPT_DUMP_DTS:
+        rt_cfg.dump_dts = true;
+        break;
       case OPT_BOARD:
         rt_cfg.board_path = optarg;
         break;
@@ -98,6 +103,10 @@ void config_parse(int argc, char* argv[]) {
         usage(argv[0]);
         exit(1);
     }
+  }
+  if (rt_cfg.dump_dts && (rt_cfg.image || rt_cfg.batch || rt_cfg.uart_stdin)) {
+    fprintf(stderr, "--dump-dts 不能与镜像或运行参数一起使用\n");
+    exit(1);
   }
   if (rt_cfg.uart_stdin && !rt_cfg.batch) {
     fprintf(stderr, "--uart-stdin requires --batch\n");

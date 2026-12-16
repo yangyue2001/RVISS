@@ -11,6 +11,7 @@
 #include <autoconf.h>
 
 struct MachineConfig;
+bool host_dump_dts(void);
 bool host_load_board(const char* path, struct MachineConfig* cfg);
 
 #ifdef CONFIG_HAS_UART16550

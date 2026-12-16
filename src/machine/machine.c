@@ -27,6 +27,8 @@ static struct {
   struct Uart16550* console;
 } machine;
 
+const MachineConfig* machine_config(void) { return &machine.config; }
+
 uint64_t machine_tick_hz(void) {
   return (uint64_t)machine.config.timebase_hz * MACHINE_TICKS_PER_MTIME;
 }
