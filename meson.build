@@ -18,7 +18,8 @@ endif
 west_stamp = files(west_manifest)
 subdir('deps/cjson')
 subdir('deps/softfloat')
-deps = [dependency('libzstd'), cjson_dep, softfloat_dep, meson.get_compiler('c').find_library('m')]
+host_deps = [dependency('libzstd'), cjson_dep]
+core_deps = [softfloat_dep, meson.get_compiler('c').find_library('m')]
 
 python = import('python').find_installation(modules: ['kconfiglib', 'genconfig'])
 build_dir = meson.project_build_root()
@@ -58,17 +59,22 @@ if get_option('native')
 endif
 
 ss = import('sourceset')
-core = ss.source_set()
 subdir('src')
-sources = core.apply(config, strict: false).sources()
-includes = include_directories('include', 'src/target/riscv64', 'src/target/riscv64/local_include')
+includes = include_directories('include')
+target_includes = include_directories('src/target/riscv64', 'src/target/riscv64/local_include')
+
+# Share one set of objects; neither the board nor the CLI is part of the core.
+core = static_library('rviss_core', common_sources, memory_sources, riscv_sources,
+  include_directories: [includes, target_includes], dependencies: core_deps,
+  pic: true, gnu_symbol_visibility: 'hidden')
+
 board = meson.project_source_root() / 'src/machine/boards/minimal.json'
-board_arg = '-DRVISS_DEFAULT_BOARD="' + board + '"'
+# Board parts register through constructors and must be linked directly.
+rviss = executable('rviss', 'src/main.c', host_sources, machine_sources,
+  link_with: core, include_directories: includes, dependencies: host_deps,
+  c_args: '-DRVISS_DEFAULT_BOARD="' + board + '"')
 
-rviss = executable('rviss', 'src/main.c', sources,
-  include_directories: includes, dependencies: deps, c_args: board_arg)
-
-ref = shared_library('rviss_ref', 'src/difftest/ref/ref.c', sources,
-  include_directories: includes, dependencies: deps, c_args: board_arg,
+ref = shared_library('rviss_ref', 'src/difftest/ref/ref.c',
+  link_with: core, include_directories: [includes, target_includes],
   gnu_symbol_visibility: 'hidden', build_by_default: false)
 alias_target('ref', ref)

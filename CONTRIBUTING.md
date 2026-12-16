@@ -55,6 +55,19 @@ BUILD_DIR=build/extended just smoke
 且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
 `smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。
 
+## 代码边界
+
+- [Host](src/host/run.c) 管理命令、镜像、调试和执行步数。每一步先推进设备，再注入终端输入，
+  最后采样板级信号、推进 hart。步数用尽返回调用者；调试读取只能用 `peek`。
+- [Machine](src/machine/machine.c) 映射 RAM 和设备，给 hart 提供时间与中断电平。
+  [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
+- [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
+  `StepResult` 区分退休、同步异常、WFI 等待和仅中断唤醒。退休与接收中断可发生在同一步。
+
+[源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
+Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部件通过构造函数注册，
+需直接链接到可执行文件。
+
 ## 修改构建规则
 
 - 在 [deps/west.yml](deps/west.yml) 固定完整提交哈希，运行 `just deps` 同步源码。
@@ -67,7 +80,7 @@ BUILD_DIR=build/extended just smoke
   使用 x86-64 宿主的 Makefile，需显式传入 `SPECIALIZE_TYPE=RISCV`，
   否则上游默认的 `8086-SSE` 会影响 NaN 等浮点结果。
 - 新增源码时，在所属目录的 `meson.build` 登记。可选源码用
-  `core.add(when: 'CONFIG_…', if_true: files(…))`，可参考 [指令清单](src/target/riscv64/instr/meson.build)。
+  `riscv.add(when: 'CONFIG_…', if_true: files(…))`，可参考 [指令清单](src/target/riscv64/instr/meson.build)。
 - 在 [Kconfig](Kconfig) 或相应子系统的 Kconfig 中定义选项。
   [Meson](meson.build) 调用 Kconfiglib 的 `genconfig`，再用 `keyval.load()`
   读取构建目录的 `.config`。C 代码使用 `CONFIG_FOO` 前包含 `<autoconf.h>`。

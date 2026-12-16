@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-core.add(files(
+riscv.add(files(
   'cpu.c',
   'decode.c',
   'step.c',

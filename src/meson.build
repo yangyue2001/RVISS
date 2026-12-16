@@ -2,24 +2,29 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-core.add(files(
-  'host/run.c',
-  'host/debug/memory.c',
-  'host/os.c',
+common_sources = files('common/log.c', 'common/mapping.c', 'common/panic.c')
+memory_sources = files('memory/paddr.c', 'memory/ram.c', 'memory/region.c')
+
+host = ss.source_set()
+host.add(files(
   'host/board.c',
-  'machine/irq.c',
-  'machine/machine.c',
-  'host/image.c',
-  'memory/paddr.c',
-  'memory/ram.c',
-  'memory/region.c',
-  'host/monitor.c',
-  'host/debug/ui.c',
   'host/cli.c',
-  'common/log.c',
-  'common/mapping.c',
-  'common/panic.c',
+  'host/debug/memory.c',
+  'host/debug/ui.c',
+  'host/image.c',
+  'host/monitor.c',
+  'host/os.c',
+  'host/run.c',
 ))
-core.add(when: 'CONFIG_HAS_UART16550', if_true: files('host/console.c'))
+host.add(when: 'CONFIG_HAS_UART16550', if_true: files('host/console.c'))
+
+machine = ss.source_set()
+machine.add(files('machine/irq.c', 'machine/machine.c'))
 subdir('device')
+
+riscv = ss.source_set()
 subdir('target/riscv64')
+
+host_sources = host.apply(config, strict: false).sources()
+machine_sources = machine.apply(config, strict: false).sources()
+riscv_sources = riscv.apply(config, strict: false).sources()
