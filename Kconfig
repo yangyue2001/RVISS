@@ -15,26 +15,6 @@ config TARGET_RISCV64
 	bool
 	default y
 
-menu "Engine"
-
-choice
-	prompt "执行引擎"
-	default ENGINE_INTERPRETER
-	help
-	  目前只有解释器一种。引擎与 target 通过 include/rtl/rtl.h 解耦，
-	  将来加 JIT 时只需要新增一个 engine 目录。
-
-config ENGINE_INTERPRETER
-	bool "解释器（interpreter）"
-
-endchoice
-
-config ENGINE
-	string
-	default "interpreter" if ENGINE_INTERPRETER
-
-endmenu
-
 menu "Debug and trace"
 
 config DEBUG
