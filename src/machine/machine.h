@@ -28,7 +28,8 @@
 #define MACHINE_TICK_HZ (MACHINE_TIMEBASE_HZ * MACHINE_TICKS_PER_MTIME)
 
 typedef struct {
-  char name[32];
+  char type[32];
+  char id[32]; /* 留空表示匿名实例。 */
   paddr_t base;
   unsigned irq;       /* PLIC 源号。0 表示这路不接 PLIC */
   unsigned reg_shift; /* 16550 的寄存器间距，按 log2(字节) 表示。 */
@@ -50,24 +51,28 @@ typedef struct MachineConfig {
  * 每种设备一份。index 是同类设备在本次板卡清单中的序号，从 0 开始。
  */
 typedef struct BoardPart {
-  const char* name;
+  const char* type;
+  size_t mmio_size;
   unsigned max_instances;
-  bool (*map)(const MachineNode* node, unsigned index);
+  MemObject (*init)(const MachineNode* node, unsigned index);
   void (*tick)(unsigned index); /* 可选；每个已映射实例每步一次。 */
 } BoardPart;
 
-/* 设备文件在加载时调用。名字要和板级清单里的 name 一致。 */
+typedef struct {
+  const BoardPart* part;
+  unsigned index;
+  void* ctx;
+} MachineDevice;
+
+/* 设备文件在加载时调用。type 与板卡清单对应。 */
 void machine_add_part(const BoardPart* part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
 bool machine_init(const MachineConfig* cfg);
 const CpuState* machine_hart(unsigned index);
 
-/* 部件在 map 里调用。拒绝越界或重叠映射。 */
-bool machine_map(paddr_t base, size_t size, const MemObject* object);
-
-/* 按板卡清单顺序返回同名的首个已映射实例，没有则返回 NULL。 */
-void* machine_device(const char* name);
+/* 按类型和 ID 查已映射的实例。id 为 NULL 时取清单中的第一个。 */
+void* machine_device(const char* type, const char* id);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
 bool machine_connect_irqs(const MachineConfig* cfg);

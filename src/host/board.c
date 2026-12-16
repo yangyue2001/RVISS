@@ -41,7 +41,7 @@ static bool board_name(const cJSON* item, char* dest, size_t capacity) {
 
 static const char* read_node(const cJSON* obj, MachineNode* node) {
   const cJSON* type = cJSON_GetObjectItemCaseSensitive(obj, "type");
-  if (!board_name(type, node->name, sizeof(node->name)))
+  if (!board_name(type, node->type, sizeof(node->type)))
     return "设备缺少有效的 type";
   const cJSON* base = cJSON_GetObjectItemCaseSensitive(obj, "base");
   uint64_t base_bits;
@@ -49,17 +49,22 @@ static const char* read_node(const cJSON* obj, MachineNode* node) {
   node->base = paddr_from_bits(base_bits);
   const cJSON* field;
   cJSON_ArrayForEach(field, obj) {
+    if (cJSON_GetObjectItemCaseSensitive(obj, field->string) != field)
+      return "重复的设备字段";
     if (field == type || field == base) continue;
     uint64_t value;
-    if (strcmp(field->string, "irq") == 0) {
+    if (strcmp(field->string, "id") == 0) {
+      if (!board_name(field, node->id, sizeof(node->id)))
+        return "无效的设备 id";
+    } else if (strcmp(field->string, "irq") == 0) {
       if (!board_uint(field, &value) || value > UINT_MAX) return "无效的 irq";
       node->irq = (unsigned)value;
     } else if (strcmp(field->string, "reg_shift") == 0) {
-      if (strcmp(node->name, "uart16550") != 0) return "仅 UART 支持 reg_shift";
+      if (strcmp(node->type, "uart16550") != 0) return "仅 UART 支持 reg_shift";
       if (!board_uint(field, &value) || value > 3) return "reg_shift 应为 0..3";
       node->reg_shift = (unsigned)value;
     } else {
-      return "未知设备字段，应为 type、base、irq 或 reg_shift";
+      return "未知设备字段，应为 type、id、base、irq 或 reg_shift";
     }
   }
   return NULL;
@@ -73,6 +78,8 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
   const cJSON* reset_pc = NULL;
   const cJSON* field;
   cJSON_ArrayForEach(field, root) {
+    if (cJSON_GetObjectItemCaseSensitive(root, field->string) != field)
+      return "重复的板卡字段";
     if (strcmp(field->string, "name") == 0) {
       if (!board_name(field, cfg->name, sizeof(cfg->name)))
         return "无效的板卡 name";

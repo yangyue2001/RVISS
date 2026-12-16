@@ -8,19 +8,20 @@
 
 #include "../machine.h"
 
-static bool plic_map(const MachineNode* node, unsigned index) {
+static MemObject plic_create(const MachineNode* node, unsigned index) {
   static Plic plic;
+  (void)node;
   (void)index;
-  MemObject object = plic_init(&plic);
-  return machine_map(node->base, PLIC_MMIO_SIZE, &object);
+  return plic_init(&plic);
 }
 
 static void plic_register(void) __attribute__((constructor));
 static void plic_register(void) {
   static const BoardPart part = {
-      .name = "plic",
+      .type = "plic",
+      .mmio_size = PLIC_MMIO_SIZE,
       .max_instances = 1,
-      .map = plic_map,
+      .init = plic_create,
   };
   machine_add_part(&part);
 }

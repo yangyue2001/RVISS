@@ -28,10 +28,10 @@ static int nr_uart_irqs;
 
 bool machine_connect_irqs(const MachineConfig* cfg) {
 #ifdef CONFIG_HAS_CLINT
-  clint = machine_device("clint");
+  clint = machine_device("clint", NULL);
 #endif
 #ifdef CONFIG_HAS_PLIC
-  plic = machine_device("plic");
+  plic = machine_device("plic", NULL);
 #ifdef CONFIG_HAS_UART16550
   nr_uart_irqs = 0;
 #endif
@@ -40,7 +40,7 @@ bool machine_connect_irqs(const MachineConfig* cfg) {
     const MachineNode* node = &cfg->node[i];
     if (node->irq == 0) continue;
 #if defined(CONFIG_HAS_PLIC) && defined(CONFIG_HAS_UART16550)
-    if (plic && strcmp(node->name, "uart16550") == 0 &&
+    if (plic && strcmp(node->type, "uart16550") == 0 &&
         node->irq < PLIC_NR_SOURCES) {
       uart_irqs[nr_uart_irqs].uart = mem_region_find(node->base, 1)->object.ctx;
       uart_irqs[nr_uart_irqs].source = node->irq;
@@ -48,7 +48,7 @@ bool machine_connect_irqs(const MachineConfig* cfg) {
       continue;
     }
 #endif
-    fprintf(stderr, "%s: 无法将 %s 接到 PLIC 源 %u\n", cfg->name, node->name,
+    fprintf(stderr, "%s: 无法将 %s 接到 PLIC 源 %u\n", cfg->name, node->type,
             node->irq);
     return false;
   }

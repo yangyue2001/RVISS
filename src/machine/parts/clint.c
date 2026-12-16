@@ -10,10 +10,10 @@
 
 static Clint clint;
 
-static bool clint_map(const MachineNode* node, unsigned index) {
+static MemObject clint_create(const MachineNode* node, unsigned index) {
+  (void)node;
   (void)index;
-  MemObject object = clint_init(&clint, MACHINE_TICKS_PER_MTIME);
-  return machine_map(node->base, CLINT_MMIO_SIZE, &object);
+  return clint_init(&clint, MACHINE_TICKS_PER_MTIME);
 }
 
 static void clint_advance(unsigned index) {
@@ -24,9 +24,10 @@ static void clint_advance(unsigned index) {
 static void clint_register(void) __attribute__((constructor));
 static void clint_register(void) {
   static const BoardPart part = {
-      .name = "clint",
+      .type = "clint",
+      .mmio_size = CLINT_MMIO_SIZE,
       .max_instances = 1,
-      .map = clint_map,
+      .init = clint_create,
       .tick = clint_advance,
   };
   machine_add_part(&part);

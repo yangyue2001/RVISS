@@ -23,6 +23,7 @@
 static struct {
   MachineConfig config;
   CpuState harts[MACHINE_HART_MAX];
+  MachineDevice devices[MACHINE_NODE_MAX];
 } machine;
 
 const CpuState* machine_hart(unsigned index) {
@@ -44,35 +45,26 @@ static int nr_tickers;
 
 static int part_index(const char* name) {
   for (int i = 0; i < nr_parts; i++) {
-    if (strcmp(parts[i].part->name, name) == 0) return i;
+    if (strcmp(parts[i].part->type, name) == 0) return i;
   }
   return -1;
 }
 
 void machine_add_part(const BoardPart* part) {
-  Assert(part != NULL && part->name != NULL && part->map != NULL,
+  Assert(part != NULL && part->type != NULL && part->init != NULL &&
+             part->mmio_size,
          "板卡部件不完整");
-  Assert(part_index(part->name) < 0, "设备 %s 重复注册", part->name);
+  Assert(part_index(part->type) < 0, "设备 %s 重复注册", part->type);
   Assert(nr_parts < MACHINE_PART_MAX, "板卡部件超过上限 %d", MACHINE_PART_MAX);
   parts[nr_parts].part = part;
   nr_parts++;
 }
 
-bool machine_map(paddr_t base, size_t size, const MemObject* object) {
-  Assert(object != NULL && object->ctx != NULL, "设备没有实例");
-  if (!mem_region_add(base, size, object)) {
-    fprintf(stderr, "%s: 无法映射 %s，基址 " FMT_PADDR "，大小 %zu\n",
-            machine.config.name, object->name, paddr_bits(base), size);
-    return false;
-  }
-  return true;
-}
-
-void* machine_device(const char* name) {
-  Assert(name != NULL, "设备名字为空");
-  for (int i = 0; i < mem_region_count(); i++) {
-    const MemRegion* region = mem_region_at(i);
-    if (strcmp(region->object.name, name) == 0) return region->object.ctx;
+void* machine_device(const char* type, const char* id) {
+  for (int i = 0; i < machine.config.nr_node; i++) {
+    const MachineNode* node = &machine.config.node[i];
+    if (strcmp(node->type, type) == 0 && (!id || strcmp(node->id, id) == 0))
+      return machine.devices[i].ctx;
   }
   return NULL;
 }
@@ -91,7 +83,14 @@ static bool machine_register(const MachineConfig* cfg) {
 
   /* 按清单顺序映射，和链接顺序无关。 */
   for (int i = 0; i < cfg->nr_node; i++) {
-    const char* name = cfg->node[i].name;
+    const MachineNode* node = &cfg->node[i];
+    const char* name = node->type;
+    for (int j = 0; j < i; j++) {
+      if (node->id[0] && strcmp(node->id, cfg->node[j].id) == 0) {
+        fprintf(stderr, "%s: 重复的设备 id %s\n", cfg->name, node->id);
+        return false;
+      }
+    }
     const int p = part_index(name);
     if (p < 0) {
       fprintf(stderr, "%s: 当前构建没有设备 %s\n", cfg->name, name);
@@ -104,7 +103,14 @@ static bool machine_register(const MachineConfig* cfg) {
               part->max_instances);
       return false;
     }
-    if (!part->map(&cfg->node[i], index)) return false;
+    MemObject object = part->init(node, index);
+    if (!mem_region_add(node->base, part->mmio_size, &object)) {
+      fprintf(stderr, "%s: 无法映射 %s，基址 " FMT_PADDR "\n", cfg->name, name,
+              paddr_bits(node->base));
+      return false;
+    }
+    machine.devices[i] =
+        (MachineDevice){.part = part, .index = index, .ctx = object.ctx};
     parts[p].instances++;
     if (part->tick) {
       tickers[nr_tickers].tick = part->tick;
