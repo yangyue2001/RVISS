@@ -75,7 +75,9 @@ bool mem_install_ram(paddr_t base, size_t size) {
   Assert(ram != NULL, "RAM 为空");
   if (size == 0 || !paddr_equal(base, mem_base) || size != mem_size)
     return false;
-  MemObject object = {
-      .name = RAM_OBJECT_NAME, .read = ram_read, .write = ram_write};
+  MemObject object = {.name = RAM_OBJECT_NAME,
+                      .read = ram_read,
+                      .peek = ram_read,
+                      .write = ram_write};
   return mem_region_add(base, size, &object);
 }

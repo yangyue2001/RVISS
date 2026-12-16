@@ -130,6 +130,7 @@ MemObject clint_init(void) {
       .name = "clint",
       .ctx = dev,
       .read = clint_read,
+      .peek = clint_read,
       .write = clint_write,
       .update = clint_update,
   };

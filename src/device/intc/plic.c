@@ -76,6 +76,12 @@ static bool plic_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
   return false;
 }
 
+/* All read side effects are local to the register/FIFO state in this struct. */
+static bool plic_peek(void* ctx, size_t offset, size_t len, uint8_t* dst) {
+  Plic snapshot = *(const Plic*)ctx;
+  return plic_read(&snapshot, offset, len, dst);
+}
+
 static bool plic_write(void* ctx, size_t offset, size_t len,
                        const uint8_t* src) {
   Plic* plic = ctx;
@@ -116,6 +122,7 @@ MemObject plic_init(void) {
       .name = "plic",
       .ctx = plic,
       .read = plic_read,
+      .peek = plic_peek,
       .write = plic_write,
   };
 }

@@ -24,6 +24,11 @@ bool mem_target_read(const MemTarget* target, uint8_t* dst) {
   return obj->read && obj->read(obj->ctx, target->offset, target->len, dst);
 }
 
+bool mem_target_peek(const MemTarget* target, uint8_t* dst) {
+  const MemObject* obj = target->object;
+  return obj->peek && obj->peek(obj->ctx, target->offset, target->len, dst);
+}
+
 bool mem_target_write(const MemTarget* target, const uint8_t* src) {
   const MemObject* obj = target->object;
   return obj->write && obj->write(obj->ctx, target->offset, target->len, src);

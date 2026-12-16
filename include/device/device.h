@@ -13,6 +13,7 @@
  * MemObject 是一块可映射对象，不保存基址。
  * 具体设备的 init 分配 ctx，并填好 read/write。复位在 init 里完成。
  * read/write 传输从 offset 起按地址递增的 len 个字节，缓冲区由调用方提供。
+ * peek 只观察，不得消耗输入或确认中断；未提供时拒绝调试读取。
  * update 可为空。每个解释器步调用一次，包括 WFI 等待。
  * 页表访问靠 object.name 识别 RAM，不在区域上另加标志。
  */
@@ -21,6 +22,7 @@ typedef struct MemObject {
   const char* name;
   void* ctx;
   bool (*read)(void* ctx, size_t offset, size_t len, uint8_t* dst);
+  bool (*peek)(void* ctx, size_t offset, size_t len, uint8_t* dst);
   bool (*write)(void* ctx, size_t offset, size_t len, const uint8_t* src);
   void (*update)(void* ctx);
 } MemObject;

@@ -20,9 +20,8 @@ int host_stdin_read(uint8_t* bytes, unsigned capacity);
 void* host_mmap_anon(size_t size); /* 匿名映射，失败返回 NULL */
 int host_munmap(void* addr, size_t size);
 
-/* 宿主查看客户机物理内存。失败不产生客户机异常，没有区域应答时返回 0。
- * 调试器使用；客户机访问不能用它。 */
-word_t host_mem_read(paddr_t addr, int len);
+/* 调试读取不触发 MMIO 副作用；无法观察时返回 false，保持 *value 不变。 */
+bool host_mem_peek(paddr_t addr, int len, word_t* value);
 
 /* 读整个文件到堆内存（调用方 free）；*size 返回字节数 */
 bool host_read_file(const char* path, void** buf, size_t* size);

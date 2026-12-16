@@ -42,8 +42,11 @@ static void cmd_x(const char* arg) {
     const paddr_t row_addr = paddr_add(addr, (size_t)row * 16);
     printf(FMT_PADDR ":", paddr_bits(row_addr));
     for (int i = 0; i < 4; i++) {
-      printf(" %08lx", (unsigned long)host_mem_read(
-                           paddr_add(row_addr, (size_t)i * 4), 4));
+      word_t value;
+      if (host_mem_peek(paddr_add(row_addr, (size_t)i * 4), 4, &value))
+        printf(" %08lx", (unsigned long)value);
+      else
+        printf(" ????????");
     }
     printf("\n");
   }

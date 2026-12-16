@@ -50,6 +50,7 @@ bool mem_install_ram(paddr_t base, size_t size);
 PaddrResult paddr_access(const PaddrRequest* request);
 bool paddr_prepare(paddr_t addr, size_t len, MemTarget* target);
 bool mem_target_read(const MemTarget* target, uint8_t* dst);
+bool mem_target_peek(const MemTarget* target, uint8_t* dst);
 bool mem_target_write(const MemTarget* target, const uint8_t* src);
 
 #endif /* RVISS_MEMORY_PADDR_H */

@@ -149,6 +149,12 @@ static bool uart_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
   }
 }
 
+/* All read side effects are local to the register/FIFO state in this struct. */
+static bool uart_peek(void* ctx, size_t offset, size_t len, uint8_t* dst) {
+  Uart16550 snapshot = *(const Uart16550*)ctx;
+  return uart_read(&snapshot, offset, len, dst);
+}
+
 static bool uart_write(void* ctx, size_t offset, size_t len,
                        const uint8_t* src) {
   Uart16550* uart = ctx;
@@ -241,6 +247,7 @@ MemObject uart16550_init(void) {
       .name = "uart16550",
       .ctx = uart,
       .read = uart_read,
+      .peek = uart_peek,
       .write = uart_write,
       .update = uart_update,
   };
