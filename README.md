@@ -84,14 +84,57 @@ BUILD_DIR=build/extended just compile
 just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 ```
 
-用 `--board` 选择运行时设备及地址，板上设备须已编入模拟器。
-`console` 指定控制台 UART 的 `id`，省略时选择 `devices` 清单中的第一路
-`uart16550`。只有控制台输出到宿主标准输出。
-批处理模式加 `--uart-stdin` 时，标准输入也只送到这一路。其他串口仍可独立
-访问寄存器、回环和触发中断。
+## 用 JSON 描述板卡
 
-[Linux 启动脚本](tools/linux/run_rviss.py) 默认使用 `build/extended/rviss`，
-也可用 `--rviss` 指定其他启用 Linux 配置的构建。启动镜像需要单独准备。
+Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和接线。
+可以从 [minimal.json](src/machine/boards/minimal.json) 修改，或参考
+[另一种地址布局](src/machine/boards/gcpt-xiangshan.json)。例如，下面两路 UART
+分别接到 PLIC 的 10、11 号源，控制台使用第二路：
+
+```json
+{
+  "name": "dual-uart",
+  "harts": 1,
+  "timebase_hz": 10000000,
+  "ram_base": "0x80000000",
+  "ram_size": "0x10000000",
+  "reset_pc": "0x80000000",
+  "console": "uart1",
+  "devices": [
+    {"type": "clint", "id": "clint", "base": "0x02000000"},
+    {"type": "plic", "id": "plic", "base": "0x0c000000"},
+    {"type": "uart16550", "id": "uart0", "base": "0x10000000", "irq": 10},
+    {"type": "uart16550", "id": "uart1", "base": "0x10001000", "irq": 11}
+  ]
+}
+```
+
+- `name` 和 `devices` 必填。无设备时用空数组。当前 `harts` 只接受 1，省略时也是 1。
+  省略内存参数时采用 Kconfig 默认值，复位 PC 默认为 RAM 基址加复位偏移。
+- 每个设备必填 `type`、`base`。可选的 `id` 在板内唯一。MMIO 大小由设备模型决定，
+  区域不能重叠。每块板最多一个 CLINT、一个 PLIC、八路 UART。
+- `irq` 是 PLIC 源号，1..31 内独占；省略或 0 表示不接线。CLINT 和 PLIC 直连 hart。
+- `console` 引用 UART 的 `id`，省略时使用清单中的第一路。仅控制台连接宿主
+  标准输出，批处理模式加 `--uart-stdin` 才读取标准输入。
+- `timebase_hz` 是 `mtime` 频率，默认 10000000。UART 的 `clock_hz` 默认
+  3686400；`reg_shift` 默认 0，寄存器间距和访问宽度为 `1 << reg_shift` 字节。
+
+## 导出设备树
+
+`--dump-dts` 复用启动时的映射和接线检查，将设备树源码写到标准输出后退出。
+要生成固定 Linux 启动配置的 DTB，先构建扩展组，并安装 `dtc` 和 `fdtget`
+（Ubuntu 软件包 `device-tree-compiler`）：
+
+```sh
+BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config
+BUILD_DIR=build/extended just compile
+./build/extended/rviss --board src/machine/boards/minimal.json --dump-dts
+python3 tools/linux/build.py --dtb-only
+```
+
+最后一条命令写入 `build/linux/dtb/`，包含固定板卡 JSON、带启动参数的 DTS 和 DTB。
+该步骤不编译或启动 Linux。完整固件构建另需本地源码及 `configs/linux/`
+下的配置片段。[运行脚本](tools/linux/run_rviss.py) 优先使用固件工件中的板卡副本。
 
 ## 参与开发
 
