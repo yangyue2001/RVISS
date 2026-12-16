@@ -8,6 +8,7 @@
 #define RVISS_UTIL_LOG_H
 
 #include <stdbool.h>
+#include <autoconf.h>
 
 /*
  * 分类 + 分级日志。

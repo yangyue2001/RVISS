@@ -9,6 +9,7 @@
 #include <csr/priv-s/encoding.h>
 #include <device/ram.h>
 #include <memory/mmu.h>
+#include <autoconf.h>
 
 #include <string.h>
 

@@ -10,6 +10,7 @@
 #include <cpu/step.h>
 #include <difftest.h>
 #include <memory/paddr.h>
+#include <autoconf.h>
 
 #include "../../machine/machine.h"
 #include "csr.h"

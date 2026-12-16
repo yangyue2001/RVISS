@@ -18,7 +18,7 @@ ROOT = Path(__file__).resolve().parents[2]
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out', type=Path, default=ROOT / 'build/linux')
-    parser.add_argument('--rviss', type=Path, default=ROOT / 'build/t014-device/rviss')
+    parser.add_argument('--rviss', type=Path, default=ROOT / 'build/extended/rviss')
     parser.add_argument('--boots', type=int, default=3)
     parser.add_argument('--rounds', type=int, default=100)
     parser.add_argument('--timeout', type=int, default=600)

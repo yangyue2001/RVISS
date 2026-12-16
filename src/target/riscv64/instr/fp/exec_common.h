@@ -11,7 +11,6 @@
 
 #include "csr/priv-m/encoding.h"
 #include "csr/priv-u/encoding.h"
-#include "platform.h"
 #include "softfloat.h"
 
 #define FP32_MANT_BITS 23u

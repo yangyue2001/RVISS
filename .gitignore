@@ -1,27 +1,36 @@
-# Kconfig and build outputs
-/.config
-/.config.old
+# Root: ignore local workspaces, build trees and scratch files by default.
+/*
+
+# Repository metadata and CI.
+!/.gitignore
+!/.clang-format
+!/.github/
+!/AGENTS.md
+!/CONTRIBUTING.md
+!/LICENSE
+!/LICENSES/
+!/README.md
+!/REUSE.toml
+
+# Build entry points and dependency manifest.
+!/Kconfig
+!/Justfile
+!/meson.build
+!/meson.options
+!/requirements.txt
+!/deps/
+
+# Simulator sources and headers, except legacy Kconfig output.
+!/src/
+!/include/
 /include/config/
 /include/generated/
-/build/
+
+# Host tools.
+!/tools/
 /tools/*/build/
-/compile_commands.json
+
+# Local output inside otherwise visible directories.
 __pycache__/
 *.pyc
-
-# Local workspaces and task notes
-/.cache/
-/.agents/
-/.aws/
-/.codex/
-/.vscode/
-/.idea/
-/.env
-/docs/plans/
-
-# Keep local experiments separate from the bundled regressions.
-/tests/*
-!/tests/typed_operands.S
-!/tests/rvc_decode.S
-!/tests/standalone_irq.S
-!/tests/standalone_async_irq.S
+*.log

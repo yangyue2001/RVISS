@@ -8,6 +8,7 @@
 
 #include <cpu/csr_list.h>
 #include <cpu/interrupt.h>
+#include <autoconf.h>
 
 #include "pmp.h"
 

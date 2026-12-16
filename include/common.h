@@ -15,8 +15,6 @@
  * 规则：这个头（及其子头）不允许 include 项目内其它任何头，保证依赖有向无环。
  */
 
-#include <generated/autoconf.h> /* Kconfig 生成的 #define CONFIG_xxx */
-
 /* C 标准库基础（NEMU 同款做法：这几个头在本项目里被视为"语言基础"） */
 #include <common/assert.h>
 #include <common/bits.h>

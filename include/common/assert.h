@@ -8,6 +8,7 @@
 #define RVISS_COMMON_ASSERT_H
 
 #include <stdio.h>
+#include <autoconf.h>
 #include <stdlib.h>
 
 /*

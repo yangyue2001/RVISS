@@ -9,6 +9,7 @@
 
 #include "csr.h"
 #include "encoding.h"
+#include <autoconf.h>
 
 #ifdef CONFIG_RV_ZICNTR
 bool csr_check_counter(CpuState* hart, const CsrDesc* csr, bool write);

@@ -1,3 +1,4 @@
+#include <autoconf.h>
 #ifdef CONFIG_RV_ZICNTR
 CSR(cycle, offsetof(CSR, mcycle), ~0ull, 0, csr_check_counter, NULL, NULL, NULL)
 CSR(time, CSR_NO_FIELD, ~0ull, 0, csr_check_counter, csr_read_time, NULL, NULL)

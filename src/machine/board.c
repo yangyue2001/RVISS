@@ -7,6 +7,7 @@
 #include <errno.h>
 #include <host/host.h>
 #include <limits.h>
+#include <autoconf.h>
 
 #include "cJSON.h"
 #include "machine.h"

@@ -1,0 +1,10 @@
+manifest:
+  projects:
+    - name: cJSON
+      url: https://github.com/DaveGamble/cJSON.git
+      revision: c859b25da02955fef659d658b8f324b5cde87be3  # v1.7.19
+      path: install/repo/cJSON
+    - name: softfloat
+      url: https://github.com/ucb-bar/berkeley-softfloat-3.git
+      revision: a0c6494cdc11865811dec815d5c0049fba9d82a8
+      path: install/repo/berkeley-softfloat-3

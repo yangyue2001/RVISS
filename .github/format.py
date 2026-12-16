@@ -1,4 +1,8 @@
-"""Check or fix changed C lines. Run from the repository root via make."""
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+"""Check or fix the C lines covered by RVISS CI."""
 
 import argparse
 import os
@@ -12,7 +16,7 @@ def git(*args):
 
 
 def files(*args):
-    paths = git(*args, "--", "src/*.[ch]", "include/*.[ch]", "tests/*.[ch]")
+    paths = git(*args, "--", "src/*.[ch]", "include/*.[ch]")
     return {os.fsdecode(name) for name in paths.split(b"\0") if name}
 
 

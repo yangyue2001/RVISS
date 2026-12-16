@@ -5,6 +5,7 @@
  */
 
 #include "zicntr.h"
+#include <autoconf.h>
 
 #ifdef CONFIG_RV_ZICNTR
 #include <cpu/csr_list.h>

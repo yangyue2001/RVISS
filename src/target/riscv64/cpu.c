@@ -6,6 +6,7 @@
 
 #include <common.h>
 #include <cpu/cpu.h>
+#include <autoconf.h>
 #include <util/log.h>
 
 #include "csr.h"

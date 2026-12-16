@@ -7,6 +7,7 @@
 #ifndef RVISS_RISCV64_INSTR_C_OPERANDS_H
 #define RVISS_RISCV64_INSTR_C_OPERANDS_H
 
+#include <autoconf.h>
 #include <cpu/operands.h>
 #include "encoding.h"
 

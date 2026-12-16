@@ -10,6 +10,7 @@
 #include "csr.h"
 #include "encoding.h"
 #include "trap.h"
+#include <autoconf.h>
 
 /* mstatus 中允许通过 sstatus 写入的位。 */
 #define MSTATUS_S_WRITE_MASK                                             \

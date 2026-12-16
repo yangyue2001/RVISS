@@ -15,54 +15,6 @@ config TARGET_RISCV64
 	bool
 	default y
 
-menu "Build setup"
-
-choice
-	prompt "优化等级"
-	default CC_O2
-	help
-	  -O2 适合日常跑；用 gdb 单步时建议 -O0。
-
-config CC_O0
-	bool "-O0（不优化，便于调试）"
-config CC_O1
-	bool "-O1"
-config CC_O2
-	bool "-O2"
-config CC_O3
-	bool "-O3"
-
-endchoice
-
-config CC_OPT
-	string
-	default "-O0" if CC_O0
-	default "-O1" if CC_O1
-	default "-O2" if CC_O2
-	default "-O3" if CC_O3
-
-config CC_DEBUG
-	bool "生成调试信息（-ggdb3）"
-	default y
-	help
-	  关掉则二进制里没有符号，gdb 无法按源码单步。
-
-config CC_STRICT
-	bool "把编译警告当错误（-Werror）"
-	default y
-
-config CC_LTO
-	bool "链接时优化（-flto）"
-	default n
-	help
-	  LTO 会把函数合并，gdb 断点可能失效，调试期建议关闭。
-
-config CC_NATIVE
-	bool "针对本机 CPU 优化（-march=native）"
-	default n
-
-endmenu
-
 menu "Engine"
 
 choice

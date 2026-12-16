@@ -8,6 +8,7 @@
 #include <device/char/uart16550.h>
 #include <device/intc/plic.h>
 #include <device/timer/clint.h>
+#include <autoconf.h>
 
 #include "machine.h"
 
