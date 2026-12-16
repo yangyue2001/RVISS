@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_MEMORY_MMU_H
-#define RVISS_MEMORY_MMU_H
+#ifndef RVISS_RISCV64_MMU_ENCODING_H
+#define RVISS_RISCV64_MMU_ENCODING_H
 #include <common.h>
 
 /* Sv39/Sv48/Sv57 共用：4 KiB 页、每级 9 位索引、PTE 8 字节、PPN 从 bit 10 开始。 */
@@ -37,4 +37,4 @@
 #define PTE_PBMT (UINT64_C(3) << 61)
 #define PTE_N (UINT64_C(1) << 63)
 
-#endif /* RVISS_MEMORY_MMU_H */
+#endif /* RVISS_RISCV64_MMU_ENCODING_H */

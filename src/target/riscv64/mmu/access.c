@@ -7,7 +7,7 @@
 #include "access.h"
 
 #include <csr/priv-s/encoding.h>
-#include <memory/mmu.h>
+#include "mmu/encoding.h"
 #include <autoconf.h>
 
 #include "mmu.h"

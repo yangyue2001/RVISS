@@ -9,7 +9,7 @@
 
 #include <common.h>
 #include <cpu/step.h>
-#include <device/device.h>
+#include <memory/region.h>
 
 /*
  * 板级描述：一台机器 = 内存图 + 设备清单 + 复位地址。

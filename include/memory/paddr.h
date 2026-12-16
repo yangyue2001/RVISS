@@ -8,7 +8,7 @@
 #define RVISS_MEMORY_PADDR_H
 
 #include <common.h>
-#include <device/device.h>
+#include <memory/region.h>
 
 /* A resolved region-relative span, held only for the current instruction. */
 typedef struct {

@@ -7,7 +7,7 @@
 #ifndef RVISS_DEVICE_CHAR_UART16550_H
 #define RVISS_DEVICE_CHAR_UART16550_H
 
-#include <device/device.h>
+#include <memory/region.h>
 
 /*
  * 16550。可以有多路。uart16550_init 分配一路并复位。

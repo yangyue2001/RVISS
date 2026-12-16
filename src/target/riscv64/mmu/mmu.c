@@ -6,7 +6,7 @@
 
 #include "mmu.h"
 
-#include <memory/mmu.h>
+#include "mmu/encoding.h"
 #include <memory/paddr.h>
 
 #include "access.h"

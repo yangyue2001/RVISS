@@ -8,7 +8,7 @@
 #define RVISS_DEVICE_TIMER_CLINT_H
 
 #include <common.h>
-#include <device/device.h>
+#include <memory/region.h>
 
 /*
  * CLINT 全局唯一。mtime 所有 hart 共用，每 128 个逻辑 tick 加 1。

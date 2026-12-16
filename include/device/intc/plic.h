@@ -7,7 +7,7 @@
 #ifndef RVISS_DEVICE_INTC_PLIC_H
 #define RVISS_DEVICE_INTC_PLIC_H
 
-#include <device/device.h>
+#include <memory/region.h>
 
 /*
  * PLIC。全局只有一个。plic_init 分配并复位。

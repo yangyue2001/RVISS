@@ -5,7 +5,7 @@
  */
 
 #include <common.h>
-#include <device/device.h>
+#include <memory/region.h>
 #include <memory/paddr.h>
 
 bool paddr_prepare(paddr_t addr, size_t len, MemTarget* target) {

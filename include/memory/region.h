@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_DEVICE_DEVICE_H
-#define RVISS_DEVICE_DEVICE_H
+#ifndef RVISS_MEMORY_REGION_H
+#define RVISS_MEMORY_REGION_H
 
 #include <common.h>
 
@@ -41,4 +41,4 @@ const MemRegion* mem_region_at(int index);
 /* 清空区域表。不释放对象；下一次登记从空表开始。 */
 void mem_region_reset(void);
 
-#endif /* RVISS_DEVICE_DEVICE_H */
+#endif /* RVISS_MEMORY_REGION_H */

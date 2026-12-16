@@ -7,7 +7,7 @@
 #include <common.h>
 #include <cpu/cpu.h>
 #include <cpu/step.h>
-#include <device/device.h>
+#include <memory/region.h>
 #include <memory/paddr.h>
 #include <common/log.h>
 

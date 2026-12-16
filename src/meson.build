@@ -11,6 +11,8 @@ core.add(files(
   'machine/machine.c',
   'host/image.c',
   'memory/paddr.c',
+  'memory/ram.c',
+  'memory/region.c',
   'host/monitor.c',
   'host/debug/ui.c',
   'host/cli.c',

@@ -5,7 +5,7 @@
  */
 
 #include <common.h>
-#include <device/device.h>
+#include <memory/region.h>
 #include <host/host.h>
 #include <memory/paddr.h>
 #include <common/log.h>
