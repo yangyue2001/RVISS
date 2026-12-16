@@ -9,6 +9,7 @@
 #include "../../machine/machine.h"
 #include <host/monitor.h>
 
+#include <signal.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -51,10 +52,35 @@ static void cmd_x(const char* arg) {
   }
 }
 
+static void pause_execution(int signo) {
+  (void)signo;
+  host_set_pause_request(true);
+}
+
+/* 仅在调试器执行客户机时接管 Ctrl+C；信号处理函数只设置暂停标志。 */
+static RunReason debug_run(uint64_t budget) {
+  struct sigaction action = {.sa_handler = pause_execution}, previous;
+  sigemptyset(&action.sa_mask);
+  if (sigaction(SIGINT, &action, &previous) != 0) {
+    perror("sigaction");
+    return RUN_ERROR;
+  }
+  const RunReason reason = monitor_execute(budget);
+  if (sigaction(SIGINT, &previous, NULL) != 0) {
+    perror("sigaction");
+    return RUN_ERROR;
+  }
+  /* 停止后打印统计期间收到的 Ctrl+C 不应暂停下一次运行。 */
+  host_set_pause_request(false);
+  return reason;
+}
+
 bool ui_mainloop(void) {
   char line[128];
 
-  printf("rviss 交互调试器：c=继续 si=单步 info r=寄存器 x=查内存 q=退出\n");
+  printf(
+      "rviss 交互调试器：c=继续 Ctrl+C=暂停 si=单步 info r=寄存器 x=查内存 "
+      "q=退出\n");
 
   for (;;) {
     printf("(rviss) ");
@@ -65,12 +91,13 @@ bool ui_mainloop(void) {
 
     if (line[0] == '\0') continue;
 
-    if (strcmp(line, "c") == 0) {
-      if (!host_run_steps(UINT64_MAX)) return false;
-    } else if (strncmp(line, "si", 2) == 0) {
-      uint64_t n = 1;
-      if (line[2] != '\0') n = strtoull(line + 3, NULL, 0);
-      if (!host_run_steps(n)) return false;
+    const bool step = strcmp(line, "si") == 0 || strncmp(line, "si ", 3) == 0;
+    if (strcmp(line, "c") == 0 || step) {
+      uint64_t n = step ? 1 : UINT64_MAX;
+      if (step && line[2]) n = strtoull(line + 3, NULL, 0);
+      const RunReason reason = debug_run(n);
+      if (reason == RUN_ERROR) return false;
+      if (reason == RUN_HALTED) return true;
     } else if (strcmp(line, "info r") == 0) {
       print_regs();
     } else if (line[0] == 'x' && line[1] == ' ') {

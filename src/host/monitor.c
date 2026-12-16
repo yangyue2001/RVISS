@@ -30,21 +30,35 @@ static bool monitor_init(void) {
   return true;
 }
 
+RunReason monitor_execute(uint64_t budget) {
+  const RunResult run = host_run_steps(budget);
+#ifdef CONFIG_DEBUG
+  static const char* const reason[] = {
+      [RUN_BUDGET_EXHAUSTED] = "BUDGET_EXHAUSTED",
+      [RUN_HALTED] = "HALTED",
+      [RUN_PAUSED] = "PAUSED",
+      [RUN_ERROR] = "ERROR",
+  };
+  const CpuState* hart = machine_hart(0);
+  if (!rt_cfg.batch)
+    Log("run: ticks = %" PRIu64 ", steps = %" PRIu64 ", retired = %" PRIu64,
+        run.stats.ticks, run.stats.steps, run.stats.retired);
+  const MachineStats total = machine_stats();
+  Log("total: ticks = %" PRIu64 ", steps = %" PRIu64 ", retired = %" PRIu64,
+      total.ticks, total.steps, total.retired);
+  Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(hart->pc),
+      cpu_priv_name(hart->priv), hart->csr.satp);
+  Log("stop reason: %s, pc = " FMT_VADDR, reason[run.reason],
+      vaddr_bits(hart->pc));
+#endif
+  return run.reason;
+}
+
 static bool run_session(void) {
   if (!monitor_init()) return false;
   if (rt_cfg.dump_dts) return host_dump_dts();
-  bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
-#ifdef CONFIG_DEBUG
-  const CpuState* hart = machine_hart(0);
-  const MachineStats stats = machine_stats();
-  Log("total: ticks = %" PRIu64 ", steps = %" PRIu64 ", retired = %" PRIu64,
-      stats.ticks, stats.steps, stats.retired);
-  Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(hart->pc),
-      cpu_priv_name(hart->priv), hart->csr.satp);
-  Log("stop reason: %s, pc = " FMT_VADDR, ok ? "STOPPED" : "ABORTED",
-      vaddr_bits(hart->pc));
-#endif
-  return ok;
+  if (rt_cfg.batch) return monitor_execute(rt_cfg.steps) != RUN_ERROR;
+  return ui_mainloop();
 }
 
 int monitor_run(int argc, char* argv[]) {

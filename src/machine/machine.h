@@ -80,6 +80,10 @@ const MachineConfig* machine_config(void);
 /* 自本次 machine_init 以来的累计值，按值返回以便跨多次运行比较。 */
 MachineStats machine_stats(void);
 
+/* 设备请求关机，运行循环在当前操作结束后停止，直到下次 machine_init。 */
+void machine_request_halt(void);
+bool machine_halted(void);
+
 /* 按类型和 ID 查已映射的实例。id 为 NULL 时取清单中的第一个。 */
 void* machine_device(const char* type, const char* id);
 
@@ -92,7 +96,8 @@ struct Uart16550;
 struct Uart16550* machine_console_uart(void);
 
 /* 一步内先推进设备，允许宿主注入输入，再采样信号并推进 hart。 */
-void machine_advance_time(void);
+/* 已关机时冻结时间；设备在 tick 中请求关机时也返回 false，不再调度 hart。 */
+bool machine_advance_time(void);
 StepResult machine_step_hart(void);
 
 #endif /* RVISS_MACHINE_MACHINE_H */

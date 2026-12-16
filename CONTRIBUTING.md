@@ -57,14 +57,18 @@ BUILD_DIR=build/extended just smoke
 
 ## 代码边界
 
-- [Host](src/host/run.c) 管理命令、镜像、调试和执行步数。每一步先推进设备，再注入终端输入，
-  最后采样板级信号、推进 hart。步数用尽返回调用者；调试读取只能用 `peek`。
+- [Host](src/host/run.c) 管理命令、镜像、调试和运行预算。每一步先推进设备，再注入终端输入，
+  最后采样板级信号、推进 hart。`host_run_steps` 返回的 [RunResult](include/machine/run.h)
+  包含停止原因和本次增量；`machine_stats()` 返回本次初始化以来的累计值。
+  调试读取只能用 `peek`。
 - [Machine](src/machine/machine.c) 管理 hart、设备实例、映射、时钟参数和中断接线。
   现阶段只调度 hart 0。调试器通过 `machine_hart(0)` 读取状态。
   每步（包括 WFI 等待）推进一个逻辑 tick。只有注册了 `BoardPart.tick` 的设备实例
   按板卡清单顺序更新。CLINT 每 128 步递增 `mtime`，UART 根据自身配置换算接收超时。
   部件的 `init` 复位板卡提供的存储，返回 MMIO 接口。普通外设需要中断时提供
   `irq_level(index)`，板卡初始化时绑定 PLIC 源。运行时不按名字查找中断源。
+  设备可调用 `machine_request_halt()` 请求关机。触发请求的写指令先执行完，
+  即使用完最后一个 tick 也返回 `RUN_HALTED`，直到再次 `machine_init`。
   新设备的客户机描述在 [DTS 导出](src/host/dts.c) 中维护。
   [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。

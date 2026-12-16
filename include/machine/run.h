@@ -16,4 +16,16 @@ typedef struct {
   uint64_t retired; /* 正常退休的指令数 */
 } MachineStats;
 
+typedef enum {
+  RUN_BUDGET_EXHAUSTED, /* 本次 tick 预算用尽，可以继续 */
+  RUN_HALTED,           /* 板级关机，重新初始化后才能继续 */
+  RUN_PAUSED,           /* 主动暂停，可以继续 */
+  RUN_ERROR,            /* 宿主错误，不包括客户机异常 */
+} RunReason;
+
+typedef struct {
+  RunReason reason;
+  MachineStats stats; /* 本次调用的增量 */
+} RunResult;
+
 #endif /* RVISS_MACHINE_RUN_H */

@@ -89,6 +89,12 @@ just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 hart。WFI 指令本身会退休，随后等待的每一步只增加 `ticks` 和 `steps`。
 这些统计不受客户机修改计数器或禁止计数的影响。
 
+批处理用完预算会报告 `BUDGET_EXHAUSTED`，退出码为 0，仅表示完成了指定步数。
+不加 `-b` 和 `--steps` 进入调试器。`c` 连续运行，`Ctrl+C` 暂停并返回提示符
+（`PAUSED`），`si 3` 再推进三个 tick。交互日志分别显示本次和累计统计。
+宿主输入错误报告 `ERROR`，退出码为 2。只有板级关机请求才产生 `HALTED`；
+当前内置板卡没有关机设备，裸机程序可用 `--steps` 限制运行时间。
+
 ## 用 JSON 描述板卡
 
 Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和接线。

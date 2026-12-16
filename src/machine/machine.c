@@ -23,6 +23,7 @@
 static struct {
   MachineConfig config;
   MachineStats stats;
+  bool halted;
   CpuState harts[MACHINE_HART_MAX];
   MachineDevice devices[MACHINE_NODE_MAX];
   struct Uart16550* console;
@@ -31,6 +32,10 @@ static struct {
 const MachineConfig* machine_config(void) { return &machine.config; }
 
 MachineStats machine_stats(void) { return machine.stats; }
+
+void machine_request_halt(void) { machine.halted = true; }
+
+bool machine_halted(void) { return machine.halted; }
 
 uint64_t machine_tick_hz(void) {
   return (uint64_t)machine.config.timebase_hz * MACHINE_TICKS_PER_MTIME;
@@ -143,6 +148,7 @@ bool machine_init(const MachineConfig* cfg) {
   }
   machine.config = *cfg;
   machine.stats = (MachineStats){0};
+  machine.halted = false;
   if (!machine.config.timebase_hz)
     machine.config.timebase_hz = MACHINE_DEFAULT_TIMEBASE_HZ;
   /* 再次 init 先清空旧区间，否则同一块 RAM 会和自己重叠。 */
@@ -162,9 +168,11 @@ bool machine_init(const MachineConfig* cfg) {
   return machine_connect_irqs(&machine.config, machine.devices);
 }
 
-void machine_advance_time(void) {
+bool machine_advance_time(void) {
+  if (machine.halted) return false;
   machine.stats.ticks++;
   for (int i = 0; i < nr_tickers; i++) tickers[i].tick(tickers[i].index);
+  return !machine.halted;
 }
 
 StepResult machine_step_hart(void) {
