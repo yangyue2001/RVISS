@@ -90,16 +90,17 @@ MemResult riscv_paddr_access(CpuState* hart, paddr_t addr, size_t len,
                                         require_ram, &target);
   if (check.exception) return check;
 
-  const PaddrRequest request = {
-      .addr = addr,
-      .len = len,
-      .write = mem_access_is_write(type),
-      .write_data = write_data,
-  };
-  const PaddrResult result = paddr_access(&request);
-  if (result.fault)
+  /* Reuse the span checked above; split accesses can have odd byte counts. */
+  uint8_t bytes[sizeof(word_t)];
+  if (len > sizeof(bytes))
     return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
-  return request.write ? mem_result_ok() : mem_result_data(result.data);
+  if (mem_access_is_write(type)) {
+    store_le_word(bytes, len, write_data);
+    if (mem_target_write(&target, bytes)) return mem_result_ok();
+  } else if (mem_target_read(&target, bytes)) {
+    return mem_result_data(load_le_word(bytes, len));
+  }
+  return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
 }
 
 MemResult riscv_vaddr_prepare(CpuState* hart, vaddr_t addr, size_t len,

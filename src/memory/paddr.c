@@ -33,22 +33,3 @@ bool mem_target_write(const MemTarget* target, const uint8_t* src) {
   const MemObject* obj = target->object;
   return obj->write && obj->write(obj->ctx, target->offset, target->len, src);
 }
-
-PaddrResult paddr_access(const PaddrRequest* request) {
-  Assert(request != NULL, "paddr_access 缺少请求");
-  Assert(request->len >= 1 && request->len <= sizeof(word_t),
-         "paddr_access 长度非法");
-
-  MemTarget target;
-  if (!paddr_prepare(request->addr, request->len, &target))
-    return (PaddrResult){.fault = true};
-
-  uint8_t bytes[sizeof(word_t)];
-  if (request->write) {
-    store_le_word(bytes, request->len, request->write_data);
-    if (!mem_target_write(&target, bytes)) return (PaddrResult){.fault = true};
-    return (PaddrResult){0};
-  }
-  if (!mem_target_read(&target, bytes)) return (PaddrResult){.fault = true};
-  return (PaddrResult){.data = load_le_word(bytes, request->len)};
-}

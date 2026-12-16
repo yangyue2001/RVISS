@@ -10,19 +10,6 @@
 #include <common.h>
 #include <device/device.h>
 
-/* Generic physical memory backend. It knows regions and byte transfers only. */
-typedef struct {
-  paddr_t addr;
-  size_t len;
-  bool write;
-  word_t write_data;
-} PaddrRequest;
-
-typedef struct {
-  bool fault;
-  word_t data;
-} PaddrResult;
-
 /* A resolved region-relative span, held only for the current instruction. */
 typedef struct {
   const MemObject* object;
@@ -47,7 +34,6 @@ uint8_t* mem_host_ptr(paddr_t addr);
 bool mem_install_ram(paddr_t base, size_t size);
 
 /* Physical address lookup and RAM/MMIO callbacks; no RISC-V policy here. */
-PaddrResult paddr_access(const PaddrRequest* request);
 bool paddr_prepare(paddr_t addr, size_t len, MemTarget* target);
 bool mem_target_read(const MemTarget* target, uint8_t* dst);
 bool mem_target_peek(const MemTarget* target, uint8_t* dst);
