@@ -69,13 +69,18 @@ static word_t riscv_take_pending_interrupt(CpuState* hart) {
   return cause;
 }
 
-void riscv_step(CpuState* hart) {
+StepResult riscv_step(CpuState* hart) {
   if (hart->wfi_sleep) {
-    if (!riscv_wait_resume(hart)) return;
+    if (!riscv_wait_resume(hart)) return (StepResult){.kind = STEP_WAITING};
     /* 单项使能的中断可以唤醒 WFI，全局使能和委托决定是否进入陷阱。 */
     hart->wfi_sleep = false;
-    if (riscv_take_pending_interrupt(hart)) return;
+    const word_t cause = riscv_take_pending_interrupt(hart);
+    if (cause)
+      return (StepResult){.kind = STEP_INTERRUPT_ONLY, .interrupt = cause};
   }
-  riscv_execute(hart);
-  riscv_take_pending_interrupt(hart);
+  const ExecResult result = riscv_execute(hart);
+  return (StepResult){
+      .kind = result.exception ? STEP_EXCEPTION : STEP_RETIRED,
+      .interrupt = riscv_take_pending_interrupt(hart),
+  };
 }
