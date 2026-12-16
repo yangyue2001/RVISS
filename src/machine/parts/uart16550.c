@@ -21,9 +21,11 @@ Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t)) {
   return first;
 }
 
-static bool uart_map(const MachineNode* node) {
-  MemObject object = uart16550_init();
-  Uart16550* uart = object.ctx;
+static Uart16550 uarts[8];
+
+static bool uart_map(const MachineNode* node, unsigned index) {
+  Uart16550* uart = &uarts[index];
+  MemObject object = uart16550_init(uart);
   uart->reg_shift = node->reg_shift;
   return machine_map(node->base, UART16550_MMIO_SIZE, &object);
 }
@@ -32,7 +34,7 @@ static void uart_register(void) __attribute__((constructor));
 static void uart_register(void) {
   static const BoardPart part = {
       .name = "uart16550",
-      .max_instances = UART16550_MAX_INSTANCES,
+      .max_instances = ARRLEN(uarts),
       .map = uart_map,
   };
   machine_add_part(&part);

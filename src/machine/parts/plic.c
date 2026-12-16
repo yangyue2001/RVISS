@@ -8,8 +8,10 @@
 
 #include "../machine.h"
 
-static bool plic_map(const MachineNode* node) {
-  MemObject object = plic_init();
+static bool plic_map(const MachineNode* node, unsigned index) {
+  static Plic plic;
+  (void)index;
+  MemObject object = plic_init(&plic);
   return machine_map(node->base, PLIC_MMIO_SIZE, &object);
 }
 

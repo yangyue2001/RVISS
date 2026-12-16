@@ -6,20 +6,6 @@
 
 #include <device/char/uart16550.h>
 
-static Uart16550 pool[UART16550_MAX_INSTANCES];
-static bool used[UART16550_MAX_INSTANCES];
-
-static Uart16550* uart_alloc(void) {
-  for (int i = 0; i < UART16550_MAX_INSTANCES; i++) {
-    if (!used[i]) {
-      used[i] = true;
-      memset(&pool[i], 0, sizeof(pool[i]));
-      return &pool[i];
-    }
-  }
-  return NULL;
-}
-
 static unsigned trigger(const Uart16550* uart) {
   static const unsigned levels[] = {1, 4, 8, 14};
   return (uart->fcr & 1) ? levels[uart->fcr >> 6] : 1;
@@ -219,30 +205,9 @@ static bool uart_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-static void uart_reset(void* ctx) {
-  Uart16550* uart = ctx;
+MemObject uart16550_init(Uart16550* uart) {
   Assert(uart != NULL, "UART 为空");
-  uart->dll = 1;
-  uart->dlm = 0;
-  uart->ier = 0;
-  uart->fcr = 0;
-  uart->lcr = 0;
-  uart->mcr = 0;
-  uart->scr = 0;
-  uart->msr = 0xb0;
-  uart->head = 0;
-  uart->count = 0;
-  memset(uart->fifo, 0, sizeof(uart->fifo));
-  uart->overrun = false;
-  uart->thre_pending = false;
-  uart->timeout = false;
-  uart->rx_idle = 0;
-}
-
-MemObject uart16550_init(void) {
-  Uart16550* uart = uart_alloc();
-  Assert(uart != NULL, "UART 分配失败");
-  uart_reset(uart);
+  *uart = (Uart16550){.dll = 1, .msr = 0xb0};
   return (MemObject){
       .name = "uart16550",
       .ctx = uart,

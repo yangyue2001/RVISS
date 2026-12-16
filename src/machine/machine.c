@@ -87,12 +87,13 @@ static bool machine_register(const MachineConfig* cfg) {
       fprintf(stderr, "%s: 当前构建没有设备 %s\n", cfg->name, name);
       return false;
     }
-    if (++parts[p].instances > parts[p].part->max_instances) {
+    if (parts[p].instances >= parts[p].part->max_instances) {
       fprintf(stderr, "%s: %s 最多支持 %u 个实例\n", cfg->name, name,
               parts[p].part->max_instances);
       return false;
     }
-    if (!parts[p].part->map(&cfg->node[i])) return false;
+    if (!parts[p].part->map(&cfg->node[i], parts[p].instances)) return false;
+    parts[p].instances++;
   }
 
   for (int p = 0; p < nr_parts; p++) {

@@ -8,16 +8,6 @@
 
 #define TICKS_PER_MTIME 128
 
-static Clint clint;
-static bool clint_used;
-
-static Clint* clint_alloc(void) {
-  if (clint_used) return NULL;
-  clint_used = true;
-  memset(&clint, 0, sizeof(clint));
-  return &clint;
-}
-
 bool clint_msip_level(const Clint* dev, unsigned hart) {
   return hart < CLINT_NHART && dev->msip[hart] != 0;
 }
@@ -102,17 +92,6 @@ static bool clint_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-static void clint_reset(void* ctx) {
-  Clint* dev = ctx;
-  Assert(dev != NULL, "CLINT 为空");
-  dev->divider = 0;
-  dev->mtime = 0;
-  for (int hart = 0; hart < CLINT_NHART; hart++) {
-    dev->msip[hart] = 0;
-    dev->mtimecmp[hart] = UINT64_MAX;
-  }
-}
-
 static void clint_update(void* ctx) {
   Clint* dev = ctx;
   Assert(dev != NULL, "CLINT 为空");
@@ -122,10 +101,11 @@ static void clint_update(void* ctx) {
   }
 }
 
-MemObject clint_init(void) {
-  Clint* dev = clint_alloc();
-  Assert(dev != NULL, "CLINT 分配失败");
-  clint_reset(dev);
+MemObject clint_init(Clint* dev) {
+  Assert(dev != NULL, "CLINT 为空");
+  *dev = (Clint){0};
+  for (int hart = 0; hart < CLINT_NHART; hart++)
+    dev->mtimecmp[hart] = UINT64_MAX;
   return (MemObject){
       .name = "clint",
       .ctx = dev,

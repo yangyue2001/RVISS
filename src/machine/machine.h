@@ -40,12 +40,12 @@ typedef struct MachineConfig {
 } MachineConfig;
 
 /*
- * 一种设备一份。map 只分配并映射；connect 在全部映射之后接线。
+ * 每种设备一份。index 是同类设备在本次板卡清单中的序号，从 0 开始。
  */
 typedef struct BoardPart {
   const char* name;
   unsigned max_instances;
-  bool (*map)(const MachineNode* node);
+  bool (*map)(const MachineNode* node, unsigned index);
   void (*connect)(void);
 } BoardPart;
 

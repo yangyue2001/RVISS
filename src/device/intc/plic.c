@@ -6,16 +6,6 @@
 
 #include <device/intc/plic.h>
 
-static Plic plic_singleton;
-static bool plic_used;
-
-static Plic* plic_alloc(void) {
-  if (plic_used) return NULL;
-  plic_used = true;
-  memset(&plic_singleton, 0, sizeof(plic_singleton));
-  return &plic_singleton;
-}
-
 static unsigned select_irq(const Plic* plic, unsigned context) {
   unsigned best = 0;
   const uint32_t candidates = plic->pending & plic->enable_bits[context];
@@ -104,20 +94,9 @@ static bool plic_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-static void plic_reset(void* ctx) {
-  Plic* plic = ctx;
+MemObject plic_init(Plic* plic) {
   Assert(plic != NULL, "PLIC 为空");
-  memset(plic->priority, 0, sizeof(plic->priority));
-  memset(plic->enable_bits, 0, sizeof(plic->enable_bits));
-  memset(plic->threshold, 0, sizeof(plic->threshold));
-  plic->pending = 0;
-  plic->busy = 0;
-}
-
-MemObject plic_init(void) {
-  Plic* plic = plic_alloc();
-  Assert(plic != NULL, "PLIC 分配失败");
-  plic_reset(plic);
+  *plic = (Plic){0};
   return (MemObject){
       .name = "plic",
       .ctx = plic,

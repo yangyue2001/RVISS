@@ -10,7 +10,7 @@
 #include <memory/region.h>
 
 /*
- * PLIC。全局只有一个。plic_init 分配并复位。
+ * 板卡提供 PLIC 实例，plic_init 复位并返回 MMIO 接口。
  * 板级读取 context 0 的机器外部中断和 context 1 的监管者外部中断。
  */
 
@@ -26,7 +26,7 @@ typedef struct Plic {
   uint32_t busy;
 } Plic;
 
-MemObject plic_init(void);
+MemObject plic_init(Plic* plic);
 /* 只读 context 输出电平，不执行 claim。 */
 bool plic_irq_level(const Plic* plic, unsigned context);
 /* 源电平为高时每步调用，直到 claim/complete 后才能再次挂起。 */

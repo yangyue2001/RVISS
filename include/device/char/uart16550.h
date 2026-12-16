@@ -10,13 +10,12 @@
 #include <memory/region.h>
 
 /*
- * 16550。可以有多路。uart16550_init 分配一路并复位。
+ * 一个 16550 实例。uart16550_init 复位并返回 MMIO 接口。
  * 板卡填写 transmit 并采样中断电平。
  * 基址不在这里。receive 是宿主把字节送进来，不是 MMIO。
  */
 
 #define UART16550_MMIO_SIZE UINT64_C(0x100)
-#define UART16550_MAX_INSTANCES 8
 
 typedef struct Uart16550 {
   void (*transmit)(void* opaque, uint8_t byte);
@@ -28,7 +27,7 @@ typedef struct Uart16550 {
   uint64_t rx_idle;
 } Uart16550;
 
-MemObject uart16550_init(void);
+MemObject uart16550_init(Uart16550* uart);
 
 bool uart16550_receive(Uart16550* uart, uint8_t byte);
 unsigned uart16550_rx_capacity(const Uart16550* uart);

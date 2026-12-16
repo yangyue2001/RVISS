@@ -8,8 +8,10 @@
 
 #include "../machine.h"
 
-static bool clint_map(const MachineNode* node) {
-  MemObject object = clint_init();
+static bool clint_map(const MachineNode* node, unsigned index) {
+  static Clint clint;
+  (void)index;
+  MemObject object = clint_init(&clint);
   return machine_map(node->base, CLINT_MMIO_SIZE, &object);
 }
 
