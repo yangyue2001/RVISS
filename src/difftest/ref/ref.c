@@ -6,7 +6,6 @@
 
 #include <cpu/cpu.h>
 #include <cpu/csr_list.h>
-#include <cpu/decode.h>
 #include <cpu/step.h>
 #include <difftest.h>
 #include <memory/paddr.h>
@@ -95,7 +94,6 @@ void difftest_init(void) {
       .reset_pc = vaddr_from_bits(CONFIG_MBASE + CONFIG_PC_RESET_OFFSET),
       .nr_node = 0,
   };
-  riscv_decode_init();
   machine_init(&cfg);
 }
 

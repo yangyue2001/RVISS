@@ -29,8 +29,6 @@ static struct {
 } parts[MACHINE_PART_MAX];
 static int nr_parts;
 
-const MachineConfig* machine_get(void) { return &active; }
-
 static int part_index(const char* name) {
   for (int i = 0; i < nr_parts; i++) {
     if (strcmp(parts[i].part->name, name) == 0) return i;
@@ -108,18 +106,16 @@ void machine_init(const MachineConfig* cfg) {
   machine_connect_irqs(&active);
 }
 
-void machine_advance(void) {
+bool machine_step(void) {
   for (int i = 0; i < mem_region_count(); i++) {
     const MemObject* object = &mem_region_at(i)->object;
     if (object->update != NULL) object->update(object->ctx);
   }
   for (int i = 0; i < nr_parts; i++) {
-    if (parts[i].instances && parts[i].part->poll != NULL)
-      parts[i].part->poll();
+    if (parts[i].instances && parts[i].part->poll && !parts[i].part->poll())
+      return false;
   }
-}
-
-void machine_update(void) {
   machine_sample_irqs();
   riscv_step();
+  return true;
 }

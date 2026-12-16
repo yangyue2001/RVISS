@@ -6,6 +6,7 @@
 
 #include <common.h>
 #include <cpu/cpu.h>
+#include <cpu/decode.h>
 #include <autoconf.h>
 #include <util/log.h>
 
@@ -19,6 +20,7 @@ void cpu_reset(vaddr_t reset_pc) {
   cpu.pc = reset_pc;
   cpu.priv = PRV_M; /* RISC-V 复位后进入 M 模式 */
   csr_init(&cpu);
+  riscv_decode_init();
 #ifdef CONFIG_RV_PMP
   cpu.pmp_count = CPU_PMP_ENTRIES;
 #endif

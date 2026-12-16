@@ -4,57 +4,41 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <common.h>
 #include <cpu/cpu.h>
+#include <memory/image.h>
 #include <monitor/monitor.h>
 #include <util/config.h>
 #include <util/log.h>
-#include <util/state.h>
 
-#include "../engine/engine.h"
 #include "../machine/machine.h"
 
-/*
- * monitor：参数 → 主机日志 → 板卡 → 引擎。
- * 批处理运行至给定步数或客户机停机；交互模式进入 ui.c。
- * 日志是主机诊断。machine_init 复位 CPU 并登记外设。
- * 仿真器复位和镜像在 engine_init。
- */
+static bool monitor_init(void) {
+  MachineConfig cfg;
+  if (!machine_load_board(rt_cfg.board_path, &cfg)) return false;
+  machine_init(&cfg);
+  if (!rt_cfg.image) return true;
 
-void ui_mainloop(void);
+  const paddr_t end = image_load(rt_cfg.image, cfg.ram_base);
+  if (!paddr_bits(end)) return false;
+  Log("image loaded, end = " FMT_PADDR, paddr_bits(end));
+  return true;
+}
 
-static void host_log_init(void) {
+int monitor_run(int argc, char* argv[]) {
+  config_parse(argc, argv);
   log_init(rt_cfg.log_file);
   log_set_level(rt_cfg.log_level);
   config_print();
-}
-
-void monitor_init(int argc, char* argv[]) {
-  config_parse(argc, argv);
-  host_log_init();
-
-  MachineConfig cfg;
-  if (!machine_load_board(rt_cfg.board_path, &cfg)) exit(EXIT_FAILURE);
-  machine_init(&cfg);
-  engine_init();
-}
-
-static void print_summary(void) {
-  Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(cpu.pc),
-      cpu_priv_name(cpu.priv), cpu.csr.satp);
-  Log("stop reason: %s, pc = " FMT_VADDR,
-      ((const char*[]){"RUNNING", "STOPPED", "ABORTED"})[sim.state],
-      vaddr_bits(sim.halt_pc));
-}
-
-int monitor_run(void) {
-  if (rt_cfg.batch) {
-    engine_exec(rt_cfg.steps);
-  } else {
-    ui_mainloop();
+  if (!monitor_init()) {
+    log_close();
+    return 2;
   }
 
-  print_summary();
+  bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
+  Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(cpu.pc),
+      cpu_priv_name(cpu.priv), cpu.csr.satp);
+  Log("stop reason: %s, pc = " FMT_VADDR, ok ? "STOPPED" : "ABORTED",
+      vaddr_bits(cpu.pc));
   log_close();
-  return sim_exit_code();
+  return ok ? 0 : 2;
 }

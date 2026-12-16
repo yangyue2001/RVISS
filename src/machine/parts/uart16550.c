@@ -8,7 +8,6 @@
 #include <host/host.h>
 #include <util/config.h>
 #include <util/log.h>
-#include <util/state.h>
 
 #include "../machine.h"
 
@@ -34,25 +33,25 @@ static void uart_map(const MachineNode* node) {
   if (console_uart == NULL) console_uart = uart;
 }
 
-static void uart_poll(void) {
+static bool uart_poll(void) {
   Uart16550* uart = console_uart;
   Assert(uart != NULL, "控制台 UART 为空");
-  if (!rt_cfg.uart_stdin || uart16550_loopback(uart)) return;
+  if (!rt_cfg.uart_stdin || uart16550_loopback(uart)) return true;
   /* 限制宿主系统调用频率。每 1024 步查询一次 stdin。 */
   static unsigned polls_until_read;
   if (polls_until_read) {
     polls_until_read--;
-    return;
+    return true;
   }
   polls_until_read = 1023;
   uint8_t bytes[16];
   int count = host_stdin_read(bytes, uart16550_rx_capacity(uart));
   if (count < 0) {
-    sim.state = SIM_ABORTED;
     Loge("UART host input failed");
-    return;
+    return false;
   }
   for (int i = 0; i < count; i++) uart16550_receive(uart, bytes[i]);
+  return true;
 }
 
 static void uart_register(void) __attribute__((constructor));

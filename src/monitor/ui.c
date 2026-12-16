@@ -10,9 +10,6 @@
 #include <memory/paddr.h>
 #include <monitor/monitor.h>
 #include <util/log.h>
-#include <util/state.h>
-
-#include "../engine/engine.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -52,32 +49,32 @@ static void cmd_x(const char* arg) {
   }
 }
 
-void ui_mainloop(void) {
+bool ui_mainloop(void) {
   char line[128];
 
   printf("rviss 交互调试器：c=继续 si=单步 info r=寄存器 x=查内存 q=退出\n");
 
-  while (sim_running()) {
+  for (;;) {
     printf("(rviss) ");
     fflush(stdout);
 
-    if (fgets(line, sizeof(line), stdin) == NULL) break;
+    if (fgets(line, sizeof(line), stdin) == NULL) return !ferror(stdin);
     line[strcspn(line, "\n")] = '\0';
 
     if (line[0] == '\0') continue;
 
     if (strcmp(line, "c") == 0) {
-      engine_exec(UINT64_MAX);
+      if (!host_run_steps(UINT64_MAX)) return false;
     } else if (strncmp(line, "si", 2) == 0) {
       uint64_t n = 1;
       if (line[2] != '\0') n = strtoull(line + 3, NULL, 0);
-      engine_exec(n);
+      if (!host_run_steps(n)) return false;
     } else if (strcmp(line, "info r") == 0) {
       print_regs();
     } else if (line[0] == 'x' && line[1] == ' ') {
       cmd_x(line + 2);
     } else if (line[0] == 'q') {
-      sim.state = SIM_STOPPED;
+      return true;
     } else {
       printf("未知命令：%s\n", line);
     }

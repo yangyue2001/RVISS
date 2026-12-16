@@ -3,7 +3,7 @@
 # SPDX-License-Identifier: MulanPSL-2.0
 
 core.add(files(
-  'engine/interpreter/interp.c',
+  'host/run.c',
   'host/host_mem.c',
   'host/host_time.c',
   'machine/board.c',
@@ -16,7 +16,6 @@ core.add(files(
   'util/config.c',
   'util/log.c',
   'util/panic.c',
-  'util/state.c',
 ))
 subdir('device')
 subdir('target/riscv64')

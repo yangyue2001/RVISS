@@ -47,7 +47,7 @@ typedef struct BoardPart {
   unsigned max_instances;
   void (*map)(const MachineNode* node);
   void (*connect)(void);
-  void (*poll)(void);
+  bool (*poll)(void);
 } BoardPart;
 
 bool machine_load_board(const char* path, MachineConfig* cfg);
@@ -57,7 +57,6 @@ void machine_add_part(const BoardPart* part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
 void machine_init(const MachineConfig* cfg);
-const MachineConfig* machine_get(void);
 
 /* 部件在 map 里调用。失败直接停机。 */
 void machine_map(paddr_t base, size_t size, const MemObject* object);
@@ -69,10 +68,7 @@ void* machine_device(const char* name);
 void machine_connect_irqs(const MachineConfig* cfg);
 void machine_sample_irqs(void);
 
-/* 按逻辑时间更新设备，再处理板级宿主输入。 */
-void machine_advance(void);
-
-/* 一步板卡执行：先采样中断电平，再执行一次指令尝试并处理可响应中断。 */
-void machine_update(void);
+/* 推进设备、轮询输入、采样中断，然后执行一个 hart 步。输入失败时返回 false。 */
+bool machine_step(void);
 
 #endif /* RVISS_MACHINE_MACHINE_H */
