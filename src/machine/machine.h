@@ -8,7 +8,7 @@
 #define RVISS_MACHINE_MACHINE_H
 
 #include <common.h>
-#include <cpu/cpu.h>
+#include <cpu/step.h>
 #include <device/device.h>
 
 /*
@@ -41,14 +41,12 @@ typedef struct MachineConfig {
 
 /*
  * 一种设备一份。map 只分配并映射；connect 在全部映射之后接线。
- * poll 可为空，只给需要看宿主输入的设备。
  */
 typedef struct BoardPart {
   const char* name;
   unsigned max_instances;
   void (*map)(const MachineNode* node);
   void (*connect)(void);
-  bool (*poll)(void);
 } BoardPart;
 
 bool machine_load_board(const char* path, MachineConfig* cfg);
@@ -69,7 +67,11 @@ void* machine_device(const char* name);
 void machine_connect_irqs(const MachineConfig* cfg);
 HartInputs machine_sample_inputs(void);
 
-/* 推进设备、轮询输入、采样中断，然后执行一个 hart 步。输入失败时返回 false。 */
-bool machine_step(void);
+struct Uart16550;
+struct Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t));
+
+/* 一步内先推进设备，允许宿主注入输入，再采样信号并推进 hart。 */
+void machine_tick_devices(void);
+StepResult machine_step_hart(void);
 
 #endif /* RVISS_MACHINE_MACHINE_H */

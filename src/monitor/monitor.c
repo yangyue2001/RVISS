@@ -5,6 +5,7 @@
  */
 
 #include <cpu/cpu.h>
+#include <host/host.h>
 #include <memory/image.h>
 #include <monitor/monitor.h>
 #include <util/config.h>
@@ -16,6 +17,9 @@ static bool monitor_init(void) {
   MachineConfig cfg;
   if (!machine_load_board(rt_cfg.board_path, &cfg)) return false;
   machine_init(&cfg);
+#ifdef CONFIG_HAS_UART16550
+  host_console_init();
+#endif
   if (!rt_cfg.image) return true;
 
   const paddr_t end = image_load(rt_cfg.image, cfg.ram_base);

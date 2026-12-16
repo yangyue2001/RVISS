@@ -107,16 +107,14 @@ void machine_init(const MachineConfig* cfg) {
   machine_connect_irqs(&active);
 }
 
-bool machine_step(void) {
+void machine_tick_devices(void) {
   for (int i = 0; i < mem_region_count(); i++) {
     const MemObject* object = &mem_region_at(i)->object;
     if (object->update != NULL) object->update(object->ctx);
   }
-  for (int i = 0; i < nr_parts; i++) {
-    if (parts[i].instances && parts[i].part->poll && !parts[i].part->poll())
-      return false;
-  }
+}
+
+StepResult machine_step_hart(void) {
   cpu.inputs = machine_sample_inputs();
-  riscv_step(&cpu);
-  return true;
+  return riscv_step(&cpu);
 }

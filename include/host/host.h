@@ -8,11 +8,17 @@
 #define RVISS_HOST_HOST_H
 
 #include <common.h>
+#include <autoconf.h>
 
 /*
  * 宿主环境抽象：所有直接调用操作系统的地方都收敛到这里。
  * 目的：① 换平台只改这一层；② 保证客户机执行是确定性的（时间来源集中可控）。
  */
+
+#ifdef CONFIG_HAS_UART16550
+void host_console_init(void);
+bool host_console_poll(void);
+#endif
 
 /* Nonblocking pipe/terminal input; 0=no data/EOF, -1=host error. */
 int host_stdin_read(uint8_t* bytes, unsigned capacity);

@@ -17,5 +17,6 @@ core.add(files(
   'util/log.c',
   'util/panic.c',
 ))
+core.add(when: 'CONFIG_HAS_UART16550', if_true: files('host/console.c'))
 subdir('device')
 subdir('target/riscv64')
