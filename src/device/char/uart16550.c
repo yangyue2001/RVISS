@@ -47,9 +47,11 @@ static void update_rx_timeout(Uart16550* uart) {
   unsigned frame = 2 * (1 + 5 + (uart->lcr & 3) + ((uart->lcr & 8) != 0));
   frame += (uart->lcr & 4) ? ((uart->lcr & 3) ? 4 : 3) : 2;
   /* 4 个字符时间。frame 的单位是半 bit，向上取整到逻辑 tick。 */
-  const uint64_t numerator = (uint64_t)uart->tick_hz * 4 * frame * 16 * divisor;
+  const unsigned __int128 numerator =
+      (unsigned __int128)uart->tick_hz * 4 * frame * 16 * divisor;
   const uint64_t denominator = 2 * (uint64_t)uart->input_hz;
-  uart->rx_timeout_ticks = (numerator + denominator - 1) / denominator;
+  const unsigned __int128 ticks = (numerator + denominator - 1) / denominator;
+  uart->rx_timeout_ticks = ticks > UINT64_MAX ? UINT64_MAX : (uint64_t)ticks;
 }
 
 void uart16550_tick(Uart16550* uart) {
@@ -208,7 +210,7 @@ static bool uart_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-MemObject uart16550_init(Uart16550* uart, uint32_t tick_hz, uint32_t input_hz) {
+MemObject uart16550_init(Uart16550* uart, uint64_t tick_hz, uint32_t input_hz) {
   Assert(uart != NULL && tick_hz && input_hz, "UART 实例或时钟无效");
   *uart = (Uart16550){
       .dll = 1, .msr = 0xb0, .tick_hz = tick_hz, .input_hz = input_hz};

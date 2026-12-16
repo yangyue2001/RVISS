@@ -32,6 +32,13 @@ static bool board_uint(const cJSON* item, uint64_t* out) {
   return true;
 }
 
+static bool board_frequency(const cJSON* field, uint32_t* hz) {
+  uint64_t value;
+  if (!board_uint(field, &value) || !value || value > UINT32_MAX) return false;
+  *hz = (uint32_t)value;
+  return true;
+}
+
 static bool board_name(const cJSON* item, char* dest, size_t capacity) {
   const char* name = cJSON_GetStringValue(item);
   if (!name || !*name || strlen(name) >= capacity) return false;
@@ -59,12 +66,15 @@ static const char* read_node(const cJSON* obj, MachineNode* node) {
     } else if (strcmp(field->string, "irq") == 0) {
       if (!board_uint(field, &value) || value > UINT_MAX) return "无效的 irq";
       node->irq = (unsigned)value;
+    } else if (strcmp(field->string, "clock_hz") == 0) {
+      if (strcmp(node->type, "uart16550") != 0) return "仅 UART 支持 clock_hz";
+      if (!board_frequency(field, &node->clock_hz)) return "无效的 clock_hz";
     } else if (strcmp(field->string, "reg_shift") == 0) {
       if (strcmp(node->type, "uart16550") != 0) return "仅 UART 支持 reg_shift";
       if (!board_uint(field, &value) || value > 3) return "reg_shift 应为 0..3";
       node->reg_shift = (unsigned)value;
     } else {
-      return "未知设备字段，应为 type、id、base、irq 或 reg_shift";
+      return "未知设备字段，应为 type、id、base、irq、clock_hz 或 reg_shift";
     }
   }
   return NULL;
@@ -83,6 +93,9 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
     if (strcmp(field->string, "name") == 0) {
       if (!board_name(field, cfg->name, sizeof(cfg->name)))
         return "无效的板卡 name";
+    } else if (strcmp(field->string, "timebase_hz") == 0) {
+      if (!board_frequency(field, &cfg->timebase_hz))
+        return "无效的 timebase_hz";
     } else if (strcmp(field->string, "console") == 0) {
       if (!board_name(field, cfg->console, sizeof(cfg->console)))
         return "console 应为 UART 实例 id";

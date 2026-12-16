@@ -23,15 +23,17 @@
 #define MACHINE_PART_MAX 16
 
 /* 一步为一个逻辑 tick，包括 WFI 等待；频率只用于模拟时间换算。 */
-#define MACHINE_TIMEBASE_HZ UINT64_C(10000000)
+#define MACHINE_DEFAULT_TIMEBASE_HZ 10000000
+#define MACHINE_DEFAULT_UART_HZ 3686400
 #define MACHINE_TICKS_PER_MTIME 128
-#define MACHINE_TICK_HZ (MACHINE_TIMEBASE_HZ * MACHINE_TICKS_PER_MTIME)
+uint64_t machine_tick_hz(void);
 
 typedef struct {
   char type[32];
   char id[32]; /* 留空表示匿名实例。 */
   paddr_t base;
   unsigned irq;       /* PLIC 源号。0 表示这路不接 PLIC */
+  uint32_t clock_hz;  /* 16550 输入频率。 */
   unsigned reg_shift; /* 16550 的寄存器间距，按 log2(字节) 表示。 */
 } MachineNode;
 
@@ -43,6 +45,7 @@ typedef struct MachineConfig {
   size_t ram_size;
   vaddr_t reset_pc;
   unsigned hart_count;
+  uint32_t timebase_hz;
 
   MachineNode node[MACHINE_NODE_MAX];
   int nr_node;

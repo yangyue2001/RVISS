@@ -8,13 +8,13 @@
 
 #include "../machine.h"
 
-#define UART_INPUT_HZ 3686400
-
 static Uart16550 uarts[8];
 
 static MemObject uart_create(const MachineNode* node, unsigned index) {
   Uart16550* uart = &uarts[index];
-  MemObject object = uart16550_init(uart, MACHINE_TICK_HZ, UART_INPUT_HZ);
+  const uint32_t clock =
+      node->clock_hz ? node->clock_hz : MACHINE_DEFAULT_UART_HZ;
+  MemObject object = uart16550_init(uart, machine_tick_hz(), clock);
   uart->reg_shift = node->reg_shift;
   return object;
 }

@@ -1,6 +1,7 @@
 {
   "name": "gcpt-xiangshan",
   "harts": 1,
+  "timebase_hz": 10000000,
   "console": "uart0",
   "ram_base": "0x80000000",
   "ram_size": "0x80000000",
@@ -8,6 +9,6 @@
   "devices": [
     {"type": "clint", "id": "clint", "base": "0x38000000"},
     {"type": "plic", "id": "plic", "base": "0x3c000000"},
-    {"type": "uart16550", "id": "uart0", "base": "0x310b0000", "reg_shift": 2}
+    {"type": "uart16550", "id": "uart0", "clock_hz": 3686400, "base": "0x310b0000", "reg_shift": 2}
   ]
 }

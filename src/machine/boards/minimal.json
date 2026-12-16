@@ -1,11 +1,12 @@
 {
   "name": "minimal",
   "harts": 1,
+  "timebase_hz": 10000000,
   "console": "uart0",
   "ram_size": "0x10000000",
   "devices": [
     {"type": "clint", "id": "clint", "base": "0x02000000"},
     {"type": "plic", "id": "plic", "base": "0x0c000000"},
-    {"type": "uart16550", "id": "uart0", "base": "0x10000000", "irq": 10}
+    {"type": "uart16550", "id": "uart0", "clock_hz": 3686400, "base": "0x10000000", "irq": 10}
   ]
 }

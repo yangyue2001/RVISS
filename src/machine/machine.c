@@ -27,6 +27,10 @@ static struct {
   struct Uart16550* console;
 } machine;
 
+uint64_t machine_tick_hz(void) {
+  return (uint64_t)machine.config.timebase_hz * MACHINE_TICKS_PER_MTIME;
+}
+
 struct Uart16550* machine_console_uart(void) {
   return machine.console;
 }
@@ -133,6 +137,8 @@ bool machine_init(const MachineConfig* cfg) {
     return false;
   }
   machine.config = *cfg;
+  if (!machine.config.timebase_hz)
+    machine.config.timebase_hz = MACHINE_DEFAULT_TIMEBASE_HZ;
   /* 再次 init 先清空旧区间，否则同一块 RAM 会和自己重叠。 */
   mem_region_reset();
   Log("machine: %s", cfg->name);
