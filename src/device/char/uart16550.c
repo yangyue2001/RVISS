@@ -13,7 +13,7 @@ static unsigned trigger(const Uart16550* uart) {
 
 unsigned uart16550_rx_capacity(const Uart16550* uart) {
   Assert(uart != NULL, "UART 为空");
-  return ((uart->fcr & 1) ? 16 : 1) - uart->count;
+  return ((uart->fcr & 1) ? UART16550_FIFO_SIZE : 1) - uart->count;
 }
 
 bool uart16550_loopback(const Uart16550* uart) {
@@ -68,7 +68,7 @@ bool uart16550_receive(Uart16550* uart, uint8_t byte) {
     }
     return false;
   }
-  uart->fifo[(uart->head + uart->count) % 16] = byte;
+  uart->fifo[(uart->head + uart->count) % UART16550_FIFO_SIZE] = byte;
   uart->count++;
   activity(uart);
   return true;
@@ -93,7 +93,7 @@ static bool uart_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
       }
       if (uart->count != 0) {
         uint8_t value = uart->fifo[uart->head];
-        uart->head = (uart->head + 1) % 16;
+        uart->head = (uart->head + 1) % UART16550_FIFO_SIZE;
         uart->count--;
         activity(uart);
         dst[0] = value;

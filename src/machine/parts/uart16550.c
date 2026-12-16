@@ -8,17 +8,11 @@
 
 #include "../machine.h"
 
-/* 所有串口连接输出，第一路同时接收控制台输入。 */
+/* 清单中的第一路 UART 独占控制台的收发，其他串口不接宿主终端。 */
 Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t)) {
-  Uart16550* first = NULL;
-  for (int i = 0; i < mem_region_count(); i++) {
-    const MemObject* obj = &mem_region_at(i)->object;
-    if (strcmp(obj->name, "uart16550") != 0) continue;
-    Uart16550* uart = obj->ctx;
-    uart->transmit = transmit;
-    if (!first) first = uart;
-  }
-  return first;
+  Uart16550* console = machine_device("uart16550");
+  if (console) console->transmit = transmit;
+  return console;
 }
 
 static Uart16550 uarts[8];

@@ -33,7 +33,7 @@ bool host_console_poll(void) {
     return true;
   }
   polls_until_read = 1023;
-  uint8_t bytes[16];
+  uint8_t bytes[UART16550_FIFO_SIZE];
   int count = host_stdin_read(bytes, uart16550_rx_capacity(uart));
   if (count < 0) {
     Loge("UART host input failed");

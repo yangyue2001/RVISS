@@ -16,13 +16,14 @@
  */
 
 #define UART16550_MMIO_SIZE UINT64_C(0x100)
+#define UART16550_FIFO_SIZE 16
 
 typedef struct Uart16550 {
   void (*transmit)(void* opaque, uint8_t byte);
   void* transmit_opaque;
   unsigned reg_shift;
   uint8_t dll, dlm, ier, fcr, lcr, mcr, scr, msr;
-  uint8_t fifo[16], head, count;
+  uint8_t fifo[UART16550_FIFO_SIZE], head, count;
   bool overrun, thre_pending, timeout;
   uint64_t rx_idle;
 } Uart16550;

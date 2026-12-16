@@ -59,7 +59,7 @@ const CpuState* machine_cpu(void);
 /* 部件在 map 里调用。拒绝越界或重叠映射。 */
 bool machine_map(paddr_t base, size_t size, const MemObject* object);
 
-/* 按 MemObject 名字找已经映射的实例。没有则返回 NULL。 */
+/* 按板卡清单顺序返回同名的首个已映射实例，没有则返回 NULL。 */
 void* machine_device(const char* name);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */

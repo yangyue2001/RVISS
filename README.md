@@ -85,6 +85,10 @@ just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 ```
 
 用 `--board` 选择运行时设备及地址，板上设备须已编入模拟器。
+`devices` 清单中的第一路 `uart16550` 是控制台，输出到宿主标准输出。
+批处理模式加 `--uart-stdin` 时，标准输入也只送到这一路。其他串口仍可独立
+访问寄存器、回环和触发中断。
+
 [Linux 启动脚本](tools/linux/run_rviss.py) 默认使用 `build/extended/rviss`，
 也可用 `--rviss` 指定其他启用 Linux 配置的构建。启动镜像需要单独准备。
 
