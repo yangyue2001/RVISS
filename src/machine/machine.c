@@ -179,7 +179,6 @@ StepResult machine_step_hart(void) {
   CpuState* hart = &machine.harts[0];
   hart->inputs = machine_sample_inputs(0);
   const StepResult step = riscv_step(hart);
-  machine.stats.steps++;
   if (step == STEP_RETIRED) machine.stats.retired++;
   return step;
 }

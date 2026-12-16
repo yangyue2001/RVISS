@@ -41,11 +41,11 @@ RunReason monitor_execute(uint64_t budget) {
   };
   const CpuState* hart = machine_hart(0);
   if (!rt_cfg.batch)
-    Log("run: ticks = %" PRIu64 ", steps = %" PRIu64 ", retired = %" PRIu64,
-        run.stats.ticks, run.stats.steps, run.stats.retired);
+    Log("run: ticks = %" PRIu64 ", retired = %" PRIu64, run.stats.ticks,
+        run.stats.retired);
   const MachineStats total = machine_stats();
-  Log("total: ticks = %" PRIu64 ", steps = %" PRIu64 ", retired = %" PRIu64,
-      total.ticks, total.steps, total.retired);
+  Log("total: ticks = %" PRIu64 ", retired = %" PRIu64, total.ticks,
+      total.retired);
   Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(hart->pc),
       cpu_priv_name(hart->priv), hart->csr.satp);
   Log("stop reason: %s, pc = " FMT_VADDR, reason[run.reason],

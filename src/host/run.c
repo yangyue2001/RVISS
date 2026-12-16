@@ -38,7 +38,6 @@ RunResult host_run_steps(uint64_t budget) {
   return (RunResult){
       .reason = reason,
       .stats = {.ticks = end.ticks - start.ticks,
-                .steps = end.steps - start.steps,
                 .retired = end.retired - start.retired},
   };
 }

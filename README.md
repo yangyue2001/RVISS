@@ -84,9 +84,8 @@ BUILD_DIR=build/extended just compile
 just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 ```
 
-`--steps N` 限制板级逻辑时间。默认日志中的 `ticks` 是推进的逻辑时间，
-`steps` 是 hart 单步次数，`retired` 是正常退休的指令数。当前每个 tick 调度一次
-hart。WFI 指令本身会退休，随后等待的每一步只增加 `ticks` 和 `steps`。
+`--steps N` 最多推进 N 个板级逻辑 tick。默认日志中的 `ticks` 是推进的逻辑时间，
+`retired` 是正常退休的指令数。WFI 指令本身会退休，随后等待时只增加 `ticks`。
 这些统计不受客户机修改计数器或禁止计数的影响。
 
 批处理用完预算会报告 `BUDGET_EXHAUSTED`，退出码为 0，仅表示完成了指定步数。
