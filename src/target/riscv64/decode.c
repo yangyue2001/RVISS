@@ -5,7 +5,7 @@
  */
 
 #include <cpu/decode.h>
-#include <util/log.h>
+#include <common/log.h>
 
 #include "instr/exec.h"
 #include "instr/operands.h"

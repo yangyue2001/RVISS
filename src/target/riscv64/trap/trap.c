@@ -8,7 +8,7 @@
 
 #include <common.h>
 #include <cpu/cpu.h>
-#include <util/log.h>
+#include <common/log.h>
 
 #include "csr.h"
 #include "csr/priv-m/encoding.h"

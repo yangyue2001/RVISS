@@ -9,7 +9,7 @@
 #include <cpu/step.h>
 #include <device/device.h>
 #include <memory/paddr.h>
-#include <util/log.h>
+#include <common/log.h>
 
 #include "machine.h"
 

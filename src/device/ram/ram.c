@@ -9,7 +9,7 @@
 #include <device/ram.h>
 #include <host/host.h>
 #include <memory/paddr.h>
-#include <util/log.h>
+#include <common/log.h>
 
 /*
  * RAM 是一块普通 MemObject。基址和长度由板卡在登记时给出，不放进对象里。

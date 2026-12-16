@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_UTIL_CONFIG_H
-#define RVISS_UTIL_CONFIG_H
+#ifndef RVISS_HOST_CONFIG_H
+#define RVISS_HOST_CONFIG_H
 
 #include <common.h>
-#include <util/log.h> /* RuntimeConfig 里用到 LogLevel */
+#include <common/log.h> /* RuntimeConfig 里用到 LogLevel */
 
 /* 运行期配置（命令行）。 */
 typedef struct {
@@ -29,4 +29,4 @@ extern RuntimeConfig rt_cfg;
 void config_parse(int argc, char* argv[]); /* 失败时打印 usage 并退出 */
 void config_print(void);
 
-#endif /* RVISS_UTIL_CONFIG_H */
+#endif /* RVISS_HOST_CONFIG_H */

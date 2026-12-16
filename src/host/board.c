@@ -10,7 +10,7 @@
 #include <autoconf.h>
 
 #include "cJSON.h"
-#include "machine.h"
+#include "../machine/machine.h"
 
 /* JSON 数字在 cJSON 中用 double 表示。更宽的地址用十六进制字符串精确读取。 */
 static bool board_uint(const cJSON* item, uint64_t* out) {
@@ -115,7 +115,7 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
   return NULL;
 }
 
-bool machine_load_board(const char* path, MachineConfig* cfg) {
+bool host_load_board(const char* path, MachineConfig* cfg) {
   void* data;
   size_t size;
   if (!host_read_file(path, &data, &size)) {

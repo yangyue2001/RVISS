@@ -6,9 +6,9 @@
 
 #include <host/host.h>
 #include <inttypes.h>
-#include <util/config.h>
-#include <monitor/monitor.h>
-#include <util/log.h>
+#include <host/config.h>
+#include <host/monitor.h>
+#include <common/log.h>
 
 #include "../machine/machine.h"
 

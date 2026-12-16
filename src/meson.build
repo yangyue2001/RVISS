@@ -4,18 +4,18 @@
 
 core.add(files(
   'host/run.c',
-  'host/host_mem.c',
-  'host/host_time.c',
-  'machine/board.c',
+  'host/debug/memory.c',
+  'host/os.c',
+  'host/board.c',
   'machine/irq.c',
   'machine/machine.c',
-  'memory/image.c',
+  'host/image.c',
   'memory/paddr.c',
-  'monitor/monitor.c',
-  'monitor/ui.c',
-  'util/config.c',
-  'util/log.c',
-  'util/panic.c',
+  'host/monitor.c',
+  'host/debug/ui.c',
+  'host/cli.c',
+  'host/log.c',
+  'common/panic.c',
 ))
 core.add(when: 'CONFIG_HAS_UART16550', if_true: files('host/console.c'))
 subdir('device')

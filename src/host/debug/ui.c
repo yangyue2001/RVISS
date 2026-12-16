@@ -6,10 +6,8 @@
 
 #include <common.h>
 #include <host/host.h>
-#include "../machine/machine.h"
-#include <memory/paddr.h>
-#include <monitor/monitor.h>
-#include <util/log.h>
+#include "../../machine/machine.h"
+#include <host/monitor.h>
 
 #include <stdio.h>
 #include <stdlib.h>

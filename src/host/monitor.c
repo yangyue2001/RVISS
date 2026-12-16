@@ -6,16 +6,16 @@
 
 #include <cpu/cpu.h>
 #include <host/host.h>
-#include <memory/image.h>
-#include <monitor/monitor.h>
-#include <util/config.h>
-#include <util/log.h>
+#include <host/image.h>
+#include <host/monitor.h>
+#include <host/config.h>
+#include <common/log.h>
 
 #include "../machine/machine.h"
 
 static bool monitor_init(void) {
   MachineConfig cfg;
-  if (!machine_load_board(rt_cfg.board_path, &cfg)) return false;
+  if (!host_load_board(rt_cfg.board_path, &cfg)) return false;
   if (!machine_init(&cfg)) return false;
 #ifdef CONFIG_HAS_UART16550
   host_console_init();

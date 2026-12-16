@@ -11,7 +11,7 @@
 #include <stdio.h>
 #include <sys/mman.h>
 #include <unistd.h>
-#include <util/log.h>
+#include <common/log.h>
 
 void* host_mmap_anon(size_t size) {
   void* p = mmap(NULL, size, PROT_READ | PROT_WRITE,

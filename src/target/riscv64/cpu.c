@@ -8,7 +8,7 @@
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <autoconf.h>
-#include <util/log.h>
+#include <common/log.h>
 
 #include "csr.h"
 

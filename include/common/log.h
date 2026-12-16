@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_UTIL_LOG_H
-#define RVISS_UTIL_LOG_H
+#ifndef RVISS_COMMON_LOG_H
+#define RVISS_COMMON_LOG_H
 
 #include <stdbool.h>
 #include <autoconf.h>
@@ -85,4 +85,4 @@ void log_printf(LogCategory cat, LogLevel level, const char* fmt, ...)
 #define LogTlb(...) ((void)0)
 #endif
 
-#endif /* RVISS_UTIL_LOG_H */
+#endif /* RVISS_COMMON_LOG_H */

@@ -7,7 +7,7 @@
 #include <common.h>
 #include <device/device.h>
 #include <memory/paddr.h>
-#include <util/log.h>
+#include <common/log.h>
 
 /*
  * 物理区域表。RAM 和外设都登记在这里。

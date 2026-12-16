@@ -15,7 +15,7 @@
  * 不可恢复的内部错误（bug）。
  * 客户机的异常（ecall/缺页…）不走这里，走 target/trap。
  *
- * 实现放在 src/util/panic.c；标 noreturn 让编译器能正确做控制流分析
+ * 实现放在 src/common/panic.c；标 noreturn 让编译器能正确做控制流分析
  * （否则 mmu.c 这类 "panic 后不返回" 的函数会报 control reaches end of non-void
  * function）。
  */

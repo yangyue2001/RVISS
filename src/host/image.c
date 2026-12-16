@@ -6,9 +6,9 @@
 
 #include <common.h>
 #include <host/host.h>
-#include <memory/image.h>
+#include <host/image.h>
 #include <memory/paddr.h>
-#include <util/log.h>
+#include <common/log.h>
 
 /*
  * 镜像加载：自动探测 ELF、zstd 压缩的 RAM 镜像和裸二进制。

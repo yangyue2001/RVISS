@@ -49,8 +49,6 @@ typedef struct BoardPart {
   void (*connect)(void);
 } BoardPart;
 
-bool machine_load_board(const char* path, MachineConfig* cfg);
-
 /* 设备文件在加载时调用。名字要和板级清单里的 name 一致。 */
 void machine_add_part(const BoardPart* part);
 

@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_MEMORY_IMAGE_H
-#define RVISS_MEMORY_IMAGE_H
+#ifndef RVISS_HOST_IMAGE_H
+#define RVISS_HOST_IMAGE_H
 
 #include <common.h>
 
@@ -16,4 +16,4 @@
  */
 paddr_t image_load(const char* path, paddr_t load_addr);
 
-#endif /* RVISS_MEMORY_IMAGE_H */
+#endif /* RVISS_HOST_IMAGE_H */

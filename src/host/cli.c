@@ -7,8 +7,8 @@
 #include <common.h>
 #include <errno.h>
 #include <getopt.h>
-#include <util/config.h>
-#include <util/log.h>
+#include <host/config.h>
+#include <common/log.h>
 
 RuntimeConfig rt_cfg;
 
