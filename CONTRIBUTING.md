@@ -1,46 +1,81 @@
 # 参与 RVISS 开发
 
-先按 [README](README.md) 构建并跑通回归。修改指令或访存前，可以沿着
-[C.LW 的执行路径](docs/architecture.md) 找到相应的编码、执行函数和异常边界。
+先按 [README](README.md) 构建模拟器。修改指令或访存前，可以从
+[单步执行入口](src/target/riscv64/step.c) 追踪译码、执行和异常处理。
 
 ## 本地检查
 
-在基本构建依赖之外，格式检查需要 Git、Python 3 和 clang-format 14。
-以下命令在仓库根目录执行：
+格式检查使用 clang-format 14，许可检查使用 REUSE，冒烟程序使用 RISC-V
+汇编器和链接器。以下以 Ubuntu 和 README 中已激活的虚拟环境为例：
 
 ```sh
-sudo apt-get install git python3 clang-format-14
-make format-check
-make -j4 check
+sudo apt-get install clang-format-14 binutils-riscv64-linux-gnu
+python3 -m pip install reuse==6.3.0
+just format-check
+just license-check
+just smoke
+./build/default/rviss --help
 ```
 
-- `make format-check` 对比 HEAD 和工作区，检查 Git 报告的空白错误以及
-  `src/`、`include/`、`tests/` 中的 C 源码和头文件。未忽略的新 C 文件整份检查。
-- `make format` 只修复对应的 C 格式。提交前用 `git diff` 审阅结果。
-  检查整个分支时，两条命令都可附加 `BASE=origin/main`。
+- `just format-check` 复用 CI 的[格式检查](.github/format.py)，对比 HEAD 和工作区，
+  检查 Git 报告的空白错误，以及 `src/`、`include/` 下 C 源码和头文件的改动行。
+  未忽略的新 C 文件整份检查。
+- `just format` 只修复对应的 C 格式。提交前用 `git diff` 审阅结果。
+  检查整个分支时，两条命令都可指定基准，例如 `just format-check origin/main`。
 - [格式配置](.clang-format) 使用两空格缩进、80 列和 `CpuState* hart` 的指针写法。
   保留头文件顺序，指令和 CSR 的 `.def` 清单按列手工对齐。第三方源码不参加自动排版。
 
-## 回归用例
+## 版权与许可
+
+`just license-check` 运行 `reuse lint` 检查仓库文件的版权和许可声明。
+安装 Just 和 REUSE 后即可单独运行，无需执行 `just setup`。
+
+新增团队源码时，沿用 [src/main.c](src/main.c) 的 SPDX 文件头，按实际情况填写
+年份和版权人。脚本的文件头放在 `#!` 行之后。已有版权及许可声明必须保留。
+文档、指令和 CSR 清单、板卡 JSON 及部分配置文件由 [REUSE.toml](REUSE.toml)
+统一标注。若引入新的许可证，在 [LICENSES/](LICENSES/) 中提供相应的完整文本。
+
+## 验证改动
 
 一次改动围绕一个可观察的行为。修复异常时，除了检查原因和故障地址，
 还应验证不该写回的寄存器是否保持原值。优先用实际指令和已知结果构造用例。
 
-新增裸机用例可参考 [rvc_decode.S](tests/rvc_decode.S)。在成功和失败路径分别
-进入 `pass` 和 `fail` 循环，把源码列入 [.gitignore](.gitignore) 的测试放行列表，
-并在 [scripts/check.sh](scripts/check.sh) 登记文件名和步数。失败时检查
-`build/tests/` 中的日志和 ELF。
-
-[CI](.github/workflows/ci.yml) 会并行检查格式并运行两组回归。默认组使用
-`make defconfig`。复现扩展组时，在另一份干净检出中执行：
+[CI](.github/workflows/ci.yml) 检查格式和项目许可，并在默认和扩展配置下
+编译 RVISS、运行[冒烟程序](.github/smoke.S) 和检查命令行启动。复现扩展组：
 
 ```sh
-KCONFIG_ALLCONFIG=.github/extended.config make defconfig
-make -j4 check
+BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config
+BUILD_DIR=build/extended just smoke
+./build/extended/rviss --help
 ```
 
-两组使用同一批 RV64GC 测试。它们验证两种配置都能运行这些程序，不能代替
-每个扩展的专项测试。单独指定 `BUILD_DIR` 仍会共享根目录的 `.config` 和生成的头文件。
+`just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 64 步。
+程序检查压缩指令、浮点运算的规范 NaN 和无效操作标志，启用 Zba 时还检查
+`sh1add`。只有模拟器正常退出
+且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
+`smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。
+
+## 修改构建规则
+
+- 在 [deps/west.yml](deps/west.yml) 固定完整提交哈希，运行 `just deps` 同步源码。
+  将 `install/repo/` 视为只读输入；Ninja 通过同步后的清单跟踪依赖版本。
+  新增或升级依赖时核对上游声明，分发二进制时随包附上所需的版权和许可文本。
+- 每个需要源码构建的库在 `deps/<库名>/meson.build` 中调用上游规则，
+  用 `declare_dependency()` 提供头文件路径和链接目标，再在根 [meson.build](meson.build)
+  中接入。构建产物放在当前构建目录中，修改规则后运行 `just compile`。
+  [cJSON](deps/cjson/meson.build) 使用 CMake；[SoftFloat](deps/softfloat/meson.build)
+  使用 x86-64 宿主的 Makefile，需显式传入 `SPECIALIZE_TYPE=RISCV`，
+  否则上游默认的 `8086-SSE` 会影响 NaN 等浮点结果。
+- 新增源码时，在所属目录的 `meson.build` 登记。可选源码用
+  `core.add(when: 'CONFIG_…', if_true: files(…))`，可参考 [指令清单](src/target/riscv64/instr/meson.build)。
+- 在 [Kconfig](Kconfig) 或相应子系统的 Kconfig 中定义选项。
+  [Meson](meson.build) 调用 Kconfiglib 的 `genconfig`，再用 `keyval.load()`
+  读取构建目录的 `.config`。C 代码使用 `CONFIG_FOO` 前包含 `<autoconf.h>`。
+  布尔选项开启时宏的值为 `1`，关闭时不定义。配置头内容变化时，Ninja 会重编
+  所有直接或间接包含它的源文件。
+- [Justfile](Justfile) 提供常用入口。`BUILD_DIR` 默认是 `build/default`。
+  `just compiledb` 将根目录编译数据库链接到所选构建目录。
+  Just 和直接调用的 Meson、Ninja、West 使用同一个终端环境。
 
 ## 提交与评审
 

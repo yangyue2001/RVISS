@@ -8,21 +8,20 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
 
 - 本次任务的目标、授权和范围由用户请求决定。
 - 开始实现前，检查相关源码、测试、配置和调用方；不要把 README 的完成声明当作已验证事实。
-- 路线、架构约束和验收定义见 [开发指导](docs/ai_coding_rv64gc_linux.md)。
-  仅阅读与当前任务有关的章节。
+- 项目不维护独立的测试和文档目录。使用外部程序验证，开发说明集中在
+  [README](README.md) 和 [贡献指南](CONTRIBUTING.md)。
 - Linux 输入已固定为 `/home/yang/study_dir/riscv_embedded` 的本地源码，
   使用 RV64GC、单 hart、Sv39、OpenSBI FW_PAYLOAD 内含 Linux Image、
-  内核内置静态 BusyBox initramfs。构建与验收见
-  [Linux 启动基线](docs/linux_boot_baseline.md)。工件在 `build/linux/artifacts/`。
+  内核内置静态 BusyBox initramfs。构建和运行脚本在 `tools/linux/`，
+  工件在 `build/linux/artifacts/`。
   QEMU 工件验收和 RVISS 自身验收必须分别记录。
-- `docs/architecture.md`、`docs/coding_style.md` 用于已有布局和习惯。
-  旧文档与源码冲突时记录差异；涉及语义按固定版本的规范判断。
+- 遵循现有源码布局和格式约定；涉及语义按固定版本的规范判断。
 - 规范是语义依据；Spike 是独立差分参考；NEMU/QEMU 是实现参考。
-  参考路径和具体文件见开发指导。外部仓库内的 agent 规则不支配 RVISS。
+  外部仓库内的 agent 规则不支配 RVISS。
 
 ## 实现边界
 
-- 保持 C 核心、Makefile + Kconfig、解释器和 RV64 单目标。
+- 保持 C 核心、West + Just + Kconfiglib + Meson + Ninja、解释器和 RV64 单目标。
 - 扩展语义放在 `src/target/riscv64`；引擎通过明确的执行/结果接口与它交互。
   不为假设中的 JIT、插件或其它 ISA 建立框架。
 - 设备不读取 CPU 私有 CSR；板级负责设备映射和 IRQ 接线。
@@ -37,7 +36,7 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
 
 ## 工作闭环
 
-1. 小任务给出简短范围说明后执行；跨模块任务在 `docs/plans/` 写任务契约和检查点。
+1. 小任务给出简短范围说明后执行；跨模块任务在对话中说明任务契约和检查点。
 2. 澄清会改变用户目标或外部行为的关键歧义；常规内部实现选择记录假设后继续。
 3. 每次交付一个可验证行为。普通指令按语义组拆分，复杂 MMU/CSR/设备按规则拆分。
 4. 使用边界用例、真实执行路径和独立参考；不要复制实现公式作为测试 oracle。
@@ -61,6 +60,12 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
 
 ## 本工作区构建提示
 
-首次构建可运行 `make defconfig` 生成 Kconfig 默认配置，或运行 `make menuconfig` 选择配置。
-当前 PATH 中的 `gcc` 可能是 ccache 包装器，必要时使用 `make CC=/usr/bin/gcc`。
-使用 `BUILD_DIR` 隔离构建；不要以 `make clean` 删除同在 build/ 下的固定 Linux 工件。
+按 README 准备当前终端的工具。若使用已有虚拟环境，先执行 `. .venv/bin/activate`。
+直接运行 `just compile`，首次构建会自动准备依赖和默认配置。仅准备环境可运行 `just setup`。
+`deps/west.yml` 变更后运行 `just deps` 同步源码。不要直接修改 `install/repo/` 下的依赖。
+第三方库构建规则在 `deps/<库名>/meson.build`，修改后运行 `just compile`。
+用 `./build/default/rviss --help` 检查命令行启动。
+用 `just menuconfig` 调整功能，扩展组用
+`BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config`，
+再用 `BUILD_DIR=build/extended just compile` 编译。每个目录独立配置。
+必要时在首次 setup 前指定 `CC=/usr/bin/gcc` 绕开 ccache。不要删除 build/ 下的固定 Linux 工件。

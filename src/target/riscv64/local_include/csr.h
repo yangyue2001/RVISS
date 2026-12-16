@@ -11,8 +11,7 @@
 #include <cpu/cpu.h>
 /*
  * CSR 访问描述符。权限由地址位和可选 check 决定；
- * 读写函数为空时走默认存储掩码。布局见
- * docs/plans/t028_csr_descriptor.md。
+ * 读写函数为空时走默认存储掩码。
  */
 typedef struct CsrDesc CsrDesc;
 

@@ -6,7 +6,7 @@
 # RISC-V 扩展开关
 #
 # 与 Linux arch/riscv 的扩展清单对齐：先做"能跑 Linux"的必需集，
-# 再做内核用到的可选加速/特性。落地顺序见 docs/implementation_plan.md。
+# 再做内核用到的可选加速/特性。
 #
 
 menu "RISC-V extensions"
