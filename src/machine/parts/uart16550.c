@@ -21,11 +21,11 @@ Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t)) {
   return first;
 }
 
-static void uart_map(const MachineNode* node) {
+static bool uart_map(const MachineNode* node) {
   MemObject object = uart16550_init();
   Uart16550* uart = object.ctx;
   uart->reg_shift = node->reg_shift;
-  machine_map(node->base, UART16550_MMIO_SIZE, &object);
+  return machine_map(node->base, UART16550_MMIO_SIZE, &object);
 }
 
 static void uart_register(void) __attribute__((constructor));

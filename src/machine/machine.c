@@ -49,13 +49,14 @@ void machine_add_part(const BoardPart* part) {
   nr_parts++;
 }
 
-void machine_map(paddr_t base, size_t size, const MemObject* object) {
+bool machine_map(paddr_t base, size_t size, const MemObject* object) {
   Assert(object != NULL && object->ctx != NULL, "设备没有实例");
   if (!mem_region_add(base, size, object)) {
     fprintf(stderr, "%s: 无法映射 %s，基址 " FMT_PADDR "，大小 %zu\n",
             active.name, object->name, paddr_bits(base), size);
-    exit(EXIT_FAILURE);
+    return false;
   }
+  return true;
 }
 
 void* machine_device(const char* name) {
@@ -67,13 +68,13 @@ void* machine_device(const char* name) {
   return NULL;
 }
 
-static void machine_register(const MachineConfig* cfg) {
+static bool machine_register(const MachineConfig* cfg) {
   Assert(cfg->nr_node >= 0 && cfg->nr_node <= MACHINE_NODE_MAX,
          "板卡设备数量非法");
   if (!mem_init(cfg->ram_base, cfg->ram_size) ||
       !mem_install_ram(cfg->ram_base, cfg->ram_size)) {
     fprintf(stderr, "%s: RAM 初始化失败\n", cfg->name);
-    exit(EXIT_FAILURE);
+    return false;
   }
 
   for (int i = 0; i < nr_parts; i++) parts[i].instances = 0;
@@ -84,30 +85,30 @@ static void machine_register(const MachineConfig* cfg) {
     const int p = part_index(name);
     if (p < 0) {
       fprintf(stderr, "%s: 当前构建没有设备 %s\n", cfg->name, name);
-      exit(EXIT_FAILURE);
+      return false;
     }
     if (++parts[p].instances > parts[p].part->max_instances) {
       fprintf(stderr, "%s: %s 最多支持 %u 个实例\n", cfg->name, name,
               parts[p].part->max_instances);
-      exit(EXIT_FAILURE);
+      return false;
     }
-    parts[p].part->map(&cfg->node[i]);
+    if (!parts[p].part->map(&cfg->node[i])) return false;
   }
 
   for (int p = 0; p < nr_parts; p++) {
     if (!parts[p].instances || parts[p].part->connect == NULL) continue;
     parts[p].part->connect();
   }
+  return true;
 }
 
-void machine_init(const MachineConfig* cfg) {
+bool machine_init(const MachineConfig* cfg) {
   active = *cfg;
   /* 再次 init 先清空旧区间，否则同一块 RAM 会和自己重叠。 */
   mem_region_reset();
   Log("machine: %s", active.name);
   cpu_reset(&cpu, cfg->reset_pc);
-  machine_register(&active);
-  machine_connect_irqs(&active);
+  return machine_register(&active) && machine_connect_irqs(&active);
 }
 
 void machine_tick_devices(void) {

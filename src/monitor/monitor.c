@@ -16,7 +16,7 @@
 static bool monitor_init(void) {
   MachineConfig cfg;
   if (!machine_load_board(rt_cfg.board_path, &cfg)) return false;
-  machine_init(&cfg);
+  if (!machine_init(&cfg)) return false;
 #ifdef CONFIG_HAS_UART16550
   host_console_init();
 #endif

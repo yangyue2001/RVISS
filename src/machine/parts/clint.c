@@ -8,9 +8,9 @@
 
 #include "../machine.h"
 
-static void clint_map(const MachineNode* node) {
+static bool clint_map(const MachineNode* node) {
   MemObject object = clint_init();
-  machine_map(node->base, CLINT_MMIO_SIZE, &object);
+  return machine_map(node->base, CLINT_MMIO_SIZE, &object);
 }
 
 static void clint_register(void) __attribute__((constructor));

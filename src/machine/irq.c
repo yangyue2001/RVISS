@@ -26,7 +26,7 @@ static int nr_uart_irqs;
 #endif
 #endif
 
-void machine_connect_irqs(const MachineConfig* cfg) {
+bool machine_connect_irqs(const MachineConfig* cfg) {
 #ifdef CONFIG_HAS_CLINT
   clint = machine_device("clint");
 #endif
@@ -50,8 +50,9 @@ void machine_connect_irqs(const MachineConfig* cfg) {
 #endif
     fprintf(stderr, "%s: 无法将 %s 接到 PLIC 源 %u\n", cfg->name, node->name,
             node->irq);
-    exit(EXIT_FAILURE);
+    return false;
   }
+  return true;
 }
 
 HartInputs machine_sample_inputs(void) {

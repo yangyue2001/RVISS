@@ -45,7 +45,7 @@ typedef struct MachineConfig {
 typedef struct BoardPart {
   const char* name;
   unsigned max_instances;
-  void (*map)(const MachineNode* node);
+  bool (*map)(const MachineNode* node);
   void (*connect)(void);
 } BoardPart;
 
@@ -55,17 +55,17 @@ bool machine_load_board(const char* path, MachineConfig* cfg);
 void machine_add_part(const BoardPart* part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
-void machine_init(const MachineConfig* cfg);
+bool machine_init(const MachineConfig* cfg);
 const CpuState* machine_cpu(void);
 
-/* 部件在 map 里调用。失败直接停机。 */
-void machine_map(paddr_t base, size_t size, const MemObject* object);
+/* 部件在 map 里调用。拒绝越界或重叠映射。 */
+bool machine_map(paddr_t base, size_t size, const MemObject* object);
 
 /* 按 MemObject 名字找已经映射的实例。没有则返回 NULL。 */
 void* machine_device(const char* name);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
-void machine_connect_irqs(const MachineConfig* cfg);
+bool machine_connect_irqs(const MachineConfig* cfg);
 HartInputs machine_sample_inputs(void);
 
 struct Uart16550;

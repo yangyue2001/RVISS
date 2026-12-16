@@ -8,9 +8,9 @@
 
 #include "../machine.h"
 
-static void plic_map(const MachineNode* node) {
+static bool plic_map(const MachineNode* node) {
   MemObject object = plic_init();
-  machine_map(node->base, PLIC_MMIO_SIZE, &object);
+  return machine_map(node->base, PLIC_MMIO_SIZE, &object);
 }
 
 static void plic_register(void) __attribute__((constructor));
