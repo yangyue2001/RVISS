@@ -40,22 +40,23 @@ static void activity(Uart16550* uart) {
   uart->timeout = false;
 }
 
-static uint64_t rx_timeout_ticks(const Uart16550* uart) {
+static void update_rx_timeout(Uart16550* uart) {
   unsigned divisor = uart->dll | ((unsigned)uart->dlm << 8);
   if (divisor == 0) divisor = 1;
   /* 半 bit 帧长：起始 + 5..8 数据 + 可选校验 + 停止位。 */
   unsigned frame = 2 * (1 + 5 + (uart->lcr & 3) + ((uart->lcr & 8) != 0));
   frame += (uart->lcr & 4) ? ((uart->lcr & 3) ? 4 : 3) : 2;
-  const uint64_t numerator =
-      UINT64_C(10000000) * 128 * 4 * frame * 16 * divisor;
-  return (numerator + 7372800 - 1) / 7372800;
+  /* 4 个字符时间。frame 的单位是半 bit，向上取整到逻辑 tick。 */
+  const uint64_t numerator = (uint64_t)uart->tick_hz * 4 * frame * 16 * divisor;
+  const uint64_t denominator = 2 * (uint64_t)uart->input_hz;
+  uart->rx_timeout_ticks = (numerator + denominator - 1) / denominator;
 }
 
 static void uart_update(void* ctx) {
   Uart16550* uart = ctx;
   Assert(uart != NULL, "UART 为空");
   if ((uart->fcr & 1) && uart->count && !uart->timeout)
-    uart->timeout = ++uart->rx_idle >= rx_timeout_ticks(uart);
+    uart->timeout = ++uart->rx_idle >= uart->rx_timeout_ticks;
 }
 
 bool uart16550_receive(Uart16550* uart, uint8_t byte) {
@@ -151,6 +152,7 @@ static bool uart_write(void* ctx, size_t offset, size_t len,
     case 0:
       if (uart->lcr & 0x80) {
         uart->dll = value;
+        update_rx_timeout(uart);
       } else {
         /* 功能模型即时发送：返回时保持寄存器和移位寄存器都空。 */
         uart->thre_pending = false;
@@ -164,6 +166,7 @@ static bool uart_write(void* ctx, size_t offset, size_t len,
     case 1:
       if (uart->lcr & 0x80) {
         uart->dlm = value;
+        update_rx_timeout(uart);
       } else {
         value &= 15;
         if ((value ^ uart->ier) & 2) uart->thre_pending = (value & 2) != 0;
@@ -182,6 +185,7 @@ static bool uart_write(void* ctx, size_t offset, size_t len,
       break;
     case 3:
       uart->lcr = value;
+      update_rx_timeout(uart);
       break;
     case 4: {
       uart->mcr = value & 31;
@@ -205,9 +209,11 @@ static bool uart_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-MemObject uart16550_init(Uart16550* uart) {
-  Assert(uart != NULL, "UART 为空");
-  *uart = (Uart16550){.dll = 1, .msr = 0xb0};
+MemObject uart16550_init(Uart16550* uart, uint32_t tick_hz, uint32_t input_hz) {
+  Assert(uart != NULL && tick_hz && input_hz, "UART 实例或时钟无效");
+  *uart = (Uart16550){
+      .dll = 1, .msr = 0xb0, .tick_hz = tick_hz, .input_hz = input_hz};
+  update_rx_timeout(uart);
   return (MemObject){
       .name = "uart16550",
       .ctx = uart,

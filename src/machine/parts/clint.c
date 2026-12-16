@@ -11,7 +11,7 @@
 static bool clint_map(const MachineNode* node, unsigned index) {
   static Clint clint;
   (void)index;
-  MemObject object = clint_init(&clint);
+  MemObject object = clint_init(&clint, MACHINE_TICKS_PER_MTIME);
   return machine_map(node->base, CLINT_MMIO_SIZE, &object);
 }
 

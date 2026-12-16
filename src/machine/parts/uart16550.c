@@ -15,11 +15,13 @@ Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t)) {
   return console;
 }
 
+#define UART_INPUT_HZ 3686400
+
 static Uart16550 uarts[8];
 
 static bool uart_map(const MachineNode* node, unsigned index) {
   Uart16550* uart = &uarts[index];
-  MemObject object = uart16550_init(uart);
+  MemObject object = uart16550_init(uart, MACHINE_TICK_HZ, UART_INPUT_HZ);
   uart->reg_shift = node->reg_shift;
   return machine_map(node->base, UART16550_MMIO_SIZE, &object);
 }

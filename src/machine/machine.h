@@ -21,6 +21,11 @@
 #define MACHINE_NODE_MAX 16
 #define MACHINE_PART_MAX 16
 
+/* 一步为一个逻辑 tick，包括 WFI 等待；频率只用于模拟时间换算。 */
+#define MACHINE_TIMEBASE_HZ UINT64_C(10000000)
+#define MACHINE_TICKS_PER_MTIME 128
+#define MACHINE_TICK_HZ (MACHINE_TIMEBASE_HZ * MACHINE_TICKS_PER_MTIME)
+
 typedef struct {
   char name[32];
   paddr_t base;

@@ -6,8 +6,6 @@
 
 #include <device/timer/clint.h>
 
-#define TICKS_PER_MTIME 128
-
 bool clint_msip_level(const Clint* dev, unsigned hart) {
   return hart < CLINT_NHART && dev->msip[hart] != 0;
 }
@@ -95,15 +93,15 @@ static bool clint_write(void* ctx, size_t offset, size_t len,
 static void clint_update(void* ctx) {
   Clint* dev = ctx;
   Assert(dev != NULL, "CLINT 为空");
-  if (++dev->divider == TICKS_PER_MTIME) {
+  if (++dev->divider == dev->ticks_per_mtime) {
     dev->divider = 0;
     dev->mtime++;
   }
 }
 
-MemObject clint_init(Clint* dev) {
-  Assert(dev != NULL, "CLINT 为空");
-  *dev = (Clint){0};
+MemObject clint_init(Clint* dev, unsigned ticks_per_mtime) {
+  Assert(dev != NULL && ticks_per_mtime, "CLINT 实例或分频比无效");
+  *dev = (Clint){.ticks_per_mtime = ticks_per_mtime};
   for (int hart = 0; hart < CLINT_NHART; hart++)
     dev->mtimecmp[hart] = UINT64_MAX;
   return (MemObject){
