@@ -16,6 +16,8 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 CONFIG = ROOT / "configs/linux"
+BOARD = ROOT / "src/machine/boards/minimal.json"
+BOOTARGS = "console=ttyS0,115200 earlycon rdinit=/init loglevel=6"
 OPENSBI_COMMIT = "69a0f0245f39ea3af4685cab4cb2dda90acd17cd"
 CPU = ("rv64,priv_spec=v1.12.0,i=true,m=true,a=true,f=true,d=true,c=true,"
        "s=true,u=true,h=false,v=false,sv39=true,sv48=false,sv57=false,"
@@ -122,28 +124,65 @@ def snapshot(args, out, env):
     return info
 
 
+def build_dtb(rviss, dest, log, env):
+    """Use the same board snapshot for firmware generation and guest execution."""
+    board = dest / "board.json"
+    dts = dest / "rviss_virt.dts"
+    dtb = dest / "rviss_virt.dtb"
+    # Freeze the FW_PAYLOAD layout even if a later RVISS uses other Kconfig defaults.
+    layout = json.loads(BOARD.read_text())
+    layout.setdefault("ram_base", "0x80000000")
+    layout.setdefault("reset_pc", "0x80000000")
+    board.write_text(json.dumps(layout, indent=2) + "\n")
+    source = subprocess.check_output(
+        [rviss, "--board", board, "--dump-dts"], text=True, env=env)
+    # Linux boot policy belongs to the firmware build, not to the board.
+    dts.write_text(source + '&{/chosen} { bootargs = "' + BOOTARGS + '"; };\n')
+    run(["dtc", "-I", "dts", "-O", "dtb", "-o", dtb, dts], log, env)
+
+    def prop(node, key, fmt="s"):
+        return subprocess.check_output(["fdtget", "-t", fmt, "-d", "", dtb, node, key],
+                                       text=True, env=env).strip()
+
+    if (prop("/cpus/cpu@0", "mmu-type") != "riscv,sv39" or
+            "zicntr" not in prop("/cpus/cpu@0", "riscv,isa-extensions").split()):
+        raise RuntimeError("固定 Linux 输入需要启用 Sv39 和 Zicntr 的 RVISS")
+    if prop("/memory@80000000", "reg", "x") != "0 80000000 0 10000000":
+        raise RuntimeError("固定固件和 QEMU 需要 256 MiB RAM @ 0x80000000")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--sources", type=Path,
                         default=Path("/home/yang/study_dir/riscv_embedded"))
     parser.add_argument("--out", type=Path, default=ROOT / "build/linux")
+    parser.add_argument("--rviss", type=Path, default=ROOT / "build/extended/rviss")
+    parser.add_argument("--dtb-only", action="store_true",
+                        help="仅从固定板卡生成 Linux 设备树，写入输出目录下的 dtb/")
     parser.add_argument("--cross", default="/usr/bin/riscv64-linux-gnu-")
     parser.add_argument("--jobs", type=int, default=8)
     args = parser.parse_args()
     args.sources, out = args.sources.resolve(), args.out.resolve()
     if out == args.sources or args.sources in out.parents:
         raise RuntimeError("输出目录必须与原源码目录分离")
+    if args.dtb_only:
+        dest = out / "dtb"
+        dest.mkdir(parents=True, exist_ok=True)
+        build_dtb(args.rviss.resolve(), dest, dest / "dtb.log", os.environ)
+        print(f"设备树：{dest / 'rviss_virt.dtb'}")
+        return
     for d in ["logs", "source", "linux", "busybox", "opensbi", "rootfs", "artifacts"]:
         (out / d).mkdir(parents=True, exist_ok=True)
     env = os.environ.copy()
     env.update(CCACHE_DISABLE="1", KBUILD_BUILD_TIMESTAMP="2026-10-09 00:00:00 +0000",
                KBUILD_BUILD_USER="rviss", KBUILD_BUILD_HOST="baseline",
                KBUILD_BUILD_VERSION="1", SOURCE_DATE_EPOCH="1791504000")
-    for tool in [args.cross + "gcc", args.cross + "readelf", "rsync", "dtc", "flex", "bison", "bc"]:
+    for tool in [args.cross + "gcc", args.cross + "readelf", "rsync", "dtc", "fdtget", "flex", "bison", "bc"]:
         if not shutil.which(tool):
             raise RuntimeError(f"缺少工具：{tool}")
-    sources = snapshot(args, out, env)
     art, rootfs = out / "artifacts", out / "rootfs"
+    sources = snapshot(args, out, env)
+    build_dtb(args.rviss.resolve(), art, out / "logs/dtb.log", env)
     bb = ["make", "-C", out / "source/busybox", f"O={out / 'busybox'}",
           "HOSTCC=/usr/bin/gcc", f"CROSS_COMPILE={args.cross}",
           "EXTRA_CFLAGS=-march=rv64gc -mabi=lp64d"]
@@ -196,8 +235,6 @@ def main():
     # 导出与内核内置内容一致的归档，供检查和后续工具使用。
     cpio = out / "linux/usr/initramfs_inc_data"
     shutil.copy2(cpio, art / "initramfs.cpio.gz")
-    run(["dtc", "-I", "dts", "-O", "dtb", "-o", art / "rviss_virt.dtb",
-         CONFIG / "rviss_virt.dts"], out / "logs/dtb.log", env)
     sbi_src = out / "source/opensbi"
     shutil.copy2(CONFIG / "opensbi_min.config",
                  sbi_src / "platform/generic/configs/rviss_defconfig")
@@ -231,7 +268,7 @@ def main():
                            "firmware_entry": "0x80000000", "kernel_entry": "0x80200000",
                            "kernel_image_size": image_size, "dtb_address": "0x8f000000"},
                 "qemu_cpu": CPU,
-                "bootargs": "console=ttyS0,115200 earlycon=uart8250,mmio,0x10000000 rdinit=/init loglevel=6",
+                "bootargs": BOOTARGS,
                 "artifacts": {p.name: {"sha256": sha(p), "bytes": p.stat().st_size}
                               for p in sorted(art.iterdir()) if p.is_file() and p.name != "manifest.json"},
                 "inputs": {str(p.relative_to(ROOT)): sha(p) for p in

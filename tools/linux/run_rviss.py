@@ -32,7 +32,9 @@ def main():
         if sha(out / 'artifacts' / name) != item['sha256']:
             raise RuntimeError(f'artifact identity mismatch: {name}')
     identity = sha(binary)
-    board = ROOT / 'src/machine/boards/minimal.json'
+    # Older manifests were built before the board was snapshotted.
+    board = (out / 'artifacts/board.json' if 'board.json' in manifest['artifacts']
+             else ROOT / 'src/machine/boards/minimal.json')
     cmd = [str(binary), '-b', '--board', str(board), '--uart-stdin', str(out / 'artifacts/fw_payload.bin')]
     results = []
     (out / 'logs').mkdir(exist_ok=True)
