@@ -32,7 +32,7 @@ static bool run_session(void) {
   if (!monitor_init()) return false;
   bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
 #ifdef CONFIG_DEBUG
-  const CpuState* hart = machine_cpu();
+  const CpuState* hart = machine_hart(0);
   Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(hart->pc),
       cpu_priv_name(hart->priv), hart->csr.satp);
   Log("stop reason: %s, pc = " FMT_VADDR, ok ? "STOPPED" : "ABORTED",

@@ -26,7 +26,7 @@ static const char* const abi_name[32] = {
 };
 
 static void print_regs(void) {
-  const CpuState* hart = machine_cpu();
+  const CpuState* hart = machine_hart(0);
   printf("pc = " FMT_VADDR "  priv = %s\n", vaddr_bits(hart->pc),
          cpu_priv_name(hart->priv));
   for (int i = 0; i < 32; i++) {

@@ -66,6 +66,7 @@ static const char* read_node(const cJSON* obj, MachineNode* node) {
 }
 
 static const char* read_board(const cJSON* root, MachineConfig* cfg) {
+  cfg->hart_count = 1;
   uint64_t size = CONFIG_MSIZE;
   cfg->ram_base = paddr_from_bits(CONFIG_MBASE);
   const cJSON* devices = NULL;
@@ -75,6 +76,11 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
     if (strcmp(field->string, "name") == 0) {
       if (!board_name(field, cfg->name, sizeof(cfg->name)))
         return "无效的板卡 name";
+    } else if (strcmp(field->string, "harts") == 0) {
+      uint64_t count;
+      if (!board_uint(field, &count) || !count || count > UINT_MAX)
+        return "harts 应为正整数";
+      cfg->hart_count = (unsigned)count;
     } else if (strcmp(field->string, "ram_base") == 0) {
       uint64_t base_bits;
       if (!board_uint(field, &base_bits)) return "无效的 ram_base";
@@ -86,7 +92,8 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
     } else if (strcmp(field->string, "devices") == 0) {
       devices = field;
     } else {
-      return "未知板卡字段，应为 name、ram_base、ram_size、reset_pc 或 devices";
+      return "未知板卡字段，应为 name、harts、ram_base、ram_size、reset_pc 或 "
+             "devices";
     }
   }
   if (!cfg->name[0]) return "板卡缺少 name";

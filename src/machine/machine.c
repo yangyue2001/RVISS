@@ -20,11 +20,14 @@
  * 仿真器复位和镜像不在这里。
  */
 
-static CpuState cpu;
+static struct {
+  MachineConfig config;
+  CpuState harts[MACHINE_HART_MAX];
+} machine;
 
-const CpuState* machine_cpu(void) { return &cpu; }
-
-static MachineConfig active;
+const CpuState* machine_hart(unsigned index) {
+  return index < machine.config.hart_count ? &machine.harts[index] : NULL;
+}
 
 static struct {
   const BoardPart* part;
@@ -59,7 +62,7 @@ bool machine_map(paddr_t base, size_t size, const MemObject* object) {
   Assert(object != NULL && object->ctx != NULL, "设备没有实例");
   if (!mem_region_add(base, size, object)) {
     fprintf(stderr, "%s: 无法映射 %s，基址 " FMT_PADDR "，大小 %zu\n",
-            active.name, object->name, paddr_bits(base), size);
+            machine.config.name, object->name, paddr_bits(base), size);
     return false;
   }
   return true;
@@ -113,12 +116,21 @@ static bool machine_register(const MachineConfig* cfg) {
 }
 
 bool machine_init(const MachineConfig* cfg) {
-  active = *cfg;
+  if (cfg->hart_count != 1) {
+    fprintf(stderr, "%s: 当前仅支持一个 hart，收到 %u\n", cfg->name,
+            cfg->hart_count);
+    return false;
+  }
+  machine.config = *cfg;
   /* 再次 init 先清空旧区间，否则同一块 RAM 会和自己重叠。 */
   mem_region_reset();
-  Log("machine: %s", active.name);
-  cpu_reset(&cpu, cfg->reset_pc);
-  return machine_register(&active) && machine_connect_irqs(&active);
+  Log("machine: %s", cfg->name);
+  for (unsigned i = 0; i < cfg->hart_count; i++) {
+    cpu_reset(&machine.harts[i], cfg->reset_pc);
+    machine.harts[i].csr.mhartid = i;
+  }
+  return machine_register(&machine.config) &&
+         machine_connect_irqs(&machine.config);
 }
 
 void machine_advance_time(void) {
@@ -126,6 +138,7 @@ void machine_advance_time(void) {
 }
 
 StepResult machine_step_hart(void) {
-  cpu.inputs = machine_sample_inputs();
-  return riscv_step(&cpu);
+  CpuState* hart = &machine.harts[0];
+  hart->inputs = machine_sample_inputs(0);
+  return riscv_step(hart);
 }

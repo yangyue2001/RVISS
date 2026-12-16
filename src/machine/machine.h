@@ -18,6 +18,7 @@
  * 不复位仿真器，也不装镜像。
  */
 
+#define MACHINE_HART_MAX 1
 #define MACHINE_NODE_MAX 16
 #define MACHINE_PART_MAX 16
 
@@ -39,6 +40,7 @@ typedef struct MachineConfig {
   paddr_t ram_base;
   size_t ram_size;
   vaddr_t reset_pc;
+  unsigned hart_count;
 
   MachineNode node[MACHINE_NODE_MAX];
   int nr_node;
@@ -59,7 +61,7 @@ void machine_add_part(const BoardPart* part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
 bool machine_init(const MachineConfig* cfg);
-const CpuState* machine_cpu(void);
+const CpuState* machine_hart(unsigned index);
 
 /* 部件在 map 里调用。拒绝越界或重叠映射。 */
 bool machine_map(paddr_t base, size_t size, const MemObject* object);
@@ -69,7 +71,7 @@ void* machine_device(const char* name);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
 bool machine_connect_irqs(const MachineConfig* cfg);
-HartInputs machine_sample_inputs(void);
+HartInputs machine_sample_inputs(unsigned hart);
 
 struct Uart16550;
 struct Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t));
