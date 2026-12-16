@@ -9,6 +9,7 @@
 
 #include <common.h>
 #include <cpu/step.h>
+#include <machine/run.h>
 #include <memory/region.h>
 
 /*
@@ -76,6 +77,8 @@ void machine_add_part(const BoardPart* part);
 bool machine_init(const MachineConfig* cfg);
 const CpuState* machine_hart(unsigned index);
 const MachineConfig* machine_config(void);
+/* 自本次 machine_init 以来的累计值，按值返回以便跨多次运行比较。 */
+MachineStats machine_stats(void);
 
 /* 按类型和 ID 查已映射的实例。id 为 NULL 时取清单中的第一个。 */
 void* machine_device(const char* type, const char* id);

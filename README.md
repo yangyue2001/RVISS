@@ -84,6 +84,11 @@ BUILD_DIR=build/extended just compile
 just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 ```
 
+`--steps N` 限制板级逻辑时间。默认日志中的 `ticks` 是推进的逻辑时间，
+`steps` 是 hart 单步次数，`retired` 是正常退休的指令数。当前每个 tick 调度一次
+hart。WFI 指令本身会退休，随后等待的每一步只增加 `ticks` 和 `steps`。
+这些统计不受客户机修改计数器或禁止计数的影响。
+
 ## 用 JSON 描述板卡
 
 Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和接线。

@@ -12,7 +12,7 @@
 
 /* 运行期配置（命令行）。 */
 typedef struct {
-  uint64_t steps; /* 批处理最多执行的解释器步数，默认 UINT64_MAX。 */
+  uint64_t steps; /* 批处理逻辑 tick 预算，默认 UINT64_MAX。 */
   const char* board_path;
   bool dump_dts;
   bool uart_stdin; /* explicit stdin ownership, batch only */

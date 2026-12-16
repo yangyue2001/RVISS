@@ -19,7 +19,8 @@ void config_print(void) {
 static void usage(const char* prog) {
   printf("用法: %s [选项] [镜像]\n\n", prog);
   printf("  -b, --batch              批处理模式（不进交互调试器）\n");
-  printf("      --steps N            批处理从复位开始最多执行 N 步\n");
+  printf(
+      "      --steps N            批处理最多推进 N 个 tick（含 WFI 等待）\n");
   printf("      --board FILE         加载板卡 JSON（默认 minimal.json）\n");
   printf("      --dump-dts           输出板卡设备树源码并退出\n");
   printf("      --uart-stdin         将批处理 stdin 接到客户机串口\n");

@@ -5,6 +5,7 @@
  */
 
 #include <cpu/cpu.h>
+#include <inttypes.h>
 #include <host/host.h>
 #include <host/image.h>
 #include <host/monitor.h>
@@ -35,6 +36,9 @@ static bool run_session(void) {
   bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
 #ifdef CONFIG_DEBUG
   const CpuState* hart = machine_hart(0);
+  const MachineStats stats = machine_stats();
+  Log("total: ticks = %" PRIu64 ", steps = %" PRIu64 ", retired = %" PRIu64,
+      stats.ticks, stats.steps, stats.retired);
   Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(hart->pc),
       cpu_priv_name(hart->priv), hart->csr.satp);
   Log("stop reason: %s, pc = " FMT_VADDR, ok ? "STOPPED" : "ABORTED",
