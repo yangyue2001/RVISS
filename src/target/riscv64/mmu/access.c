@@ -7,21 +7,14 @@
 #include "access.h"
 
 #include <csr/priv-s/encoding.h>
-#include <device/ram.h>
 #include <memory/mmu.h>
 #include <autoconf.h>
-
-#include <string.h>
 
 #include "mmu.h"
 #include "pmp.h"
 
 /* RISC-V owns VA policy and checks PMP before calling the generic PA backend.
  */
-
-bool mem_target_is_ram(const MemTarget* target) {
-  return strcmp(target->object->name, RAM_OBJECT_NAME) == 0;
-}
 
 static inline bool need_translate(Priv privilege, reg_t satp_mode) {
   return privilege != PRV_M && !satp_mode_is_bare(satp_mode);
@@ -77,7 +70,7 @@ MemResult riscv_paddr_prepare(CpuState* hart, paddr_t addr, size_t len,
 
   const bool needs_write = mem_access_is_write(type) || type == kMemAmo;
   if ((require_ram && !mem_target_is_ram(target)) ||
-      (needs_write && target->object->write == NULL))
+      (needs_write && !mem_target_writable(target)))
     return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
   return mem_result_ok();
 }

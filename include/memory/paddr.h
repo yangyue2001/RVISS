@@ -17,6 +17,14 @@ typedef struct {
   size_t len;
 } MemTarget;
 
+static inline bool mem_target_is_ram(const MemTarget* target) {
+  return target->object->is_ram;
+}
+
+static inline bool mem_target_writable(const MemTarget* target) {
+  return target->object->write != NULL;
+}
+
 extern paddr_t mem_base;
 extern size_t mem_size;
 

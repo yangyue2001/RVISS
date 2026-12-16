@@ -130,7 +130,6 @@ MemResult riscv_paddr_access(CpuState* hart, paddr_t addr, size_t len,
 MemResult riscv_paddr_prepare(CpuState* hart, paddr_t addr, size_t len,
                               MemAccessType type, Priv privilege,
                               bool require_ram, MemTarget* target);
-bool mem_target_is_ram(const MemTarget* target);
 
 static inline MemResult riscv_ifetch(CpuState* hart, vaddr_t addr, size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemIFetch, 0, hart->priv);

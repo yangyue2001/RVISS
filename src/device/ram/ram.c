@@ -6,7 +6,6 @@
 
 #include <common.h>
 #include <device/device.h>
-#include <device/ram.h>
 #include <host/host.h>
 #include <memory/paddr.h>
 #include <common/log.h>
@@ -75,7 +74,8 @@ bool mem_install_ram(paddr_t base, size_t size) {
   Assert(ram != NULL, "RAM 为空");
   if (size == 0 || !paddr_equal(base, mem_base) || size != mem_size)
     return false;
-  MemObject object = {.name = RAM_OBJECT_NAME,
+  MemObject object = {.name = "ram",
+                      .is_ram = true,
                       .read = ram_read,
                       .peek = ram_read,
                       .write = ram_write};
