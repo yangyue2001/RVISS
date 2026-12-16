@@ -83,6 +83,9 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
     if (strcmp(field->string, "name") == 0) {
       if (!board_name(field, cfg->name, sizeof(cfg->name)))
         return "无效的板卡 name";
+    } else if (strcmp(field->string, "console") == 0) {
+      if (!board_name(field, cfg->console, sizeof(cfg->console)))
+        return "console 应为 UART 实例 id";
     } else if (strcmp(field->string, "harts") == 0) {
       uint64_t count;
       if (!board_uint(field, &count) || !count || count > UINT_MAX)
@@ -99,8 +102,7 @@ static const char* read_board(const cJSON* root, MachineConfig* cfg) {
     } else if (strcmp(field->string, "devices") == 0) {
       devices = field;
     } else {
-      return "未知板卡字段，应为 name、harts、ram_base、ram_size、reset_pc 或 "
-             "devices";
+      return "未知板卡字段";
     }
   }
   if (!cfg->name[0]) return "板卡缺少 name";

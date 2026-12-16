@@ -8,13 +8,6 @@
 
 #include "../machine.h"
 
-/* 清单中的第一路 UART 独占控制台的收发，其他串口不接宿主终端。 */
-Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t)) {
-  Uart16550* console = machine_device("uart16550", NULL);
-  if (console) console->transmit = transmit;
-  return console;
-}
-
 #define UART_INPUT_HZ 3686400
 
 static Uart16550 uarts[8];

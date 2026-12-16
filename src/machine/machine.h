@@ -37,6 +37,7 @@ typedef struct {
 
 typedef struct MachineConfig {
   char name[64];
+  char console[32]; /* UART ID；省略时使用清单中的第一路。 */
 
   paddr_t ram_base;
   size_t ram_size;
@@ -81,7 +82,7 @@ bool machine_connect_irqs(const MachineConfig* cfg,
 HartInputs machine_sample_inputs(unsigned hart);
 
 struct Uart16550;
-struct Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t));
+struct Uart16550* machine_console_uart(void);
 
 /* 一步内先推进设备，允许宿主注入输入，再采样信号并推进 hart。 */
 void machine_advance_time(void);

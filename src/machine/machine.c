@@ -24,7 +24,12 @@ static struct {
   MachineConfig config;
   CpuState harts[MACHINE_HART_MAX];
   MachineDevice devices[MACHINE_NODE_MAX];
+  struct Uart16550* console;
 } machine;
+
+struct Uart16550* machine_console_uart(void) {
+  return machine.console;
+}
 
 const CpuState* machine_hart(unsigned index) {
   return index < machine.config.hart_count ? &machine.harts[index] : NULL;
@@ -135,8 +140,14 @@ bool machine_init(const MachineConfig* cfg) {
     cpu_reset(&machine.harts[i], cfg->reset_pc);
     machine.harts[i].csr.mhartid = i;
   }
-  return machine_register(&machine.config) &&
-         machine_connect_irqs(&machine.config, machine.devices);
+  if (!machine_register(&machine.config)) return false;
+  const char* id = cfg->console[0] ? cfg->console : NULL;
+  machine.console = machine_device("uart16550", id);
+  if (id && !machine.console) {
+    fprintf(stderr, "%s: 找不到控制台 UART %s\n", cfg->name, id);
+    return false;
+  }
+  return machine_connect_irqs(&machine.config, machine.devices);
 }
 
 void machine_advance_time(void) {

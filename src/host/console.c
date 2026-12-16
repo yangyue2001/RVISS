@@ -20,7 +20,8 @@ static void uart_transmit(void* opaque, uint8_t byte) {
 }
 
 void host_console_init(void) {
-  console_uart = machine_bind_console(uart_transmit);
+  console_uart = machine_console_uart();
+  if (console_uart) console_uart->transmit = uart_transmit;
   polls_until_read = 0;
 }
 

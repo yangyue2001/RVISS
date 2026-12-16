@@ -1,6 +1,7 @@
 {
   "name": "gcpt-xiangshan",
   "harts": 1,
+  "console": "uart0",
   "ram_base": "0x80000000",
   "ram_size": "0x80000000",
   "reset_pc": "0x80000000",

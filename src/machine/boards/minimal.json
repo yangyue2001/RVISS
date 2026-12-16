@@ -1,6 +1,7 @@
 {
   "name": "minimal",
   "harts": 1,
+  "console": "uart0",
   "ram_size": "0x10000000",
   "devices": [
     {"type": "clint", "id": "clint", "base": "0x02000000"},
