@@ -27,7 +27,9 @@ typedef struct {
 
 extern RuntimeConfig rt_cfg;
 
-void config_parse(int argc, char* argv[]); /* 失败时打印 usage 并退出 */
+typedef enum { CLI_RUN, CLI_HELP, CLI_ERROR } CliResult;
+
+CliResult config_parse(int argc, char* argv[]);
 void config_print(void);
 
 #endif /* RVISS_HOST_CONFIG_H */

@@ -168,6 +168,13 @@ bool machine_init(const MachineConfig* cfg) {
   return machine_connect_irqs(&machine.config, machine.devices);
 }
 
+void machine_shutdown(void) {
+  mem_region_reset();
+  mem_shutdown();
+  nr_tickers = 0;
+  memset(&machine, 0, sizeof(machine));
+}
+
 bool machine_advance_time(void) {
   if (machine.halted) return false;
   machine.stats.ticks++;

@@ -31,7 +31,7 @@ static void usage(const char* prog) {
   printf("  -h, --help               显示本帮助\n");
 }
 
-void config_parse(int argc, char* argv[]) {
+CliResult config_parse(int argc, char* argv[]) {
   rt_cfg = (RuntimeConfig){
       .steps = UINT64_MAX,
       .board_path = RVISS_DEFAULT_BOARD,
@@ -67,7 +67,7 @@ void config_parse(int argc, char* argv[]) {
         if (*optarg < '0' || *optarg > '9' || *end || errno == ERANGE) {
           fprintf(stderr,
                   "--steps requires a non-negative decimal step count\n");
-          exit(1);
+          return CLI_ERROR;
         }
         rt_cfg.batch = true;
         break;
@@ -99,18 +99,19 @@ void config_parse(int argc, char* argv[]) {
         break; /* 位置参数：镜像 */
       case 'h':
         usage(argv[0]);
-        exit(0);
+        return CLI_HELP;
       default:
         usage(argv[0]);
-        exit(1);
+        return CLI_ERROR;
     }
   }
   if (rt_cfg.dump_dts && (rt_cfg.image || rt_cfg.batch || rt_cfg.uart_stdin)) {
     fprintf(stderr, "--dump-dts 不能与镜像或运行参数一起使用\n");
-    exit(1);
+    return CLI_ERROR;
   }
   if (rt_cfg.uart_stdin && !rt_cfg.batch) {
     fprintf(stderr, "--uart-stdin requires --batch\n");
-    exit(1);
+    return CLI_ERROR;
   }
+  return CLI_RUN;
 }

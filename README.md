@@ -91,8 +91,11 @@ just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 批处理用完预算会报告 `BUDGET_EXHAUSTED`，退出码为 0，仅表示完成了指定步数。
 不加 `-b` 和 `--steps` 进入调试器。`c` 连续运行，`Ctrl+C` 暂停并返回提示符
 （`PAUSED`），`si 3` 再推进三个 tick。交互日志分别显示本次和累计统计。
-宿主输入错误报告 `ERROR`，退出码为 2。只有板级关机请求才产生 `HALTED`；
+宿主输入错误报告 `ERROR`。只有板级关机请求才产生 `HALTED`；
 当前内置板卡没有关机设备，裸机程序可用 `--steps` 限制运行时间。
+
+RVISS 正常退出时返回 `0`，命令行参数错误返回 `1`，宿主错误（例如板卡或镜像加载失败、
+无法打开日志、串口输入失败）返回 `2`。客户机的同步异常和中断由模拟的 CPU 处理。
 
 ## 用 JSON 描述板卡
 

@@ -12,6 +12,7 @@ host.add(files(
   'host/dts.c',
   'host/debug/memory.c',
   'host/debug/ui.c',
+  'host/host.c',
   'host/image.c',
   'host/monitor.c',
   'host/os.c',

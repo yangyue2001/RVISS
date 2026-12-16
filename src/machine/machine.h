@@ -75,6 +75,7 @@ void machine_add_part(const BoardPart* part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
 bool machine_init(const MachineConfig* cfg);
+void machine_shutdown(void);
 const CpuState* machine_hart(unsigned index);
 const MachineConfig* machine_config(void);
 /* 自本次 machine_init 以来的累计值，按值返回以便跨多次运行比较。 */

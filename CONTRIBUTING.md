@@ -57,7 +57,9 @@ BUILD_DIR=build/extended just smoke
 
 ## 代码边界
 
-- [Host](src/host/run.c) 管理命令、镜像、调试和运行预算。每一步先推进设备，再注入终端输入，
+- [main](src/main.c) 解析命令行、调度 [Host](src/host/host.c) 的初始化、运行和清理，
+  并决定进程退出码。初始化失败时也要调用 `host_shutdown()` 释放已分配的资源。
+  [运行循环](src/host/run.c) 每一步先推进设备，再注入终端输入，
   最后采样板级信号、推进 hart。`host_run_steps` 返回的 [RunResult](include/machine/run.h)
   包含停止原因和本次增量；`machine_stats()` 返回本次初始化以来的累计值。
   调试读取只能用 `peek`。

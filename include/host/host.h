@@ -10,6 +10,11 @@
 #include <common.h>
 #include <autoconf.h>
 
+/* host_init 失败时也需要 host_shutdown 释放已取得的资源。 */
+bool host_init(void);
+bool host_run(void);
+bool host_shutdown(void);
+
 struct MachineConfig;
 bool host_dump_dts(void);
 bool host_load_board(const char* path, struct MachineConfig* cfg);
