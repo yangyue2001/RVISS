@@ -55,32 +55,40 @@ static ExecResult execute_one(CpuState* hart, vaddr_t pc) {
   return result;
 }
 
-static ExecResult riscv_execute(CpuState* hart) {
-  const vaddr_t pc = hart->pc;
-  const ExecResult result = execute_one(hart, pc);
-  if (result.exception) take_trap(hart, result.cause, pc, result.tval);
-  return result;
-}
-
-static word_t riscv_take_pending_interrupt(CpuState* hart) {
-  const word_t cause = riscv_query_intr(hart);
-  if (cause == 0) return 0;
-  take_trap(hart, cause, hart->pc, 0);
-  return cause;
+static void take_pending_interrupt(CpuState* hart, StepResult* step) {
+  step->interrupt = riscv_query_intr(hart);
+  if (!step->interrupt) return;
+  step->interrupt_epc = hart->pc;
+  take_trap(hart, step->interrupt, step->interrupt_epc, 0);
+  step->next_pc = hart->pc;
 }
 
 StepResult riscv_step(CpuState* hart) {
+  StepResult step = {.pc = hart->pc, .next_pc = hart->pc};
   if (hart->wfi_sleep) {
-    if (!riscv_wait_resume(hart)) return (StepResult){.kind = STEP_WAITING};
+    if (!riscv_wait_resume(hart)) {
+      step.kind = STEP_WAITING;
+      return step;
+    }
     /* 单项使能的中断可以唤醒 WFI，全局使能和委托决定是否进入陷阱。 */
     hart->wfi_sleep = false;
-    const word_t cause = riscv_take_pending_interrupt(hart);
-    if (cause)
-      return (StepResult){.kind = STEP_INTERRUPT_ONLY, .interrupt = cause};
+    take_pending_interrupt(hart, &step);
+    if (step.interrupt) {
+      step.kind = STEP_INTERRUPT_ONLY;
+      return step;
+    }
   }
-  const ExecResult result = riscv_execute(hart);
-  return (StepResult){
-      .kind = result.exception ? STEP_EXCEPTION : STEP_RETIRED,
-      .interrupt = riscv_take_pending_interrupt(hart),
-  };
+
+  const ExecResult result = execute_one(hart, step.pc);
+  if (result.exception) {
+    step.kind = STEP_EXCEPTION;
+    step.cause = result.cause;
+    step.tval = result.tval;
+    take_trap(hart, result.cause, step.pc, result.tval);
+  } else {
+    step.kind = STEP_RETIRED;
+  }
+  step.next_pc = hart->pc;
+  take_pending_interrupt(hart, &step);
+  return step;
 }
