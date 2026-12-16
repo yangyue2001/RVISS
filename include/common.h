@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+ *
+ * SPDX-License-Identifier: MulanPSL-2.0
+ */
+
 #ifndef RVISS_COMMON_H
 #define RVISS_COMMON_H
 

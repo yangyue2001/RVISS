@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
 """Verify the fixed FW_PAYLOAD on RVISS with real UART input and guest shutdown."""
 import argparse
 import json

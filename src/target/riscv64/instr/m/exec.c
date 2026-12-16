@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+ *
+ * SPDX-License-Identifier: MulanPSL-2.0
+ */
+
 #include "instr/exec.h"
 
 static word_t div_signed(word_t a, word_t b) {

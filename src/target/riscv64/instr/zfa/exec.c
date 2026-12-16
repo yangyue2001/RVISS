@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+ *
+ * SPDX-License-Identifier: MulanPSL-2.0
+ */
+
 #include "../fp/exec_common.h"
 
 /* FLI uses rs1 as a table index. Only the high 16 bits of either format

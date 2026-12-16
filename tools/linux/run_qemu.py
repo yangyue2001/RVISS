@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
 """运行同一 FW_PAYLOAD/DTB，或自动验证 PID 1、BusyBox 交互和重复 workload。"""
 import argparse
 import hashlib

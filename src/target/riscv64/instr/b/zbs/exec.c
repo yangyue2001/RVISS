@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+ *
+ * SPDX-License-Identifier: MulanPSL-2.0
+ */
+
 #include "instr/exec.h"
 
 static word_t bit_mask(word_t index) { return UINT64_C(1) << (index & 63); }

@@ -1,4 +1,8 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
 set -eu
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 rounds=${1:-100}

@@ -1,0 +1,25 @@
+version = 1
+
+# Project data and automation files use the Mulan PSL v2 license.
+[[annotations]]
+path = [
+    ".github/**/*.yaml",
+    ".github/**/*.yml",
+    ".github/extended.config",
+    "src/machine/boards/*.json",
+    "src/target/riscv64/**/*.def",
+]
+SPDX-FileCopyrightText = "2026 ECOS Team <ecos-all@ict.ac.cn>"
+SPDX-License-Identifier = "MulanPSL-2.0"
+
+# Markdown and reStructuredText documentation uses CC BY 4.0.
+[[annotations]]
+path = ["**/*.md", "**/*.rst"]
+SPDX-FileCopyrightText = "2026 ECOS Team <ecos-all@ict.ac.cn>"
+SPDX-License-Identifier = "CC-BY-4.0"
+
+# Auxiliary files use the Unlicense.
+[[annotations]]
+path = [".clang-format", ".gitignore", "deps/west.yml", "requirements.txt"]
+SPDX-FileCopyrightText = "NONE"
+SPDX-License-Identifier = "Unlicense"

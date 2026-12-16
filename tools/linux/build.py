@@ -1,4 +1,8 @@
 #!/usr/bin/env python3
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
 """从本地源码构建 RV64GC Linux/BusyBox/OpenSBI；仅写入独立输出目录。"""
 import argparse
 import hashlib

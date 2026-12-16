@@ -1,3 +1,9 @@
+/*
+ * SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+ *
+ * SPDX-License-Identifier: MulanPSL-2.0
+ */
+
 #include "instr/exec.h"
 
 /* GF(2) 多项式乘法。保留完整乘积，以便三条指令截取各自的 64 位。 */

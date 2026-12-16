@@ -1,4 +1,8 @@
 #!/bin/sh
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
 # /init 必须作为 PID 1 执行；初始化失败不能输出成功标记。
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export HOME=/root
