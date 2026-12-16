@@ -55,40 +55,24 @@ static ExecResult execute_one(CpuState* hart, vaddr_t pc) {
   return result;
 }
 
-static void take_pending_interrupt(CpuState* hart, StepResult* step) {
-  step->interrupt = riscv_query_intr(hart);
-  if (!step->interrupt) return;
-  step->interrupt_epc = hart->pc;
-  take_trap(hart, step->interrupt, step->interrupt_epc, 0);
-  step->next_pc = hart->pc;
+static bool take_pending_interrupt(CpuState* hart) {
+  const word_t cause = riscv_query_intr(hart);
+  if (!cause) return false;
+  take_trap(hart, cause, hart->pc, 0);
+  return true;
 }
 
 StepResult riscv_step(CpuState* hart) {
-  StepResult step = {.pc = hart->pc, .next_pc = hart->pc};
   if (hart->wfi_sleep) {
-    if (!riscv_wait_resume(hart)) {
-      step.kind = STEP_WAITING;
-      return step;
-    }
+    if (!riscv_wait_resume(hart)) return STEP_WAITING;
     /* 单项使能的中断可以唤醒 WFI，全局使能和委托决定是否进入陷阱。 */
     hart->wfi_sleep = false;
-    take_pending_interrupt(hart, &step);
-    if (step.interrupt) {
-      step.kind = STEP_INTERRUPT_ONLY;
-      return step;
-    }
+    if (take_pending_interrupt(hart)) return STEP_INTERRUPT_ONLY;
   }
 
-  const ExecResult result = execute_one(hart, step.pc);
-  if (result.exception) {
-    step.kind = STEP_EXCEPTION;
-    step.cause = result.cause;
-    step.tval = result.tval;
-    take_trap(hart, result.cause, step.pc, result.tval);
-  } else {
-    step.kind = STEP_RETIRED;
-  }
-  step.next_pc = hart->pc;
-  take_pending_interrupt(hart, &step);
-  return step;
+  const vaddr_t pc = hart->pc;
+  const ExecResult result = execute_one(hart, pc);
+  if (result.exception) take_trap(hart, result.cause, pc, result.tval);
+  take_pending_interrupt(hart);
+  return result.exception ? STEP_EXCEPTION : STEP_RETIRED;
 }

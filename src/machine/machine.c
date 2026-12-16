@@ -180,6 +180,6 @@ StepResult machine_step_hart(void) {
   hart->inputs = machine_sample_inputs(0);
   const StepResult step = riscv_step(hart);
   machine.stats.steps++;
-  if (step.kind == STEP_RETIRED) machine.stats.retired++;
+  if (step == STEP_RETIRED) machine.stats.retired++;
   return step;
 }

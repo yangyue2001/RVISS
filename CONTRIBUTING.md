@@ -72,10 +72,8 @@ BUILD_DIR=build/extended just smoke
   新设备的客户机描述在 [DTS 导出](src/host/dts.c) 中维护。
   [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
-  [StepResult](include/cpu/step.h) 的 `pc` 和 `next_pc` 分别是步开始和结束时的 PC。
-  `kind` 区分退休、同步异常、WFI 等待和仅中断唤醒。只有同步异常才读 `cause` 和
-  `tval`。退休或同步异常后仍可接收中断；此时 `interrupt` 为完整中断原因码，
-  `interrupt_epc` 是中断打断的位置，`next_pc` 已指向中断入口。
+  [StepResult](include/cpu/step.h) 只区分退休、同步异常、WFI 等待和唤醒后直接进入中断。
+  退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
 
 [源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
 Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部件通过构造函数注册，
