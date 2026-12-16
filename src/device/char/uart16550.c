@@ -52,8 +52,7 @@ static void update_rx_timeout(Uart16550* uart) {
   uart->rx_timeout_ticks = (numerator + denominator - 1) / denominator;
 }
 
-static void uart_update(void* ctx) {
-  Uart16550* uart = ctx;
+void uart16550_tick(Uart16550* uart) {
   Assert(uart != NULL, "UART 为空");
   if ((uart->fcr & 1) && uart->count && !uart->timeout)
     uart->timeout = ++uart->rx_idle >= uart->rx_timeout_ticks;
@@ -220,6 +219,5 @@ MemObject uart16550_init(Uart16550* uart, uint32_t tick_hz, uint32_t input_hz) {
       .read = uart_read,
       .peek = uart_peek,
       .write = uart_write,
-      .update = uart_update,
   };
 }

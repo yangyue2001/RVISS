@@ -28,6 +28,8 @@ typedef struct Clint {
 
 MemObject clint_init(Clint* dev, unsigned ticks_per_mtime);
 
+void clint_tick(Clint* dev);
+
 /* 只读输出电平；hart 为 CLINT 的 hart 索引。 */
 bool clint_msip_level(const Clint* dev, unsigned hart);
 bool clint_mtip_level(const Clint* dev, unsigned hart);

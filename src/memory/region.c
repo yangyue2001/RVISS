@@ -10,7 +10,6 @@
 
 /*
  * 物理区域表。RAM 和外设都登记在这里。
- * 节拍不在这里：板卡按登记顺序调用 MemObject 的 update。
  */
 
 #define MAX_MEM_REGIONS 16

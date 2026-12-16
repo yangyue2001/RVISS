@@ -13,7 +13,7 @@
 
 /*
  * 板级描述：一台机器 = 内存图 + 设备清单 + 复位地址。
- * 清单只写名字、基址和中断源。设备自己登记 map 和 connect。
+ * 部件登记映射与可选的 tick 回调。板卡清单决定实例数量和次序。
  * machine_init 先复位 CPU，再按清单映射，最后把中断线接上。
  * 不复位仿真器，也不装镜像。
  */
@@ -51,7 +51,7 @@ typedef struct BoardPart {
   const char* name;
   unsigned max_instances;
   bool (*map)(const MachineNode* node, unsigned index);
-  void (*connect)(void);
+  void (*tick)(unsigned index); /* 可选；每个已映射实例每步一次。 */
 } BoardPart;
 
 /* 设备文件在加载时调用。名字要和板级清单里的 name 一致。 */
@@ -75,7 +75,7 @@ struct Uart16550;
 struct Uart16550* machine_bind_console(void (*transmit)(void*, uint8_t));
 
 /* 一步内先推进设备，允许宿主注入输入，再采样信号并推进 hart。 */
-void machine_tick_devices(void);
+void machine_advance_time(void);
 StepResult machine_step_hart(void);
 
 #endif /* RVISS_MACHINE_MACHINE_H */

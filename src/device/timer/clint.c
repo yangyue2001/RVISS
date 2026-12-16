@@ -90,8 +90,7 @@ static bool clint_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-static void clint_update(void* ctx) {
-  Clint* dev = ctx;
+void clint_tick(Clint* dev) {
   Assert(dev != NULL, "CLINT 为空");
   if (++dev->divider == dev->ticks_per_mtime) {
     dev->divider = 0;
@@ -110,6 +109,5 @@ MemObject clint_init(Clint* dev, unsigned ticks_per_mtime) {
       .read = clint_read,
       .peek = clint_read,
       .write = clint_write,
-      .update = clint_update,
   };
 }

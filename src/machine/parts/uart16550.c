@@ -26,12 +26,15 @@ static bool uart_map(const MachineNode* node, unsigned index) {
   return machine_map(node->base, UART16550_MMIO_SIZE, &object);
 }
 
+static void uart_advance(unsigned index) { uart16550_tick(&uarts[index]); }
+
 static void uart_register(void) __attribute__((constructor));
 static void uart_register(void) {
   static const BoardPart part = {
       .name = "uart16550",
       .max_instances = ARRLEN(uarts),
       .map = uart_map,
+      .tick = uart_advance,
   };
   machine_add_part(&part);
 }

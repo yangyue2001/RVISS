@@ -15,8 +15,7 @@
 
 /*
  * 板卡 = CPU + 清单上的外设。
- * 外设在自己的 part 里登记。这里只做两轮：
- * 先按清单 map，再 connect。接线时所有实例都已经存在。
+ * 先按清单映射并登记需要 tick 的实例，再统一接中断线。
  * 先复位 CPU，再登记外设，避免外设复位拉高的中断被清掉。
  * 仿真器复位和镜像不在这里。
  */
@@ -32,6 +31,13 @@ static struct {
   unsigned instances;
 } parts[MACHINE_PART_MAX];
 static int nr_parts;
+
+/* 只有带 tick 的实例进入热路径。保持板卡清单顺序，独立于 MMIO 区域。 */
+static struct {
+  void (*tick)(unsigned index);
+  unsigned index;
+} tickers[MACHINE_NODE_MAX];
+static int nr_tickers;
 
 static int part_index(const char* name) {
   for (int i = 0; i < nr_parts; i++) {
@@ -77,6 +83,7 @@ static bool machine_register(const MachineConfig* cfg) {
     return false;
   }
 
+  nr_tickers = 0;
   for (int i = 0; i < nr_parts; i++) parts[i].instances = 0;
 
   /* 按清单顺序映射，和链接顺序无关。 */
@@ -87,18 +94,20 @@ static bool machine_register(const MachineConfig* cfg) {
       fprintf(stderr, "%s: 当前构建没有设备 %s\n", cfg->name, name);
       return false;
     }
-    if (parts[p].instances >= parts[p].part->max_instances) {
+    const BoardPart* part = parts[p].part;
+    const unsigned index = parts[p].instances;
+    if (index >= part->max_instances) {
       fprintf(stderr, "%s: %s 最多支持 %u 个实例\n", cfg->name, name,
-              parts[p].part->max_instances);
+              part->max_instances);
       return false;
     }
-    if (!parts[p].part->map(&cfg->node[i], parts[p].instances)) return false;
+    if (!part->map(&cfg->node[i], index)) return false;
     parts[p].instances++;
-  }
-
-  for (int p = 0; p < nr_parts; p++) {
-    if (!parts[p].instances || parts[p].part->connect == NULL) continue;
-    parts[p].part->connect();
+    if (part->tick) {
+      tickers[nr_tickers].tick = part->tick;
+      tickers[nr_tickers].index = index;
+      nr_tickers++;
+    }
   }
   return true;
 }
@@ -112,11 +121,8 @@ bool machine_init(const MachineConfig* cfg) {
   return machine_register(&active) && machine_connect_irqs(&active);
 }
 
-void machine_tick_devices(void) {
-  for (int i = 0; i < mem_region_count(); i++) {
-    const MemObject* object = &mem_region_at(i)->object;
-    if (object->update != NULL) object->update(object->ctx);
-  }
+void machine_advance_time(void) {
+  for (int i = 0; i < nr_tickers; i++) tickers[i].tick(tickers[i].index);
 }
 
 StepResult machine_step_hart(void) {

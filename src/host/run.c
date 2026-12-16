@@ -16,7 +16,7 @@
  * Exhaustion returns to the caller; the monitor owns the session lifetime. */
 bool host_run_steps(uint64_t budget) {
   for (uint64_t i = 0; i < budget; i++) {
-    machine_tick_devices();
+    machine_advance_time();
 #ifdef CONFIG_HAS_UART16550
     if (rt_cfg.uart_stdin && !host_console_poll()) {
       Log("steps = %" PRIu64, i);
