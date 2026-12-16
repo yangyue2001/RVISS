@@ -39,10 +39,13 @@ int monitor_run(int argc, char* argv[]) {
   }
 
   bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
-  Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(cpu.pc),
-      cpu_priv_name(cpu.priv), cpu.csr.satp);
+#ifdef CONFIG_DEBUG
+  const CpuState* hart = machine_cpu();
+  Log("cpu pc = " FMT_VADDR " priv = %s satp = " FMT_WORD, vaddr_bits(hart->pc),
+      cpu_priv_name(hart->priv), hart->csr.satp);
   Log("stop reason: %s, pc = " FMT_VADDR, ok ? "STOPPED" : "ABORTED",
-      vaddr_bits(cpu.pc));
+      vaddr_bits(hart->pc));
+#endif
   log_close();
   return ok ? 0 : 2;
 }

@@ -56,6 +56,7 @@ void machine_add_part(const BoardPart* part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
 void machine_init(const MachineConfig* cfg);
+const CpuState* machine_cpu(void);
 
 /* 部件在 map 里调用。失败直接停机。 */
 void machine_map(paddr_t base, size_t size, const MemObject* object);

@@ -11,7 +11,6 @@
 #include <memory/paddr.h>
 #include <autoconf.h>
 
-#include "../../machine/machine.h"
 #include "csr.h"
 
 /*
@@ -19,6 +18,8 @@
  * 写入不走 CSR 指令的 WARL：对方要的是把已有体系结构状态对齐过来。
  * 平台在 exec 调用之间更新中断电平，REF 复用模拟器的单步和中断仲裁。
  */
+
+static CpuState cpu;
 
 static word_t ref_peek(word_t addr) {
   word_t value = 0;
@@ -87,14 +88,11 @@ static void ref_import(const RvissRefState* in) {
 }
 
 void difftest_init(void) {
-  MachineConfig cfg = {
-      .name = "ref",
-      .ram_base = paddr_from_bits(CONFIG_MBASE),
-      .ram_size = CONFIG_MSIZE,
-      .reset_pc = vaddr_from_bits(CONFIG_MBASE + CONFIG_PC_RESET_OFFSET),
-      .nr_node = 0,
-  };
-  machine_init(&cfg);
+  const paddr_t base = paddr_from_bits(CONFIG_MBASE);
+  mem_region_reset();
+  if (!mem_init(base, CONFIG_MSIZE) || !mem_install_ram(base, CONFIG_MSIZE))
+    panic("ref RAM initialization failed");
+  cpu_reset(&cpu, vaddr_from_bits(CONFIG_MBASE + CONFIG_PC_RESET_OFFSET));
 }
 
 void difftest_memcpy(uint64_t addr, void* buf, size_t n, bool direction) {

@@ -39,8 +39,6 @@ typedef struct {
   uint8_t pmp_count;
 } CpuState;
 
-extern CpuState cpu;
-
 /* 实现于 src/target/riscv64/cpu.c */
 void cpu_reset(CpuState* hart, vaddr_t reset_pc);
 const char* cpu_priv_name(Priv priv);

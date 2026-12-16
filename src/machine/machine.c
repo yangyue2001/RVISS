@@ -21,7 +21,10 @@
  * 仿真器复位和镜像不在这里。
  */
 
-CpuState cpu;
+static CpuState cpu;
+
+const CpuState* machine_cpu(void) { return &cpu; }
+
 static MachineConfig active;
 
 static struct {

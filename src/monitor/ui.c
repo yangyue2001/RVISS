@@ -6,7 +6,7 @@
 
 #include <common.h>
 #include <host/host.h>
-#include <cpu/cpu.h>
+#include "../machine/machine.h"
 #include <memory/paddr.h>
 #include <monitor/monitor.h>
 #include <util/log.h>
@@ -28,10 +28,11 @@ static const char* const abi_name[32] = {
 };
 
 static void print_regs(void) {
-  printf("pc = " FMT_VADDR "  priv = %s\n", vaddr_bits(cpu.pc),
-         cpu_priv_name(cpu.priv));
+  const CpuState* hart = machine_cpu();
+  printf("pc = " FMT_VADDR "  priv = %s\n", vaddr_bits(hart->pc),
+         cpu_priv_name(hart->priv));
   for (int i = 0; i < 32; i++) {
-    printf("x%-2d/%-4s = " FMT_WORD "%s", i, abi_name[i], (word_t)cpu.gpr[i],
+    printf("x%-2d/%-4s = " FMT_WORD "%s", i, abi_name[i], (word_t)hart->gpr[i],
            (i % 4 == 3) ? "\n" : "  ");
   }
 }
