@@ -16,7 +16,8 @@ core.add(files(
   'host/monitor.c',
   'host/debug/ui.c',
   'host/cli.c',
-  'host/log.c',
+  'common/log.c',
+  'common/mapping.c',
   'common/panic.c',
 ))
 core.add(when: 'CONFIG_HAS_UART16550', if_true: files('host/console.c'))

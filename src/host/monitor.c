@@ -28,16 +28,8 @@ static bool monitor_init(void) {
   return true;
 }
 
-int monitor_run(int argc, char* argv[]) {
-  config_parse(argc, argv);
-  log_init(rt_cfg.log_file);
-  log_set_level(rt_cfg.log_level);
-  config_print();
-  if (!monitor_init()) {
-    log_close();
-    return 2;
-  }
-
+static bool run_session(void) {
+  if (!monitor_init()) return false;
   bool ok = rt_cfg.batch ? host_run_steps(rt_cfg.steps) : ui_mainloop();
 #ifdef CONFIG_DEBUG
   const CpuState* hart = machine_cpu();
@@ -46,6 +38,23 @@ int monitor_run(int argc, char* argv[]) {
   Log("stop reason: %s, pc = " FMT_VADDR, ok ? "STOPPED" : "ABORTED",
       vaddr_bits(hart->pc));
 #endif
-  log_close();
+  return ok;
+}
+
+int monitor_run(int argc, char* argv[]) {
+  config_parse(argc, argv);
+  FILE* log = rt_cfg.log_file ? fopen(rt_cfg.log_file, "w") : stdout;
+  if (!log) {
+    perror(rt_cfg.log_file);
+    return 2;
+  }
+  log_set_output(log, rt_cfg.log_level);
+  config_print();
+  bool ok = run_session();
+  log_set_output(NULL, LOG_ERROR);
+  if (log != stdout && fclose(log) != 0) {
+    perror(rt_cfg.log_file);
+    return 2;
+  }
   return ok ? 0 : 2;
 }

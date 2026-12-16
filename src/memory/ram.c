@@ -6,7 +6,7 @@
 
 #include <common.h>
 #include <memory/region.h>
-#include <host/host.h>
+#include <common/mapping.h>
 #include <memory/paddr.h>
 #include <common/log.h>
 

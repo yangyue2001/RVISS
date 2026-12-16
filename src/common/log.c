@@ -7,14 +7,9 @@
 #include <common.h>
 #include <stdarg.h>
 #include <common/log.h>
-/*
- * 分类 + 分级日志实现。
- * 日志目标是文件（--log）或 stdout；trace 类日志量大，建议输出到文件。
- */
 
 static FILE* log_fp;
 static LogLevel min_level = LOG_INFO;
-static bool cat_enabled[LOG_CAT_NR];
 
 static const char* level_name[LOG_LEVEL_NR] = {
     "ERROR", "WARN", "INFO", "DEBUG", "TRACE",
@@ -24,29 +19,13 @@ static const char* category_name[LOG_CAT_NR] = {
     "general", "instr", "mem", "mmu", "trap", "dev",
 };
 
-void log_init(const char* path) {
-  if (path != NULL) {
-    log_fp = fopen(path, "w");
-    Assert(log_fp != NULL, "无法打开日志文件 %s", path);
-  } else {
-    log_fp = stdout;
-  }
-  for (int i = 0; i < LOG_CAT_NR; i++) {
-    cat_enabled[i] = true;
-  }
+void log_set_output(FILE* stream, LogLevel level) {
+  log_fp = stream;
+  min_level = level;
 }
-
-void log_close(void) {
-  if (log_fp != NULL && log_fp != stdout) {
-    fclose(log_fp);
-  }
-  log_fp = NULL;
-}
-
-void log_set_level(LogLevel level) { min_level = level; }
 
 void log_printf(LogCategory cat, LogLevel level, const char* fmt, ...) {
-  if (log_fp == NULL || level > min_level || !cat_enabled[cat]) {
+  if (log_fp == NULL || level > min_level) {
     return;
   }
 

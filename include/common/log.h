@@ -7,7 +7,7 @@
 #ifndef RVISS_COMMON_LOG_H
 #define RVISS_COMMON_LOG_H
 
-#include <stdbool.h>
+#include <stdio.h>
 #include <autoconf.h>
 
 /*
@@ -35,9 +35,8 @@ typedef enum {
   LOG_CAT_NR
 } LogCategory;
 
-void log_init(const char* path); /* path == NULL 时输出到 stdout */
-void log_close(void);
-void log_set_level(LogLevel level);
+/* NULL disables output. The caller owns the stream. */
+void log_set_output(FILE* stream, LogLevel level);
 void log_printf(LogCategory cat, LogLevel level, const char* fmt, ...)
     __attribute__((format(printf, 3, 4)));
 

@@ -21,9 +21,6 @@ bool host_console_poll(void);
 /* Nonblocking pipe/terminal input; 0=no data/EOF, -1=host error. */
 int host_stdin_read(uint8_t* bytes, unsigned capacity);
 
-void* host_mmap_anon(size_t size); /* 匿名映射，失败返回 NULL */
-int host_munmap(void* addr, size_t size);
-
 /* 调试读取不触发 MMIO 副作用；无法观察时返回 false，保持 *value 不变。 */
 bool host_mem_peek(paddr_t addr, int len, word_t* value);
 

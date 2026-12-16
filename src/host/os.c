@@ -9,17 +9,8 @@
 #include <host/host.h>
 #include <poll.h>
 #include <stdio.h>
-#include <sys/mman.h>
 #include <unistd.h>
 #include <common/log.h>
-
-void* host_mmap_anon(size_t size) {
-  void* p = mmap(NULL, size, PROT_READ | PROT_WRITE,
-                 MAP_PRIVATE | MAP_ANONYMOUS, -1, 0);
-  return p == MAP_FAILED ? NULL : p;
-}
-
-int host_munmap(void* addr, size_t size) { return munmap(addr, size); }
 
 bool host_read_file(const char* path, void** buf, size_t* size) {
   FILE* fp = fopen(path, "rb");
