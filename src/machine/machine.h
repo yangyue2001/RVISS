@@ -55,6 +55,7 @@ typedef struct BoardPart {
   size_t mmio_size;
   unsigned max_instances;
   MemObject (*init)(const MachineNode* node, unsigned index);
+  bool (*irq_level)(unsigned index); /* 可选；返回接入 PLIC 的电平。 */
   void (*tick)(unsigned index); /* 可选；每个已映射实例每步一次。 */
 } BoardPart;
 
@@ -75,7 +76,8 @@ const CpuState* machine_hart(unsigned index);
 void* machine_device(const char* type, const char* id);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
-bool machine_connect_irqs(const MachineConfig* cfg);
+bool machine_connect_irqs(const MachineConfig* cfg,
+                          const MachineDevice* devices);
 HartInputs machine_sample_inputs(unsigned hart);
 
 struct Uart16550;

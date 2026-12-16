@@ -28,6 +28,10 @@ static MemObject uart_create(const MachineNode* node, unsigned index) {
 
 static void uart_advance(unsigned index) { uart16550_tick(&uarts[index]); }
 
+static bool uart_irq_level(unsigned index) {
+  return uart16550_irq_pending(&uarts[index]);
+}
+
 static void uart_register(void) __attribute__((constructor));
 static void uart_register(void) {
   static const BoardPart part = {
@@ -36,6 +40,7 @@ static void uart_register(void) {
       .max_instances = ARRLEN(uarts),
       .init = uart_create,
       .tick = uart_advance,
+      .irq_level = uart_irq_level,
   };
   machine_add_part(&part);
 }

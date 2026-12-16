@@ -136,7 +136,7 @@ bool machine_init(const MachineConfig* cfg) {
     machine.harts[i].csr.mhartid = i;
   }
   return machine_register(&machine.config) &&
-         machine_connect_irqs(&machine.config);
+         machine_connect_irqs(&machine.config, machine.devices);
 }
 
 void machine_advance_time(void) {
