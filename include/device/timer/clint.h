@@ -31,6 +31,5 @@ MemObject clint_init(void);
 /* 只读输出电平；hart 为 CLINT 的 hart 索引。 */
 bool clint_msip_level(const Clint* dev, unsigned hart);
 bool clint_mtip_level(const Clint* dev, unsigned hart);
-uint64_t clint_mtime_now(void);
 
 #endif /* RVISS_DEVICE_TIMER_CLINT_H */

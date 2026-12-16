@@ -13,10 +13,10 @@
 
 word_t cpu_read_mip(const CpuState* hart) {
   word_t mip = hart->csr.mip;
-  if (hart->hw_msip) mip |= MIP_MSIP;
-  if (hart->hw_mtip) mip |= MIP_MTIP;
-  if (hart->hw_meip) mip |= MIP_MEIP;
-  if (hart->hw_seip) mip |= MIP_SEIP;
+  if (hart->inputs.msip) mip |= MIP_MSIP;
+  if (hart->inputs.mtip) mip |= MIP_MTIP;
+  if (hart->inputs.meip) mip |= MIP_MEIP;
+  if (hart->inputs.seip) mip |= MIP_SEIP;
   return mip;
 }
 

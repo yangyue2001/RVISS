@@ -115,7 +115,7 @@ bool machine_step(void) {
     if (parts[i].instances && parts[i].part->poll && !parts[i].part->poll())
       return false;
   }
-  machine_sample_irqs();
+  cpu.inputs = machine_sample_inputs();
   riscv_step();
   return true;
 }

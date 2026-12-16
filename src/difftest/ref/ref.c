@@ -77,7 +77,7 @@ static void ref_import(const RvissRefState* in) {
   cpu.csr.scause = in->scause;
   cpu.csr.satp = in->satp;
   /* SEIP 读值包含外部电平。线为高时，快照无法区分软件位，沿用已有软件位。 */
-  const word_t seip = cpu.hw_seip ? cpu.csr.mip : in->mip;
+  const word_t seip = cpu.inputs.seip ? cpu.csr.mip : in->mip;
   cpu.csr.mip = (in->mip & (MIP_SSIP | MIP_STIP)) | (seip & MIP_SEIP);
   cpu.csr.mie = in->mie;
   cpu.csr.mscratch = in->mscratch;
@@ -128,8 +128,8 @@ void difftest_exec(uint64_t n) {
 
 void difftest_set_irq_lines(bool hw_msip, bool hw_mtip, bool hw_meip,
                             bool hw_seip) {
-  cpu.hw_msip = hw_msip;
-  cpu.hw_mtip = hw_mtip;
-  cpu.hw_meip = hw_meip;
-  cpu.hw_seip = hw_seip;
+  cpu.inputs.msip = hw_msip;
+  cpu.inputs.mtip = hw_mtip;
+  cpu.inputs.meip = hw_meip;
+  cpu.inputs.seip = hw_seip;
 }

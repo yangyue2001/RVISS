@@ -8,6 +8,7 @@
 #define RVISS_MACHINE_MACHINE_H
 
 #include <common.h>
+#include <cpu/cpu.h>
 #include <device/device.h>
 
 /*
@@ -66,7 +67,7 @@ void* machine_device(const char* name);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
 void machine_connect_irqs(const MachineConfig* cfg);
-void machine_sample_irqs(void);
+HartInputs machine_sample_inputs(void);
 
 /* 推进设备、轮询输入、采样中断，然后执行一个 hart 步。输入失败时返回 false。 */
 bool machine_step(void);

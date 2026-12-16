@@ -9,9 +9,6 @@
 
 #ifdef CONFIG_RV_ZICNTR
 #include <cpu/csr_list.h>
-#ifdef CONFIG_HAS_CLINT
-#include <device/timer/clint.h>
-#endif
 
 bool csr_check_counter(CpuState* hart, const CsrDesc* csr, bool write) {
   (void)write;
@@ -24,12 +21,7 @@ bool csr_check_counter(CpuState* hart, const CsrDesc* csr, bool write) {
 }
 
 word_t csr_read_time(CpuState* hart, const CsrDesc* csr) {
-  (void)hart;
   (void)csr;
-#ifdef CONFIG_HAS_CLINT
-  return clint_mtime_now();
-#else
-  return 0;
-#endif
+  return hart->inputs.time;
 }
 #endif

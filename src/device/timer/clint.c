@@ -135,5 +135,3 @@ MemObject clint_init(void) {
       .update = clint_update,
   };
 }
-
-uint64_t clint_mtime_now(void) { return clint.mtime; }

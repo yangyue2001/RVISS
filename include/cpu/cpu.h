@@ -10,14 +10,14 @@
 #include <common.h>
 #include <cpu/csr_state.h>
 
-/*
- * 体系结构状态。
- *
- * 为什么放在 include/ 而不是 target 私有头里：
- * 引擎需要读写 pc（调用 exec 前推进、跳转指令改写），所以 cpu 是
- * 引擎与 target 共享的数据结构——NEMU 也是这么做的（include/isa.h
- * 里 extern CPU_state cpu）。RVISS 只有 RV64，所以这里不搞 ISA 抽象。
- */
+/* 板级在每个 hart 步开始时采样。SEIP 电平与软件写入的位分开保存。 */
+typedef struct {
+  uint64_t time;
+  bool msip;
+  bool mtip;
+  bool meip;
+  bool seip;
+} HartInputs;
 
 /* 特权级编码与 mstatus.MPP 一致：U=0, S=1, M=3 */
 typedef enum { PRV_U = 0, PRV_S = 1, PRV_M = 3 } Priv;
@@ -29,11 +29,7 @@ typedef struct {
   Priv priv;
   CSR csr;
 
-  /* 板级硬件中断输入（当前电平） */
-  bool hw_msip; /* CLINT msip */
-  bool hw_mtip; /* CLINT mtime >= mtimecmp */
-  bool hw_meip; /* PLIC M context */
-  bool hw_seip; /* PLIC S context，与 mip.SEIP 软件位取或 */
+  HartInputs inputs;
   vaddr_t reservation_addr;
   uint8_t reservation_len;
   bool reservation_valid;

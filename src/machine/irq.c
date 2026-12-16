@@ -54,10 +54,12 @@ void machine_connect_irqs(const MachineConfig* cfg) {
   }
 }
 
-void machine_sample_irqs(void) {
+HartInputs machine_sample_inputs(void) {
+  HartInputs inputs = {0};
 #ifdef CONFIG_HAS_CLINT
-  cpu.hw_msip = clint && clint_msip_level(clint, 0);
-  cpu.hw_mtip = clint && clint_mtip_level(clint, 0);
+  inputs.time = clint ? clint->mtime : 0;
+  inputs.msip = clint && clint_msip_level(clint, 0);
+  inputs.mtip = clint && clint_mtip_level(clint, 0);
 #endif
 #ifdef CONFIG_HAS_PLIC
 #ifdef CONFIG_HAS_UART16550
@@ -68,7 +70,8 @@ void machine_sample_irqs(void) {
     }
   }
 #endif
-  cpu.hw_meip = plic && plic_irq_level(plic, 0);
-  cpu.hw_seip = plic && plic_irq_level(plic, 1);
+  inputs.meip = plic && plic_irq_level(plic, 0);
+  inputs.seip = plic && plic_irq_level(plic, 1);
 #endif
+  return inputs;
 }
