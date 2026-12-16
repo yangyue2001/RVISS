@@ -12,17 +12,14 @@
 
 #include "csr.h"
 
-/* 体系结构状态实例 */
-CpuState cpu;
-
-void cpu_reset(vaddr_t reset_pc) {
-  memset(&cpu, 0, sizeof(cpu));
-  cpu.pc = reset_pc;
-  cpu.priv = PRV_M; /* RISC-V 复位后进入 M 模式 */
-  csr_init(&cpu);
+void cpu_reset(CpuState* hart, vaddr_t reset_pc) {
+  memset(hart, 0, sizeof(*hart));
+  hart->pc = reset_pc;
+  hart->priv = PRV_M; /* RISC-V 复位后进入 M 模式 */
+  csr_init(hart);
   riscv_decode_init();
 #ifdef CONFIG_RV_PMP
-  cpu.pmp_count = CPU_PMP_ENTRIES;
+  hart->pmp_count = CPU_PMP_ENTRIES;
 #endif
   Log("cpu reset: pc = " FMT_VADDR ", priv = M", vaddr_bits(reset_pc));
 }

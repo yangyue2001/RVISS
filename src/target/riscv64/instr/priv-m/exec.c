@@ -5,7 +5,7 @@
  */
 
 #include "instr/exec.h"
-#include <cpu/step.h>
+#include "trap.h"
 
 #include "csr/priv-m/encoding.h"
 
@@ -31,6 +31,6 @@ ExecResult exec_wfi(ExecContext* ctx) {
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
   }
   /* 已经有单独使能的中断时不等待。全局 MIE/SIE 不参与这次判断。 */
-  if (!riscv_wait_resume()) hart->wfi_sleep = true;
+  if (!riscv_wait_resume(hart)) hart->wfi_sleep = true;
   return exec_ok();
 }

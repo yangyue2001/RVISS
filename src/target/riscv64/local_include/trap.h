@@ -80,9 +80,12 @@ typedef enum {
 } Interrupt;
 
 /* trap/trap.c：统一陷阱入口，返回陷阱处理例程地址 */
-vaddr_t riscv_raise_trap(word_t cause, vaddr_t epc, word_t tval);
+vaddr_t riscv_raise_trap(CpuState* hart, word_t cause, vaddr_t epc,
+                         word_t tval);
 
 /* trap/intr.c：查询当前可响应的最高优先级中断；无则返回 0 */
-word_t riscv_query_intr(void);
+word_t riscv_query_intr(const CpuState* hart);
+/* WFI 响应单项使能，不受全局使能位控制。 */
+bool riscv_wait_resume(const CpuState* hart);
 
 #endif /* RVISS_RISCV64_INTR_H */

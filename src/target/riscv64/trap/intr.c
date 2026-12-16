@@ -25,17 +25,17 @@ static const int intr_priority[] = {
     INT_MEI, INT_MSI, INT_MTI, INT_SEI, INT_SSI, INT_STI,
 };
 
-word_t riscv_query_intr(void) {
-  const word_t pending = cpu_read_mip(&cpu) & cpu.csr.mie;  // 有挂起的中断
+word_t riscv_query_intr(const CpuState* hart) {
+  const word_t pending = cpu_read_mip(hart) & hart->csr.mie;  // 有挂起的中断
   word_t eligible = 0;
-  if (cpu.priv < PRV_M ||
-      (cpu.priv == PRV_M && (cpu.csr.mstatus & MSTATUS_MIE)))  // M态中断检查
-    eligible = pending & ~cpu.csr.mideleg;
+  if (hart->priv < PRV_M || (hart->priv == PRV_M &&
+                             (hart->csr.mstatus & MSTATUS_MIE)))  // M态中断检查
+    eligible = pending & ~hart->csr.mideleg;
 
-  if (!eligible &&
-      (cpu.priv < PRV_S ||
-       (cpu.priv == PRV_S && (cpu.csr.mstatus & MSTATUS_SIE))))  // S态中断检查
-    eligible = pending & cpu.csr.mideleg;
+  if (!eligible && (hart->priv < PRV_S ||
+                    (hart->priv == PRV_S &&
+                     (hart->csr.mstatus & MSTATUS_SIE))))  // S态中断检查
+    eligible = pending & hart->csr.mideleg;
 
   for (size_t i = 0; i < ARRLEN(intr_priority); i++) {
     const int line = intr_priority[i];
@@ -45,4 +45,6 @@ word_t riscv_query_intr(void) {
   return 0;
 }
 
-bool riscv_wait_resume(void) { return (cpu_read_mip(&cpu) & cpu.csr.mie) != 0; }
+bool riscv_wait_resume(const CpuState* hart) {
+  return (cpu_read_mip(hart) & hart->csr.mie) != 0;
+}

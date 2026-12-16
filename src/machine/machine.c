@@ -21,6 +21,7 @@
  * 仿真器复位和镜像不在这里。
  */
 
+CpuState cpu;
 static MachineConfig active;
 
 static struct {
@@ -101,7 +102,7 @@ void machine_init(const MachineConfig* cfg) {
   /* 再次 init 先清空旧区间，否则同一块 RAM 会和自己重叠。 */
   mem_region_reset();
   Log("machine: %s", active.name);
-  cpu_reset(cfg->reset_pc);
+  cpu_reset(&cpu, cfg->reset_pc);
   machine_register(&active);
   machine_connect_irqs(&active);
 }
@@ -116,6 +117,6 @@ bool machine_step(void) {
       return false;
   }
   cpu.inputs = machine_sample_inputs();
-  riscv_step();
+  riscv_step(&cpu);
   return true;
 }
