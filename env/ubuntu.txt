@@ -1,0 +1,10 @@
+build-essential
+git
+cmake
+pkg-config
+libzstd-dev
+python3-venv
+clang
+libclang-rt-18-dev
+clang-format-14
+binutils-riscv64-linux-gnu

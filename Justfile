@@ -6,18 +6,14 @@ set positional-arguments
 
 export BUILD_DIR := env_var_or_default("BUILD_DIR", "build/default")
 
+# Fetch and build the pinned third-party libraries.
+mod deps 'deps/deps-build.just'
+
 default:
     @just --list
 
-# Sync dependencies and configure RVISS before building.
-setup: deps configure
-
-# Sync pinned sources. Ninja builds the libraries when needed.
-deps:
-    @command -v west >/dev/null || { echo "West not found. Activate your build environment or see README.md." >&2; exit 1; }
-    test -f .west/config || west init --local deps
-    west update --narrow -o=--depth=1
-    install -C -m 644 deps/west.yml install/.west-manifest
+# Prepare dependencies and configure the selected build directory.
+setup: deps::build configure
 
 # Check copyright and license declarations in the repository.
 license-check:
@@ -28,8 +24,10 @@ configure *options:
     meson setup "$BUILD_DIR" "$@" --reconfigure
 
 _configured:
-    @test -f install/.west-manifest || just deps
-    @test -f "$BUILD_DIR/build.ninja" || meson setup "$BUILD_DIR"
+    @if ! test -f "$BUILD_DIR/build.ninja"; then \
+        echo "No build in $BUILD_DIR. Run 'just setup' first, or 'just configure' if dependencies are installed." >&2; \
+        exit 1; \
+    fi
 
 # Compile the simulator, optionally passing additional Ninja flags.
 compile *options: _configured

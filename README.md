@@ -9,40 +9,40 @@ RVISS 是用 C 编写的单 hart RV64 指令集模拟器。它以解释方式运
 
 ## 第一次运行
 
-RVISS 使用当前终端里的工具。Linux x86-64 上需要 GCC、Make、Git、Just、
-CMake、pkg-config、libzstd 开发包、West、Meson（≥ 1.1）、Ninja 和
-能导入 Kconfiglib 的 Python 3。已有这些工具的系统或开发环境可以直接构建。
-
-以 Ubuntu 24.04 为例，若要用 pip 准备构建工具，在仓库根目录执行一次：
+开发环境集中在 [env/](env/)。本地和 CI 使用同一份[系统包清单](env/ubuntu.txt)
+和[工具版本](env/requirements.txt)。在 Ubuntu 24.04 x86-64 上，进入仓库根目录执行：
 
 ```sh
 sudo apt-get update
-sudo apt-get install build-essential git just cmake pkg-config libzstd-dev python3-venv
-python3 -m venv .venv
-. .venv/bin/activate
-python3 -m pip install -r requirements.txt
+xargs -a env/ubuntu.txt sudo apt-get install -y --
+python3 -m venv env/.venv
+. env/.venv/bin/activate
+python3 -m pip install -r env/requirements.txt
 ```
 
-[requirements.txt](requirements.txt) 提供 CI 使用的工具版本。选择虚拟环境时，
-每次打开新终端先执行 `. .venv/bin/activate`。已有 `.venv` 可直接激活复用。
+每次打开新终端先执行 `. env/.venv/bin/activate`。已有相应工具的 Linux 环境
+可以直接使用这些命令。已有依赖时，切换开发环境后可用 `just configure` 更新 Meson 配置。
 
 准备好工具后，在仓库根目录构建：
 
 ```sh
+just setup
 just compile
 ./build/default/rviss --help
 ```
 
-首次执行 `just compile` 会自动准备依赖、配置项目并编译。首次获取依赖需要联网。
-如需在编译前调整配置，可以先执行 `just setup`，它只做前两步：
+`just setup` 依次执行两步，首次获取依赖需要联网：
 
-1. `just deps` 用 West 按 [deps/west.yml](deps/west.yml) 同步源码到 `install/repo/`。
-2. `just configure` 用 Meson 读取 Kconfiglib 生成的配置，写出 Ninja 构建规则。
+1. `just deps build`：[依赖模块](deps/deps-build.just) 用 West 按 [清单](deps/west.yml) 同步源码到
+   `install/repo/`，在 `install/build/` 中调用 cJSON 的 CMake 和 SoftFloat 的 Makefile，
+   将头文件和静态库分别安装到 `install/include/` 和 `install/lib/`。
+2. `just configure`：Meson 检查已安装的头文件和库，读取 Kconfiglib 生成的配置，
+   生成 RVISS 的 Ninja 构建规则。
 
-`just compile` 由 Ninja 按需调用 [SoftFloat 的 Makefile](deps/softfloat/meson.build)
-和 [cJSON 的 CMake](deps/cjson/meson.build)，再把两个静态库链接进 RVISS。
-日常编译可离线执行。修改 `deps/west.yml` 后先运行 `just deps` 同步版本；
-只改构建规则时直接运行 `just compile`。用 `just --list` 查看所有命令。
+日常开发只需 `just compile`，由 Ninja 增量编译 RVISS，可以离线执行。
+更新依赖清单或构建规则、需要补齐安装文件时，显式执行 `just deps build`（简写 `just deps`），
+再运行 `just compile`。已有依赖时，新建构建目录只需先执行 `just configure`。
+用 `just --list` 查看常用命令。
 
 ## 配置和增量构建
 
@@ -65,12 +65,12 @@ BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config
 BUILD_DIR=build/extended just compile
 ```
 
-`BUILD_DIR` 默认为 `build/default`。各配置共享 `install/repo/` 中的源码，
-第三方库分别生成在各自的 `$BUILD_DIR/deps/` 下。
+`BUILD_DIR` 默认为 `build/default`。不同配置共享 `install/` 下的第三方库，
+切换配置不需要重新编译它们。
 `just clean` 只清理所选构建目录的 Ninja 产物，`just defconfig` 恢复默认配置。
 `-Dconfig` 指定的片段相对于源码根目录，修改片段后 Ninja 会自动重新配置。
-该模式下不提供菜单。想在旧 Make 配置上继续调整，可在一个新建的本地配置目录
-执行 `KCONFIG_ALLCONFIG=.config just defconfig` 一次，再执行 `just compile`。
+该模式下不提供菜单。想在旧 Make 配置上继续调整，先用 `just configure` 创建未指定
+`-Dconfig` 的构建目录，执行 `KCONFIG_ALLCONFIG=.config just defconfig` 一次，再执行 `just compile`。
 仓库根目录的旧 `.config` 和 `include/generated/` 不会被自动读取或覆盖。
 
 ## 运行自己的程序

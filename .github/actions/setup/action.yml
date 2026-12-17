@@ -1,0 +1,12 @@
+name: Prepare RVISS development environment
+description: Install the same Ubuntu packages and Python tools used locally
+runs:
+  using: composite
+  steps:
+    - shell: bash
+      run: |
+        sudo apt-get update
+        xargs -a env/ubuntu.txt sudo apt-get install -y --
+        python3 -m venv env/.venv
+        env/.venv/bin/python -m pip install -r env/requirements.txt
+        echo "$GITHUB_WORKSPACE/env/.venv/bin" >> "$GITHUB_PATH"

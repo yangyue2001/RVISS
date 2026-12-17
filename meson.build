@@ -10,16 +10,28 @@ project('rviss', 'c',
 )
 
 fs = import('fs')
-west_manifest = 'install/.west-manifest'
-if not fs.is_file(west_manifest) or fs.read(west_manifest) != fs.read('deps/west.yml')
-  error('Dependencies missing or out of date. Run "just deps" first.')
-endif
+# Require the local installation even if the host has a library of the same name.
+foreach artifact : [
+  'include/cjson/cJSON.h', 'lib/libcjson.a',
+  'include/softfloat/softfloat.h', 'include/softfloat/softfloat_types.h', 'lib/libsoftfloat.a',
+]
+  if not fs.is_file('install' / artifact)
+    error('Missing install/' + artifact + '. Run "just deps build" before configuring RVISS.')
+  endif
+endforeach
 
-west_stamp = files(west_manifest)
-subdir('deps/cjson')
-subdir('deps/softfloat')
+cc = meson.get_compiler('c')
+libdir = meson.project_source_root() / 'install/lib'
+cjson_dep = declare_dependency(
+  include_directories: include_directories('install/include/cjson'),
+  dependencies: cc.find_library('cjson', dirs: libdir, static: true),
+)
+softfloat_dep = declare_dependency(
+  include_directories: include_directories('install/include/softfloat'),
+  dependencies: cc.find_library('softfloat', dirs: libdir, static: true),
+)
 host_deps = [dependency('libzstd'), cjson_dep]
-core_deps = [softfloat_dep, meson.get_compiler('c').find_library('m')]
+core_deps = [softfloat_dep, cc.find_library('m')]
 
 python = import('python').find_installation(modules: ['kconfiglib', 'genconfig'])
 build_dir = meson.project_build_root()

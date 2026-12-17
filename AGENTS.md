@@ -60,10 +60,12 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
 
 ## 本工作区构建提示
 
-按 README 准备当前终端的工具。若使用已有虚拟环境，先执行 `. .venv/bin/activate`。
-直接运行 `just compile`，首次构建会自动准备依赖和默认配置。仅准备环境可运行 `just setup`。
-`deps/west.yml` 变更后运行 `just deps` 同步源码。不要直接修改 `install/repo/` 下的依赖。
-第三方库构建规则在 `deps/<库名>/meson.build`，修改后运行 `just compile`。
+按 README 使用 `env/` 中的清单准备开发工具。使用项目虚拟环境时执行 `. env/.venv/bin/activate`。
+首次构建运行 `just setup` 准备依赖和默认配置，再运行 `just compile`。已有依赖时，
+新建构建目录只需先执行 `just configure`。日常编译用 `just compile`。
+第三方版本固定在 `deps/west.yml`，构建规则在 `deps/deps-build.just`。
+修改清单或构建规则后显式运行 `just deps build`，配置和编译不会自动刷新依赖。
+不要直接修改 `install/repo/` 下的依赖。各配置共享 `install/include/` 和 `install/lib/`。
 用 `./build/default/rviss --help` 检查命令行启动。
 用 `just menuconfig` 调整功能，扩展组用
 `BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config`，

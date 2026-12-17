@@ -83,14 +83,15 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部�
 
 ## 修改构建规则
 
-- 在 [deps/west.yml](deps/west.yml) 固定完整提交哈希，运行 `just deps` 同步源码。
-  将 `install/repo/` 视为只读输入；Ninja 通过同步后的清单跟踪依赖版本。
+- 本地开发和 CI 共用 [env/](env/) 中的系统包与工具版本清单。
+  第三方源码版本在 [deps/west.yml](deps/west.yml) 中固定到完整提交哈希。
+  用 `just deps build` 同步和构建，保持 `install/repo/` 中的源码干净。
   新增或升级依赖时核对上游声明，分发二进制时随包附上所需的版权和许可文本。
-- 每个需要源码构建的库在 `deps/<库名>/meson.build` 中调用上游规则，
-  用 `declare_dependency()` 提供头文件路径和链接目标，再在根 [meson.build](meson.build)
-  中接入。构建产物放在当前构建目录中，修改规则后运行 `just compile`。
-  [cJSON](deps/cjson/meson.build) 使用 CMake；[SoftFloat](deps/softfloat/meson.build)
-  使用 x86-64 宿主的 Makefile，需显式传入 `SPECIALIZE_TYPE=RISCV`，
+- 在 [deps/deps-build.just](deps/deps-build.just) 调用上游构建系统，
+  将头文件和静态库安装到 `install/include/` 和 `install/lib/`。
+  [Meson](meson.build) 只检查和引用安装产物，不读取 West 清单或依赖构建脚本。
+  CI 在每个编译或功能检查任务中先执行一次 `just deps build`，再配置 RVISS。
+  cJSON 使用 CMake；SoftFloat 使用 x86-64 宿主的 Makefile，需显式传入 `SPECIALIZE_TYPE=RISCV`，
   否则上游默认的 `8086-SSE` 会影响 NaN 等浮点结果。
 - 新增源码时，在所属目录的 `meson.build` 登记。可选源码用
   `riscv.add(when: 'CONFIG_…', if_true: files(…))`，可参考 [指令清单](src/target/riscv64/instr/meson.build)。
@@ -101,7 +102,7 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部�
   所有直接或间接包含它的源文件。
 - [Justfile](Justfile) 提供常用入口。`BUILD_DIR` 默认是 `build/default`。
   `just compiledb` 将根目录编译数据库链接到所选构建目录。
-  Just 和直接调用的 Meson、Ninja、West 使用同一个终端环境。
+  依赖清单或构建规则变更后，显式运行 `just deps build` 刷新安装产物。
 
 ## 提交与评审
 

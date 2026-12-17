@@ -17,8 +17,9 @@
 !/Justfile
 !/meson.build
 !/meson.options
-!/requirements.txt
 !/deps/
+!/env/
+/env/.venv/
 
 # Simulator sources and headers, except legacy Kconfig output.
 !/src/
