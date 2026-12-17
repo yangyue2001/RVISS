@@ -24,6 +24,16 @@ static struct {
 static int nr_lines;
 #endif
 
+void machine_disconnect_irqs(void) {
+#ifdef CONFIG_HAS_CLINT
+  clint = NULL;
+#endif
+#ifdef CONFIG_HAS_PLIC
+  plic = NULL;
+  nr_lines = 0;
+#endif
+}
+
 bool machine_connect_irqs(const MachineConfig *cfg,
                           const MachineDevice *devices) {
 #ifdef CONFIG_HAS_CLINT

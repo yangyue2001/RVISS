@@ -14,9 +14,8 @@ bool paddr_prepare(paddr_t addr, size_t len, MemTarget *target) {
   const MemRegion *region = mem_region_find(addr, len);
   if (region == NULL)
     return false;
-  const uint64_t delta = paddr_bits(addr) - paddr_bits(region->base);
-  if (delta > SIZE_MAX)
-    return false;
+  /* mem_region_find checked the entire span against the size_t region size. */
+  const uint64_t delta = paddr_distance(addr, region->base);
   *target = (MemTarget){.region = region, .offset = (size_t)delta, .len = len};
   return true;
 }

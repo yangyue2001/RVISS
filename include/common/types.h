@@ -34,9 +34,6 @@ static inline uint64_t vaddr_bits(vaddr_t addr) { return addr.bits; }
 static inline vaddr_t vaddr_add(vaddr_t addr, uint64_t offset) {
   return vaddr_from_bits(addr.bits + offset);
 }
-static inline uint64_t vaddr_distance(vaddr_t high, vaddr_t low) {
-  return high.bits - low.bits;
-}
 static inline bool vaddr_equal(vaddr_t lhs, vaddr_t rhs) {
   return lhs.bits == rhs.bits;
 }
@@ -53,9 +50,6 @@ static inline paddr_t paddr_add(paddr_t addr, uint64_t offset) {
 }
 static inline uint64_t paddr_distance(paddr_t high, paddr_t low) {
   return high.bits - low.bits;
-}
-static inline bool paddr_equal(paddr_t lhs, paddr_t rhs) {
-  return lhs.bits == rhs.bits;
 }
 
 #define FMT_WORD "0x%016lx"

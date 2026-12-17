@@ -10,7 +10,7 @@
 #include <cpu/cpu.h>
 #include <cpu/step.h>
 #include <memory/paddr.h>
-#include <memory/region.h>
+#include <memory/ram.h>
 
 #include "machine.h"
 
@@ -26,6 +26,7 @@ static struct {
   MachineStats stats;
   bool halted;
   CpuState harts[MACHINE_HART_MAX];
+  Ram ram;
   MachineDevice devices[MACHINE_NODE_MAX];
   struct Uart16550 *console;
 } machine;
@@ -48,6 +49,14 @@ struct Uart16550 *machine_console_uart(void) {
 
 const CpuState *machine_hart(unsigned index) {
   return index < machine.config.hart_count ? &machine.harts[index] : NULL;
+}
+
+uint8_t *machine_ram_ptr(paddr_t addr, size_t len) {
+  MemTarget target;
+  if (!paddr_prepare(addr, len, &target) ||
+      target.region->object.ctx != &machine.ram)
+    return NULL;
+  return machine.ram.data + target.offset;
 }
 
 /* Kconfig selects types; the board manifest selects instances and order. */
@@ -89,16 +98,28 @@ void *machine_device(const char *type, const char *id) {
   return NULL;
 }
 
+static void unmap_board(void) {
+  nr_tickers = 0;
+  machine_disconnect_irqs();
+  mem_region_reset();
+  ram_destroy(&machine.ram);
+}
+
 static bool map_board(const MachineConfig *cfg) {
   Assert(cfg->nr_node >= 0 && cfg->nr_node <= MACHINE_NODE_MAX,
          "invalid device count");
-  if (!mem_init(cfg->ram_base, cfg->ram_size) ||
-      !mem_install_ram(cfg->ram_base, cfg->ram_size)) {
+  if (!ram_init(&machine.ram, cfg->ram_size)) {
     fprintf(stderr, "%s: failed to initialize RAM\n", cfg->name);
     return false;
   }
-
-  nr_tickers = 0;
+  MemObject ram = ram_object(&machine.ram);
+  if (!mem_region_add(cfg->ram_base, machine.ram.size, PMA_MEMORY, &ram)) {
+    fprintf(stderr, "%s: cannot map RAM at " FMT_PADDR "\n", cfg->name,
+            paddr_bits(cfg->ram_base));
+    return false;
+  }
+  Log("memory: %zu MiB @ " FMT_PADDR, machine.ram.size >> 20,
+      paddr_bits(cfg->ram_base));
 
   for (int i = 0; i < cfg->nr_node; i++) {
     const MachineNode *node = &cfg->node[i];
@@ -143,35 +164,38 @@ bool machine_init(const MachineConfig *cfg) {
   if (cfg->hart_count != 1) {
     fprintf(stderr, "%s: only one hart is supported, got %u\n", cfg->name,
             cfg->hart_count);
-    return false;
+    goto fail;
   }
   machine.config = *cfg;
   machine.stats = (MachineStats){0};
   machine.halted = false;
   if (!machine.config.timebase_hz)
     machine.config.timebase_hz = MACHINE_DEFAULT_TIMEBASE_HZ;
-  /* Clear old mappings before remapping the same RAM. */
-  mem_region_reset();
+  unmap_board();
   Log("machine: %s", cfg->name);
   for (unsigned i = 0; i < cfg->hart_count; i++) {
     cpu_reset(&machine.harts[i], cfg->reset_pc);
     machine.harts[i].csr.mhartid = i;
   }
   if (!map_board(&machine.config))
-    return false;
+    goto fail;
   const char *id = cfg->console[0] ? cfg->console : NULL;
   machine.console = machine_device("uart16550", id);
   if (id && !machine.console) {
     fprintf(stderr, "%s: console UART %s not found\n", cfg->name, id);
-    return false;
+    goto fail;
   }
-  return machine_connect_irqs(&machine.config, machine.devices);
+  if (!machine_connect_irqs(&machine.config, machine.devices))
+    goto fail;
+  return true;
+
+fail:
+  machine_shutdown();
+  return false;
 }
 
 void machine_shutdown(void) {
-  mem_region_reset();
-  mem_shutdown();
-  nr_tickers = 0;
+  unmap_board();
   memset(&machine, 0, sizeof(machine));
 }
 

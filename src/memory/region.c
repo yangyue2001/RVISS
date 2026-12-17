@@ -64,11 +64,3 @@ const MemRegion *mem_region_find(paddr_t addr, size_t len) {
 }
 
 void mem_region_reset(void) { nr_regions = 0; }
-
-int mem_region_count(void) { return nr_regions; }
-
-const MemRegion *mem_region_at(int index) {
-  if (index < 0 || index >= nr_regions)
-    return NULL;
-  return &regions[index];
-}

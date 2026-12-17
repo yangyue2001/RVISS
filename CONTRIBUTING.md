@@ -86,7 +86,7 @@ BUILD_DIR=build/sv48 just smoke
   最后采样板级信号、推进 hart。`host_run_steps` 返回的 [RunResult](include/machine/run.h)
   包含停止原因和本次增量；`machine_stats()` 返回本次初始化以来的累计值。
   调试读取只能用 `peek`。
-- [Machine](src/machine/machine.c) 管理 hart、设备实例、映射、时钟参数和中断接线。
+- [Machine](src/machine/machine.c) 管理 hart、RAM、设备实例、映射、时钟参数和中断接线。
   现阶段只调度 hart 0。调试器通过 `machine_hart(0)` 读取状态。
   `board_parts[]` 列出编入的设备类型。按 JSON 顺序调用 `init(node, index)` 创建实例，
   同类设备的序号只在初始化时使用。MMIO、`tick(ctx)` 和 `irq_level(ctx)` 共用实例指针。
@@ -99,8 +99,10 @@ BUILD_DIR=build/sv48 just smoke
   设备可调用 `machine_request_halt()` 请求关机。触发请求的写指令先执行完，
   即使用完最后一个 tick 也返回 `RUN_HALTED`，直到再次 `machine_init`。
   新设备的客户机描述在 [DTS 导出](src/host/dts.c) 中维护。
-  [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
-  注册区域时指定 `PMA_MEMORY` 或 `PMA_MMIO`。由 [RV64 访存路径](src/target/riscv64/mmu/access.c)
+- [RAM](src/memory/ram.c) 只负责分配、释放和按偏移读写，不保存客户机物理基址。
+  Machine 把 RAM 映射为 `PMA_MEMORY`，把外设寄存器映射为 `PMA_MMIO`，释放前先解除映射。
+  [镜像装载器](src/host/image.c) 通过 `machine_ram_ptr(addr, len)` 校验整段地址属于板上 RAM。
+  [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。由 [RV64 访存路径](src/target/riscv64/mmu/access.c)
   在回调前检查 PMP 和 PMA。普通访存整段检查；分页时跨 4 KiB 边界才分段，
   两段检查均通过后才读写。MMIO 按原指令的对齐状态判定。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。

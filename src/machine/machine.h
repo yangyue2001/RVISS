@@ -74,11 +74,13 @@ typedef struct {
   void *ctx;
 } MachineDevice;
 
-/* Reset the CPU, map devices and wire interrupts. */
+/* Reset the CPU, map devices and wire interrupts. Failure leaves no board. */
 bool machine_init(const MachineConfig *cfg);
 void machine_shutdown(void);
 const CpuState *machine_hart(unsigned index);
 const MachineConfig *machine_config(void);
+/* For image loading only. The full range must map to this board's RAM. */
+uint8_t *machine_ram_ptr(paddr_t addr, size_t len);
 /* Return totals since machine_init by value for comparison across runs. */
 MachineStats machine_stats(void);
 
@@ -92,6 +94,7 @@ void *machine_device(const char *type, const char *id);
 
 bool machine_connect_irqs(const MachineConfig *cfg,
                           const MachineDevice *devices);
+void machine_disconnect_irqs(void);
 /* Latch device requests once per step, then read the hart's input levels. */
 void machine_update_irqs(void);
 HartInputs machine_sample_inputs(unsigned hart);

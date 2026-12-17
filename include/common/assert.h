@@ -29,8 +29,8 @@ void rviss_panic(const char *fmt, ...);
 
 /*
  * When enabled, a failed assertion calls panic.
- * When disabled, the condition still runs for its side effects (e.g.,
- * Assert(mem_init())), but the formatting arguments are not evaluated.
+ * When disabled, the condition still runs for its side effects, but the
+ * formatting arguments are not evaluated.
  * Use panic() directly for unconditional failures.
  */
 #ifdef CONFIG_ASSERT

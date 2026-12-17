@@ -6,18 +6,18 @@
 
 #include <common.h>
 #include <common/log.h>
+#include <elf.h>
 #include <host/host.h>
 #include <host/image.h>
-#include <memory/paddr.h>
+#include <zstd.h>
+
+#include "../machine/machine.h"
 
 /*
  * Detect ELF files, zstd-compressed RAM images and raw binaries.
  * Load ELF segments at p_paddr (guest physical address). The entry point
  * is informational; the machine configuration sets the reset PC.
  */
-
-#include <elf.h>
-#include <zstd.h>
 
 static bool is_zstd(const void *buf, size_t size, const char *path) {
   if (size >= 4 && memcmp(buf, "\x28\xb5\x2f\xfd", 4) == 0)
@@ -35,12 +35,13 @@ static bool is_elf(const void *buf, size_t size) {
 
 static paddr_t image_load_raw_buf(const void *buf, size_t size,
                                   paddr_t load_addr) {
-  if (!mem_in_ram(load_addr, size)) {
+  uint8_t *dst = machine_ram_ptr(load_addr, size);
+  if (!dst) {
     Loge("raw image does not fit RAM: %zu bytes @ " FMT_PADDR, size,
          paddr_bits(load_addr));
     return paddr_from_bits(0);
   }
-  memcpy(mem_host_ptr(load_addr), buf, size);
+  memcpy(dst, buf, size);
 
   Log("raw image: %zu bytes -> " FMT_PADDR, size, paddr_bits(load_addr));
   return paddr_add(load_addr, size);
@@ -58,7 +59,8 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
    * This also avoids allocating a second buffer for a 2 GiB image. */
   uint8_t chunk[32 * 1024];
   ZSTD_inBuffer input = {buf, size, 0};
-  paddr_t end = load_addr;
+  size_t bytes = 0;
+  uint8_t *dst = NULL;
   size_t status;
   do {
     ZSTD_outBuffer out = {chunk, sizeof(chunk), 0};
@@ -71,28 +73,31 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
       Loge("truncated zstd image");
       goto fail;
     }
-    if (out.pos && !mem_in_ram(end, out.pos)) {
-      Loge("zstd image does not fit RAM @ " FMT_PADDR, paddr_bits(load_addr));
-      goto fail;
-    }
-    end = paddr_add(end, out.pos);
+    if (!out.pos)
+      continue;
+    if (out.pos > SIZE_MAX - bytes)
+      goto too_large;
+    bytes += out.pos;
+    dst = machine_ram_ptr(load_addr, bytes);
+    if (!dst)
+      goto too_large;
   } while (status || input.pos < size);
 
-  if (paddr_equal(end, load_addr)) {
+  if (!bytes) {
     Loge("empty zstd RAM image");
     goto fail;
   }
-  size_t bytes = (size_t)paddr_distance(end, load_addr);
-  status =
-      ZSTD_decompressDCtx(decoder, mem_host_ptr(load_addr), bytes, buf, size);
+  status = ZSTD_decompressDCtx(decoder, dst, bytes, buf, size);
   if (ZSTD_isError(status)) {
     Loge("cannot load zstd image: %s", ZSTD_getErrorName(status));
     goto fail;
   }
   ZSTD_freeDCtx(decoder);
   Log("zstd RAM image: %zu bytes -> " FMT_PADDR, bytes, paddr_bits(load_addr));
-  return end;
+  return paddr_add(load_addr, bytes);
 
+too_large:
+  Loge("zstd image does not fit RAM @ " FMT_PADDR, paddr_bits(load_addr));
 fail:
   ZSTD_freeDCtx(decoder);
   return paddr_from_bits(0);
@@ -142,7 +147,7 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
     if (ph.p_filesz > ph.p_memsz ||
         !file_range(size, ph.p_offset, ph.p_filesz) || ph.p_memsz > SIZE_MAX ||
         (ph.p_memsz &&
-         !mem_in_ram(paddr_from_bits(ph.p_paddr), (size_t)ph.p_memsz))) {
+         !machine_ram_ptr(paddr_from_bits(ph.p_paddr), (size_t)ph.p_memsz))) {
       Loge("ELF segment %u is outside file/RAM bounds", i);
       return paddr_from_bits(0);
     }
@@ -161,7 +166,8 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
     Elf64_Phdr ph = program_header(buf, &eh, i);
     if (ph.p_type != PT_LOAD || ph.p_memsz == 0)
       continue;
-    uint8_t *dst = mem_host_ptr(paddr_from_bits(ph.p_paddr));
+    uint8_t *dst =
+        machine_ram_ptr(paddr_from_bits(ph.p_paddr), (size_t)ph.p_memsz);
     if (ph.p_filesz > 0) {
       memcpy(dst, (const uint8_t *)buf + ph.p_offset, (size_t)ph.p_filesz);
     }
