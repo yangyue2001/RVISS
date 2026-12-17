@@ -57,6 +57,12 @@ Meson 调用 Kconfiglib 的 `genconfig`，在每个构建目录生成两份配�
 分页默认关闭。Linux 配置选择 Sv39；单独启用 Sv48 会自动包含 Sv39。
 客户机通过 `satp.MODE` 切换已编入的模式，写入不支持的模式会保留整个 `satp`。
 
+“地址翻译、内存保护与访存 → RV64 数据非对齐访问”默认选择抛出非对齐异常。
+选择“允许 RAM 非对齐读写”后，普通整数和浮点访存可在 RAM 中非对齐读写。
+物理区域属性（PMA）固定为 Memory 和 MMIO 两类。MMIO 只接受设备支持的
+自然对齐普通读写，禁止取指、页表遍历和原子访问。LR/SC、AMO、AMOCAS
+在 RAM 中也要求自然对齐。
+
 保存后执行 `just compile` 即可同步配置。
 各构建目录的 `compile_commands.json` 也相互独立。
 优化、调试信息和 LTO 由 Meson 控制。默认是 `debugoptimized`，RVISS 代码的警告视为错误。

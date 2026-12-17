@@ -18,11 +18,10 @@ static ExecResult amocas(ExecContext* ctx, const ROperands* op, int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
   MemResult check =
-      riscv_vaddr_prepare(ctx->hart, addr, (size_t)len, kMemAmo,
-                          riscv_effective_data_priv(ctx->hart), &target);
+      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemAmo, &target);
   if (check.exception) return exec_trap(check.cause, check.tval);
   uint8_t bytes[2 * sizeof(word_t)];
-  if (!mem_target_is_ram(&target) || !mem_target_read(&target, bytes))
+  if (!mem_target_read(&target, bytes))
     return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
 
   const size_t low_len = pair ? sizeof(word_t) : (size_t)len;

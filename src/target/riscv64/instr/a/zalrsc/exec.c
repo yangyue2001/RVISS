@@ -28,13 +28,15 @@ static inline bool reservation_match(const CpuState* hart, vaddr_t addr,
 static inline ExecResult amo_lr(ExecContext* ctx, const UnaryOperands* op,
                                 int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
-  if (!vaddr_aligned(addr, (uint64_t)len)) {
-    return exec_trap(EXCP_LOAD_ADDR_MIS, vaddr_bits(addr));
-  }
-  const MemResult loaded = riscv_load(ctx->hart, addr, (size_t)len);
-  if (loaded.exception) return exec_trap(loaded.cause, loaded.tval);
+  MemTarget target;
+  MemResult check =
+      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemLr, &target);
+  if (check.exception) return exec_trap(check.cause, check.tval);
+  uint8_t bytes[sizeof(word_t)];
+  if (!mem_target_read(&target, bytes))
+    return exec_trap(EXCP_LOAD_ACCESS_FAULT, vaddr_bits(addr));
   reservation_set(ctx->hart, addr, len);
-  gpr_write(ctx->hart, op->rd, amo_sext(loaded.data, len));
+  gpr_write(ctx->hart, op->rd, amo_sext(load_le_word(bytes, len), len));
   return exec_ok();
 }
 
@@ -48,8 +50,7 @@ static inline ExecResult amo_sc(ExecContext* ctx, const ROperands* op,
   reservation_clear(ctx->hart);
   MemTarget target;
   MemResult check =
-      riscv_vaddr_prepare(ctx->hart, addr, (size_t)len, kMemWrite,
-                          riscv_effective_data_priv(ctx->hart), &target);
+      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemSc, &target);
   if (check.exception) return exec_trap(check.cause, check.tval);
   if (reserved) {
     uint8_t bytes[sizeof(word_t)];

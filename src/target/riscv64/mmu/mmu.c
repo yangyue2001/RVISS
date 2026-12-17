@@ -22,14 +22,6 @@ _Static_assert(RISCV_SV48_LEVELS* RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
                "Sv48 width");
 _Static_assert(RISCV_PPN_BITS + RISCV_PAGE_SHIFT == RISCV_PA_BITS, "PA width");
 
-static bool read_pte(CpuState* hart, paddr_t pte_addr, word_t* value) {
-  MemResult result = riscv_paddr_access(hart, pte_addr, RISCV_PTE_BYTES,
-                                        kMemPteRead, PRV_S, 0, true);
-  if (result.exception) return false;
-  *value = result.data;
-  return true;
-}
-
 static word_t pte_ppn(word_t pte) {
   return (pte & PTE_PPN) >> RISCV_PTE_PPN_SHIFT;
 }
@@ -54,7 +46,7 @@ MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
     word_t vpn = (bits >> shift) & vpn_mask;
     paddr_t pte_addr = paddr_add(table, vpn * RISCV_PTE_BYTES);
     word_t pte = 0;
-    if (!read_pte(hart, pte_addr, &pte)) {
+    if (!riscv_read_pte(hart, pte_addr, &pte)) {
       return mmu_result_fault(mem_access_fault(req->type), req->vaddr);
     }
 
@@ -83,15 +75,14 @@ MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
       }
 
       // 权限检查
-      bool permitted = false;
+      const bool writes = mem_access_is_write(req->type);
+      bool permitted;
       if (req->type == kMemIFetch)
         permitted = (pte & PTE_X) != 0;
-      else if (req->type == kMemRead)
-        permitted = (pte & PTE_R) != 0 || (req->mxr && (pte & PTE_X) != 0);
-      else if (req->type == kMemWrite || req->type == kMemAmo)
+      else if (writes)
         permitted = (pte & PTE_W) != 0;
       else
-        permitted = false;
+        permitted = (pte & PTE_R) != 0 || (req->mxr && (pte & PTE_X) != 0);
 
       if (!permitted)
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
@@ -104,7 +95,6 @@ MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
 
       /* Svadu 才硬件置 A/D。未实现时，缺 A 或 store 缺 D 报 page fault，不改
        * PTE。 */
-      bool writes = req->type == kMemWrite || req->type == kMemAmo;
       word_t needed = PTE_A | (writes ? PTE_D : 0);
       if ((pte & needed) != needed) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);

@@ -12,17 +12,13 @@
 
 /* A resolved region-relative span, held only for the current instruction. */
 typedef struct {
-  const MemObject* object;
+  const MemRegion* region;
   size_t offset;
   size_t len;
 } MemTarget;
 
-static inline bool mem_target_is_ram(const MemTarget* target) {
-  return target->object->is_ram;
-}
-
 static inline bool mem_target_writable(const MemTarget* target) {
-  return target->object->write != NULL;
+  return target->region->object.write != NULL;
 }
 
 extern paddr_t mem_base;

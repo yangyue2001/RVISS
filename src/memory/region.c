@@ -22,7 +22,8 @@ static bool ranges_overlap(paddr_t a, size_t a_size, paddr_t b, size_t b_size) {
          paddr_bits(b) < paddr_bits(a) + a_size;
 }
 
-bool mem_region_add(paddr_t base, size_t size, const MemObject* object) {
+bool mem_region_add(paddr_t base, size_t size, PmaType pma,
+                    const MemObject* object) {
   Assert(object != NULL && object->name != NULL,
          "mem_region_add: 设备或名字为空");
   if (!size || size > UINT64_MAX - paddr_bits(base) ||
@@ -38,6 +39,7 @@ bool mem_region_add(paddr_t base, size_t size, const MemObject* object) {
   regions[nr_regions++] = (MemRegion){
       .base = base,
       .size = size,
+      .pma = pma,
       .object = *object,
   };
 

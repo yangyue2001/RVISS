@@ -58,8 +58,7 @@ static ExecResult amo_operate(ExecContext* ctx, const ROperands* op, int len,
   MemTarget target;
   reservation_clear(ctx->hart);
   MemResult check =
-      riscv_vaddr_prepare(ctx->hart, addr, (size_t)len, kMemAmo,
-                          riscv_effective_data_priv(ctx->hart), &target);
+      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemAmo, &target);
   if (check.exception) return exec_trap(check.cause, check.tval);
 
   uint8_t bytes[sizeof(word_t)];

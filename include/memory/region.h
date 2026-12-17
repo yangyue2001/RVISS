@@ -19,20 +19,24 @@
 typedef struct MemObject {
   const char* name;
   void* ctx;
-  bool is_ram; /* 默认是 MMIO，名字只用于标识和诊断。 */
   bool (*read)(void* ctx, size_t offset, size_t len, uint8_t* dst);
   bool (*peek)(void* ctx, size_t offset, size_t len, uint8_t* dst);
   bool (*write)(void* ctx, size_t offset, size_t len, const uint8_t* src);
 } MemObject;
 
+/* 板级按物理区域指定类别，访问规则由 CPU 实现。 */
+typedef enum { PMA_MMIO, PMA_MEMORY } PmaType;
+
 typedef struct MemRegion {
   paddr_t base;
   size_t size;
+  PmaType pma;
   MemObject object;
 } MemRegion;
 
 /* 拷贝 object。name 和 ctx 必须在区域存活期间保持有效。 */
-bool mem_region_add(paddr_t base, size_t size, const MemObject* object);
+bool mem_region_add(paddr_t base, size_t size, PmaType pma,
+                    const MemObject* object);
 const MemRegion* mem_region_find(paddr_t addr, size_t len);
 int mem_region_count(void);
 const MemRegion* mem_region_at(int index);

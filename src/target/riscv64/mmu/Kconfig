@@ -36,11 +36,10 @@ config RV_MISALIGNED_TRAP
 	  仿真访问，并据此报告硬件速度。
 
 config RV_MISALIGNED_NATIVE
-	bool "RAM 非对齐访问由 RVISS 拆分完成"
+	bool "允许 RAM 非对齐读写"
 	help
-	  普通 RAM load/store 在访问宽度的自然对齐边界拆成两段。
-	  两段都完成翻译、PMP 和 RAM 检查后才读写，跨页不会跳过第二页。
-	  取指始终不支持非对齐。MMIO 不拆成多次访问。
+	  直接访问整段 RAM。启用分页且跨越 4 KiB 页边界时，先检查
+	  两段的地址翻译、PMP 和 PMA，再读写。非对齐 MMIO 报访问故障。
 
 endchoice
 

@@ -47,99 +47,93 @@ static MmuResult resolve_paddr(CpuState* hart, vaddr_t vaddr,
 #endif
 }
 
-MemResult riscv_paddr_prepare(CpuState* hart, paddr_t addr, size_t len,
-                              MemAccessType type, Priv privilege,
-                              bool require_ram, MemTarget* target) {
-  Assert(hart != NULL && target != NULL, "riscv_paddr_prepare 参数为空");
-  if (!riscv_pmp_check(hart, addr, len, type, privilege) ||
-      !paddr_prepare(addr, len, target))
-    return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
+/* MMIO 只接受自然对齐的普通读写。寄存器宽度仍由设备检查。
+ * misaligned 指原始访问，不能按跨页后某一段的长度重新判断。 */
+static bool pma_allows(PmaType pma, MemAccessType type, bool misaligned) {
+  if (pma == PMA_MEMORY) return true;
+  return pma == PMA_MMIO && !misaligned &&
+         (type == kMemRead || type == kMemWrite);
+}
 
-  const bool needs_write = mem_access_is_write(type) || type == kMemAmo;
-  if ((require_ram && !mem_target_is_ram(target)) ||
-      (needs_write && !mem_target_writable(target)))
-    return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
+static bool prepare_physical(CpuState* hart, paddr_t addr, size_t len,
+                             MemAccessType type, Priv privilege,
+                             bool misaligned, MemTarget* target) {
+  return riscv_pmp_check(hart, addr, len, type, privilege) &&
+         paddr_prepare(addr, len, target) &&
+         pma_allows(target->region->pma, type, misaligned) &&
+         (!mem_access_is_write(type) || mem_target_writable(target));
+}
+
+#ifdef CONFIG_RV_SV39
+bool riscv_read_pte(CpuState* hart, paddr_t addr, word_t* value) {
+  MemTarget target;
+  uint8_t bytes[RISCV_PTE_BYTES];
+  if (!prepare_physical(hart, addr, sizeof(bytes), kMemPteRead, PRV_S, false,
+                        &target) ||
+      !mem_target_read(&target, bytes))
+    return false;
+  *value = load_le_word(bytes, sizeof(bytes));
+  return true;
+}
+#endif
+
+/* 每段只翻译一次。失败时向客户机报告该段起始虚拟地址。 */
+static MemResult prepare_span(CpuState* hart, vaddr_t addr, size_t len,
+                              MemAccessType type, Priv privilege,
+                              bool misaligned, MemTarget* target) {
+  const MmuResult translated = resolve_paddr(hart, addr, type, privilege);
+  if (translated.exception)
+    return mem_result_fault(translated.cause, translated.tval);
+  if (!prepare_physical(hart, translated.paddr, len, type, privilege,
+                        misaligned, target))
+    return mem_result_fault(mem_access_fault(type), vaddr_bits(addr));
   return mem_result_ok();
 }
 
-MemResult riscv_paddr_access(CpuState* hart, paddr_t addr, size_t len,
-                             MemAccessType type, Priv privilege,
-                             word_t write_data, bool require_ram) {
-  MemTarget target;
-  MemResult check = riscv_paddr_prepare(hart, addr, len, type, privilege,
-                                        require_ram, &target);
-  if (check.exception) return check;
-
-  /* Reuse the span checked above; split accesses can have odd byte counts. */
-  uint8_t bytes[sizeof(word_t)];
-  if (len > sizeof(bytes))
-    return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
-  if (mem_access_is_write(type)) {
-    store_le_word(bytes, len, write_data);
-    if (mem_target_write(&target, bytes)) return mem_result_ok();
-  } else if (mem_target_read(&target, bytes)) {
-    return mem_result_data(load_le_word(bytes, len));
-  }
-  return mem_result_fault(mem_access_fault(type), paddr_bits(addr));
-}
-
-MemResult riscv_vaddr_prepare(CpuState* hart, vaddr_t addr, size_t len,
-                              MemAccessType type, Priv privilege,
-                              MemTarget* target) {
-  Assert(hart != NULL && target != NULL, "riscv_vaddr_prepare 参数为空");
-  Assert(guest_len_ok(len) || len == 16, "riscv_vaddr_prepare 长度非法");
+MemResult riscv_atomic_prepare(CpuState* hart, vaddr_t addr, size_t len,
+                               MemAccessType type, MemTarget* target) {
+  Assert(type == kMemLr || type == kMemSc || type == kMemAmo,
+         "原子访问类型非法");
+  Assert(len == 4 || len == 8 || len == 16, "原子访问长度非法");
   if (!vaddr_aligned(addr, len))
     return mem_result_fault(mem_misaligned_fault(type), vaddr_bits(addr));
-  const MmuResult translated = resolve_paddr(hart, addr, type, privilege);
-  if (translated.exception)
-    return mem_result_fault(translated.cause, translated.tval);
-  MemResult result = riscv_paddr_prepare(hart, translated.paddr, len, type,
-                                         privilege, false, target);
-  if (result.exception) result.tval = vaddr_bits(addr);
-  return result;
+  return prepare_span(hart, addr, len, type, riscv_effective_data_priv(hart),
+                      false, target);
 }
 
-static MemResult vaddr_unit(CpuState* hart, vaddr_t addr, size_t len,
-                            MemAccessType type, word_t write_data,
-                            Priv privilege) {
-  const MmuResult translated = resolve_paddr(hart, addr, type, privilege);
-  if (translated.exception)
-    return mem_result_fault(translated.cause, translated.tval);
-  MemResult result = riscv_paddr_access(hart, translated.paddr, len, type,
-                                        privilege, write_data, false);
-  if (result.exception) result.tval = vaddr_bits(addr);
-  return result;
+static MemResult transfer(const MemTarget* target, vaddr_t addr,
+                          MemAccessType type, word_t data) {
+  uint8_t bytes[sizeof(word_t)];
+  if (target->len > sizeof(bytes))
+    return mem_result_fault(mem_access_fault(type), vaddr_bits(addr));
+  if (type == kMemWrite) {
+    store_le_word(bytes, target->len, data);
+    if (mem_target_write(target, bytes)) return mem_result_ok();
+  } else if (mem_target_read(target, bytes)) {
+    return mem_result_data(load_le_word(bytes, target->len));
+  }
+  return mem_result_fault(mem_access_fault(type), vaddr_bits(addr));
 }
 
-static void split_misaligned(vaddr_t addr, size_t len, vaddr_t* low_addr,
-                             size_t* low_len, vaddr_t* high_addr,
-                             size_t* high_len) {
-  const uint64_t mask = len - 1;
-  const vaddr_t boundary = vaddr_from_bits((vaddr_bits(addr) + mask) & ~mask);
-  *low_addr = addr;
-  *low_len = (size_t)vaddr_distance(boundary, addr);
-  *high_addr = boundary;
-  *high_len = len - *low_len;
-  Assert(*low_len > 0 && *high_len > 0 && *low_len < len, "非对齐切分失败");
-}
+/* 两页物理地址不一定连续。先检查两段，避免第二页失败时已写入第一页。 */
+static MemResult access_cross_page(CpuState* hart, vaddr_t addr, size_t len,
+                                   MemAccessType type, word_t data,
+                                   Priv privilege, size_t first_len) {
+  const vaddr_t next = vaddr_add(addr, first_len);
+  MemTarget first, second;
+  MemResult check =
+      prepare_span(hart, addr, first_len, type, privilege, true, &first);
+  if (check.exception) return check;
+  check =
+      prepare_span(hart, next, len - first_len, type, privilege, true, &second);
+  if (check.exception) return check;
 
-static MemResult access_misaligned(CpuState* hart, vaddr_t addr, size_t len,
-                                   MemAccessType type, word_t write_data,
-                                   Priv privilege) {
-  vaddr_t low_addr, high_addr;
-  size_t low_len, high_len;
-  split_misaligned(addr, len, &low_addr, &low_len, &high_addr, &high_len);
-
-  const word_t low_data = write_data;
-  const word_t high_data = write_data >> (low_len * 8);
-  const MemResult low =
-      vaddr_unit(hart, low_addr, low_len, type, low_data, privilege);
+  const unsigned shift = first_len * 8;
+  const MemResult low = transfer(&first, addr, type, data);
   if (low.exception) return low;
-  const MemResult high =
-      vaddr_unit(hart, high_addr, high_len, type, high_data, privilege);
-  if (high.exception) return high;
-  if (mem_access_is_write(type)) return mem_result_ok();
-  return mem_result_data(low.data | (high.data << (low_len * 8)));
+  const MemResult high = transfer(&second, next, type, data >> shift);
+  if (high.exception || type == kMemWrite) return high;
+  return mem_result_data(low.data | (high.data << shift));
 }
 
 MemResult riscv_vaddr_access(CpuState* hart, vaddr_t addr, size_t len,
@@ -147,12 +141,23 @@ MemResult riscv_vaddr_access(CpuState* hart, vaddr_t addr, size_t len,
                              Priv privilege) {
   Assert(hart != NULL, "riscv_vaddr_access 缺少 hart");
   Assert(guest_len_ok(len), "riscv_vaddr_access 长度必须是 1、2、4 或 8");
+  Assert(type == kMemIFetch || type == kMemRead || type == kMemWrite,
+         "普通访存类型非法");
 
   const bool misaligned = !vaddr_aligned(addr, len);
-  if (misaligned && (type == kMemIFetch || type == kMemAmo ||
-                     !load_store_misaligned_native()))
-    return mem_result_fault(mem_misaligned_fault(type), vaddr_bits(addr));
-  if (!misaligned)
-    return vaddr_unit(hart, addr, len, type, write_data, privilege);
-  return access_misaligned(hart, addr, len, type, write_data, privilege);
+  if (misaligned) {
+    if (type == kMemIFetch || !load_store_misaligned_native())
+      return mem_result_fault(mem_misaligned_fault(type), vaddr_bits(addr));
+    const size_t remaining =
+        RISCV_PAGE_SIZE - (vaddr_bits(addr) & (RISCV_PAGE_SIZE - 1));
+    if (len > remaining && paging_enabled(hart, privilege))
+      return access_cross_page(hart, addr, len, type, write_data, privilege,
+                               remaining);
+  }
+
+  MemTarget target;
+  MemResult check =
+      prepare_span(hart, addr, len, type, privilege, misaligned, &target);
+  if (check.exception) return check;
+  return transfer(&target, addr, type, write_data);
 }

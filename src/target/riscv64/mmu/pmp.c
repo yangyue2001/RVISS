@@ -22,9 +22,7 @@ _Static_assert((unsigned)CPU_PMP_ENTRIES <= (unsigned)PMP_ADDR_CSR_COUNT,
 
 static unsigned pmp_permission(MemAccessType type) {
   if (type == kMemIFetch) return PMP_EXEC;
-  if (type == kMemRead || type == kMemPteRead) return PMP_READ;
-  /* store 与 AMO 都检查写权限。 */
-  return PMP_WRITE;
+  return mem_access_is_write(type) ? PMP_WRITE : PMP_READ;
 }
 
 bool riscv_pmp_check(const CpuState* hart, paddr_t addr, size_t len,

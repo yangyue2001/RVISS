@@ -123,7 +123,7 @@ static bool machine_register(const MachineConfig* cfg) {
       return false;
     }
     MemObject object = part->init(node, index);
-    if (!mem_region_add(node->base, part->mmio_size, &object)) {
+    if (!mem_region_add(node->base, part->mmio_size, PMA_MMIO, &object)) {
       fprintf(stderr, "%s: 无法映射 %s，基址 " FMT_PADDR "\n", cfg->name, name,
               paddr_bits(node->base));
       return false;
