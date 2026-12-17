@@ -27,10 +27,6 @@
 /include/config/
 /include/generated/
 
-# Host tools.
-!/tools/
-/tools/*/build/
-
 # Local output inside otherwise visible directories.
 __pycache__/
 *.pyc

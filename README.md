@@ -135,19 +135,11 @@ Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和�
 ## 导出设备树
 
 `--dump-dts` 复用启动时的映射和接线检查，将设备树源码写到标准输出后退出。
-要生成固定 Linux 启动配置的 DTB，先构建扩展组，并安装 `dtc` 和 `fdtget`
-（Ubuntu 软件包 `device-tree-compiler`）：
+例如，导出默认板卡的 DTS：
 
 ```sh
-BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config
-BUILD_DIR=build/extended just compile
-./build/extended/rviss --board src/machine/boards/minimal.json --dump-dts
-python3 tools/linux/build.py --dtb-only
+./build/default/rviss --board src/machine/boards/minimal.json --dump-dts
 ```
-
-最后一条命令写入 `build/linux/dtb/`，包含固定板卡 JSON、带启动参数的 DTS 和 DTB。
-该步骤不编译或启动 Linux。完整固件构建另需本地源码及 `configs/linux/`
-下的配置片段。[运行脚本](tools/linux/run_rviss.py) 优先使用固件工件中的板卡副本。
 
 ## 参与开发
 

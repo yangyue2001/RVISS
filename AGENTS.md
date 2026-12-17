@@ -12,8 +12,8 @@ difftest、Spike bridge 和 checkpoint 已按用户要求从源码删除，不�
   [README](README.md) 和 [贡献指南](CONTRIBUTING.md)。
 - Linux 输入已固定为 `/home/yang/study_dir/riscv_embedded` 的本地源码，
   使用 RV64GC、单 hart、Sv39、OpenSBI FW_PAYLOAD 内含 Linux Image、
-  内核内置静态 BusyBox initramfs。构建和运行脚本在 `tools/linux/`，
-  工件在 `build/linux/artifacts/`。
+  内核内置静态 BusyBox initramfs。Linux 固件由仓库外部准备，
+  本地工件目录为 `build/linux/artifacts/`。
   QEMU 工件验收和 RVISS 自身验收必须分别记录。
 - 遵循现有源码布局和格式约定；涉及语义按固定版本的规范判断。
 - 规范是语义依据；Spike 是独立差分参考；NEMU/QEMU 是实现参考。
