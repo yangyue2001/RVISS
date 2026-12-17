@@ -16,16 +16,16 @@
 #include "../../src/target/riscv64/csr/zihpm/encoding.h"
 
 /* 地址清单独立于配置。实际可访问的 CSR 由 csr/all.def 登记。 */
-#define CSRS_Unprivileged_Counter_Timers(f) \
-  CSRS_Unprivileged_Zicntr(f)               \
+#define CSRS_Unprivileged_Counter_Timers(f)                                    \
+  CSRS_Unprivileged_Zicntr(f)                                                  \
   CSRS_Unprivileged_Zihpm(f)
 
-#define CSRS_Unprivileged(f)         \
-  CSRS_Unprivileged_FloatingPoint(f) \
-  CSRS_Unprivileged_Vector(f)        \
-  CSRS_Unprivileged_Zicfiss(f)       \
-  CSRS_Unprivileged_Zkr(f)           \
-  CSRS_Unprivileged_Zcmt(f)          \
+#define CSRS_Unprivileged(f)                                                   \
+  CSRS_Unprivileged_FloatingPoint(f)                                           \
+  CSRS_Unprivileged_Vector(f)                                                  \
+  CSRS_Unprivileged_Zicfiss(f)                                                 \
+  CSRS_Unprivileged_Zkr(f)                                                     \
+  CSRS_Unprivileged_Zcmt(f)                                                    \
   CSRS_Unprivileged_Counter_Timers(f)
 
 /* ---------------- CSR 地址（privileged spec Vol.II 的 CSR 表）

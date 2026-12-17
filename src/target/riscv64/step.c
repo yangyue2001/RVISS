@@ -4,24 +4,26 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include "access.h"
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
 #include <cpu/step.h>
-#include "access.h"
 
 #include "trap.h"
 
-static inline void take_trap(CpuState* hart, word_t cause, vaddr_t epc,
+static inline void take_trap(CpuState *hart, word_t cause, vaddr_t epc,
                              word_t tval) {
   hart->pc = riscv_raise_trap(hart, cause, epc, tval);
 }
 
-static void retire_counters(CpuState* hart) {
-  if ((hart->csr.mcountinhibit & 1) == 0) hart->csr.mcycle++;
-  if ((hart->csr.mcountinhibit & 4) == 0) hart->csr.minstret++;
+static void retire_counters(CpuState *hart) {
+  if ((hart->csr.mcountinhibit & 1) == 0)
+    hart->csr.mcycle++;
+  if ((hart->csr.mcountinhibit & 4) == 0)
+    hart->csr.minstret++;
 }
 
-static ExecResult execute_one(CpuState* hart, vaddr_t pc) {
+static ExecResult execute_one(CpuState *hart, vaddr_t pc) {
   const MemResult lo = riscv_ifetch(hart, pc, 2);
   if (lo.exception) {
     return exec_trap(lo.cause, lo.tval);
@@ -31,9 +33,11 @@ static ExecResult execute_one(CpuState* hart, vaddr_t pc) {
   uint32_t instr = (uint16_t)lo.data;
   const unsigned ilen = (instr & 3) == 3 ? 4 : 2;
   if (ilen == 4) {
-    if ((instr & 0x1f) == 0x1f) return exec_trap(EXCP_ILLEGAL_INST, instr);
+    if ((instr & 0x1f) == 0x1f)
+      return exec_trap(EXCP_ILLEGAL_INST, instr);
     const MemResult hi = riscv_ifetch(hart, vaddr_add(pc, 2), 2);
-    if (hi.exception) return exec_trap(hi.cause, hi.tval);
+    if (hi.exception)
+      return exec_trap(hi.cause, hi.tval);
     instr |= (uint32_t)hi.data << 16;
   }
 
@@ -55,24 +59,28 @@ static ExecResult execute_one(CpuState* hart, vaddr_t pc) {
   return result;
 }
 
-static bool take_pending_interrupt(CpuState* hart) {
+static bool take_pending_interrupt(CpuState *hart) {
   const word_t cause = riscv_query_intr(hart);
-  if (!cause) return false;
+  if (!cause)
+    return false;
   take_trap(hart, cause, hart->pc, 0);
   return true;
 }
 
-StepResult riscv_step(CpuState* hart) {
+StepResult riscv_step(CpuState *hart) {
   if (hart->wfi_sleep) {
-    if (!riscv_wait_resume(hart)) return STEP_WAITING;
+    if (!riscv_wait_resume(hart))
+      return STEP_WAITING;
     /* 单项使能的中断可以唤醒 WFI，全局使能和委托决定是否进入陷阱。 */
     hart->wfi_sleep = false;
-    if (take_pending_interrupt(hart)) return STEP_INTERRUPT_ONLY;
+    if (take_pending_interrupt(hart))
+      return STEP_INTERRUPT_ONLY;
   }
 
   const vaddr_t pc = hart->pc;
   const ExecResult result = execute_one(hart, pc);
-  if (result.exception) take_trap(hart, result.cause, pc, result.tval);
+  if (result.exception)
+    take_trap(hart, result.cause, pc, result.tval);
   take_pending_interrupt(hart);
   return result.exception ? STEP_EXCEPTION : STEP_RETIRED;
 }

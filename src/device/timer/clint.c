@@ -6,22 +6,24 @@
 
 #include <device/timer/clint.h>
 
-bool clint_msip_level(const Clint* dev, unsigned hart) {
+bool clint_msip_level(const Clint *dev, unsigned hart) {
   return hart < CLINT_NHART && dev->msip[hart] != 0;
 }
 
-bool clint_mtip_level(const Clint* dev, unsigned hart) {
+bool clint_mtip_level(const Clint *dev, unsigned hart) {
   return hart < CLINT_NHART && dev->mtime >= dev->mtimecmp[hart];
 }
 
 static int msip_hart(size_t offset, size_t len) {
-  if (len != 4 || (offset & 3) != 0 || offset >= 0x4000) return -1;
+  if (len != 4 || (offset & 3) != 0 || offset >= 0x4000)
+    return -1;
   unsigned hart = (unsigned)(offset / 4);
   return hart < CLINT_NHART ? (int)hart : -1;
 }
 
-static int mtimecmp_hart(size_t offset, size_t len, unsigned* shift) {
-  if (offset < 0x4000 || offset >= 0x4000 + (size_t)CLINT_NHART * 8) return -1;
+static int mtimecmp_hart(size_t offset, size_t len, unsigned *shift) {
+  if (offset < 0x4000 || offset >= 0x4000 + (size_t)CLINT_NHART * 8)
+    return -1;
   size_t rel = offset - 0x4000;
   unsigned hart = (unsigned)(rel / 8);
   unsigned byte = (unsigned)(rel % 8);
@@ -41,8 +43,8 @@ static bool mtime_access(size_t offset, size_t len) {
          (offset == 0xbffc && len == 4);
 }
 
-static void write_reg(uint64_t* reg, size_t len, unsigned shift,
-                      const uint8_t* src) {
+static void write_reg(uint64_t *reg, size_t len, unsigned shift,
+                      const uint8_t *src) {
   const word_t data = load_le_word(src, len);
   if (len == 8) {
     *reg = data;
@@ -52,8 +54,8 @@ static void write_reg(uint64_t* reg, size_t len, unsigned shift,
          ((uint64_t)(uint32_t)data << shift);
 }
 
-static bool clint_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
-  const Clint* dev = ctx;
+static bool clint_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
+  const Clint *dev = ctx;
   unsigned shift = 0;
   int hart = msip_hart(offset, len);
   if (hart >= 0) {
@@ -65,14 +67,15 @@ static bool clint_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
     store_le_word(dst, len, dev->mtimecmp[hart] >> shift);
     return true;
   }
-  if (!mtime_access(offset, len)) return false;
+  if (!mtime_access(offset, len))
+    return false;
   store_le_word(dst, len, dev->mtime >> (offset == 0xbffc ? 32 : 0));
   return true;
 }
 
-static bool clint_write(void* ctx, size_t offset, size_t len,
-                        const uint8_t* src) {
-  Clint* dev = ctx;
+static bool clint_write(void *ctx, size_t offset, size_t len,
+                        const uint8_t *src) {
+  Clint *dev = ctx;
   unsigned shift = 0;
   int hart = msip_hart(offset, len);
   if (hart >= 0) {
@@ -90,7 +93,7 @@ static bool clint_write(void* ctx, size_t offset, size_t len,
   return true;
 }
 
-void clint_tick(Clint* dev) {
+void clint_tick(Clint *dev) {
   Assert(dev != NULL, "CLINT 为空");
   if (++dev->divider == dev->ticks_per_mtime) {
     dev->divider = 0;
@@ -98,7 +101,7 @@ void clint_tick(Clint* dev) {
   }
 }
 
-MemObject clint_init(Clint* dev, unsigned ticks_per_mtime) {
+MemObject clint_init(Clint *dev, unsigned ticks_per_mtime) {
   Assert(dev != NULL && ticks_per_mtime, "CLINT 实例或分频比无效");
   *dev = (Clint){.ticks_per_mtime = ticks_per_mtime};
   for (int hart = 0; hart < CLINT_NHART; hart++)

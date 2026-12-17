@@ -5,8 +5,8 @@
  */
 
 #include <common.h>
-#include <memory/region.h>
 #include <common/log.h>
+#include <memory/region.h>
 
 /*
  * 物理区域表。RAM 和外设都登记在这里。
@@ -23,7 +23,7 @@ static bool ranges_overlap(paddr_t a, size_t a_size, paddr_t b, size_t b_size) {
 }
 
 bool mem_region_add(paddr_t base, size_t size, PmaType pma,
-                    const MemObject* object) {
+                    const MemObject *object) {
   Assert(object != NULL && object->name != NULL,
          "mem_region_add: 设备或名字为空");
   if (!size || size > UINT64_MAX - paddr_bits(base) ||
@@ -48,10 +48,11 @@ bool mem_region_add(paddr_t base, size_t size, PmaType pma,
   return true;
 }
 
-const MemRegion* mem_region_find(paddr_t addr, size_t len) {
-  if (len == 0 || paddr_bits(addr) > UINT64_MAX - (len - 1)) return NULL;
+const MemRegion *mem_region_find(paddr_t addr, size_t len) {
+  if (len == 0 || paddr_bits(addr) > UINT64_MAX - (len - 1))
+    return NULL;
   for (int i = 0; i < nr_regions; i++) {
-    const MemRegion* region = &regions[i];
+    const MemRegion *region = &regions[i];
     const uint64_t bits = paddr_bits(addr);
     const uint64_t base = paddr_bits(region->base);
     if (bits >= base && bits - base < region->size &&
@@ -66,7 +67,8 @@ void mem_region_reset(void) { nr_regions = 0; }
 
 int mem_region_count(void) { return nr_regions; }
 
-const MemRegion* mem_region_at(int index) {
-  if (index < 0 || index >= nr_regions) return NULL;
+const MemRegion *mem_region_at(int index) {
+  if (index < 0 || index >= nr_regions)
+    return NULL;
   return &regions[index];
 }

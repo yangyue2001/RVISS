@@ -56,28 +56,28 @@ typedef struct MachineConfig {
  * 每种设备一份。index 是同类设备在本次板卡清单中的序号，从 0 开始。
  */
 typedef struct BoardPart {
-  const char* type;
+  const char *type;
   size_t mmio_size;
   unsigned max_instances;
-  MemObject (*init)(const MachineNode* node, unsigned index);
+  MemObject (*init)(const MachineNode *node, unsigned index);
   bool (*irq_level)(unsigned index); /* 可选；返回接入 PLIC 的电平。 */
   void (*tick)(unsigned index); /* 可选；每个已映射实例每步一次。 */
 } BoardPart;
 
 typedef struct {
-  const BoardPart* part;
+  const BoardPart *part;
   unsigned index;
-  void* ctx;
+  void *ctx;
 } MachineDevice;
 
 /* 设备文件在加载时调用。type 与板卡清单对应。 */
-void machine_add_part(const BoardPart* part);
+void machine_add_part(const BoardPart *part);
 
 /* 复位 CPU，再按清单映射并接线。不复位仿真器。 */
-bool machine_init(const MachineConfig* cfg);
+bool machine_init(const MachineConfig *cfg);
 void machine_shutdown(void);
-const CpuState* machine_hart(unsigned index);
-const MachineConfig* machine_config(void);
+const CpuState *machine_hart(unsigned index);
+const MachineConfig *machine_config(void);
 /* 自本次 machine_init 以来的累计值，按值返回以便跨多次运行比较。 */
 MachineStats machine_stats(void);
 
@@ -86,15 +86,15 @@ void machine_request_halt(void);
 bool machine_halted(void);
 
 /* 按类型和 ID 查已映射的实例。id 为 NULL 时取清单中的第一个。 */
-void* machine_device(const char* type, const char* id);
+void *machine_device(const char *type, const char *id);
 
 /* 在映射完成后确定源号和设备实例。每个执行步在仲裁前采样。 */
-bool machine_connect_irqs(const MachineConfig* cfg,
-                          const MachineDevice* devices);
+bool machine_connect_irqs(const MachineConfig *cfg,
+                          const MachineDevice *devices);
 HartInputs machine_sample_inputs(unsigned hart);
 
 struct Uart16550;
-struct Uart16550* machine_console_uart(void);
+struct Uart16550 *machine_console_uart(void);
 
 /* 一步内先推进设备，允许宿主注入输入，再采样信号并推进 hart。 */
 /* 已关机时冻结时间；设备在 tick 中请求关机时也返回 false，不再调度 hart。 */

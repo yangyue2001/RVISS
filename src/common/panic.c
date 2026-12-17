@@ -11,7 +11,7 @@
 
 /* 内部错误的统一出口（声明在 include/common/assert.h） */
 
-void rviss_panic(const char* fmt, ...) {
+void rviss_panic(const char *fmt, ...) {
   fflush(stdout);
   fprintf(stderr, "\033[1;31m[panic] ");
   va_list ap;

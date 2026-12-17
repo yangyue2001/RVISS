@@ -22,12 +22,12 @@
 
 #define SCOUNTEREN_MASK MCOUNTEREN_MASK
 
-void csr_write_scause(CpuState* hart, const CsrDesc* csr, word_t value);
-word_t csr_read_sie(CpuState* hart, const CsrDesc* csr);
-void csr_write_sie(CpuState* hart, const CsrDesc* csr, word_t value);
-word_t csr_read_sip(CpuState* hart, const CsrDesc* csr);
-void csr_write_sip(CpuState* hart, const CsrDesc* csr, word_t value);
-bool csr_check_satp(CpuState* hart, const CsrDesc* csr, bool write);
-void csr_write_satp(CpuState* hart, const CsrDesc* csr, word_t value);
+void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value);
+word_t csr_read_sie(CpuState *hart, const CsrDesc *csr);
+void csr_write_sie(CpuState *hart, const CsrDesc *csr, word_t value);
+word_t csr_read_sip(CpuState *hart, const CsrDesc *csr);
+void csr_write_sip(CpuState *hart, const CsrDesc *csr, word_t value);
+bool csr_check_satp(CpuState *hart, const CsrDesc *csr, bool write);
+void csr_write_satp(CpuState *hart, const CsrDesc *csr, word_t value);
 
 #endif

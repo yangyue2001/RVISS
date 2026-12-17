@@ -10,8 +10,8 @@
 #include <common.h>
 #include <cpu/cpu.h>
 #include <csr/priv-m/encoding.h>
-#include <trap.h>
 #include <memory/paddr.h>
+#include <trap.h>
 
 /* 保留原指令的访问类型，供地址翻译、PMP、PMA 和异常处理共用。 */
 typedef enum {
@@ -68,43 +68,46 @@ static inline bool mem_access_is_write(MemAccessType type) {
          type == kMemPteWrite;
 }
 static inline Exception mem_misaligned_fault(MemAccessType type) {
-  if (type == kMemIFetch) return EXCP_INST_ADDR_MIS;
+  if (type == kMemIFetch)
+    return EXCP_INST_ADDR_MIS;
   return mem_access_is_write(type) ? EXCP_STORE_AMO_ADDR_MIS
                                    : EXCP_LOAD_ADDR_MIS;
 }
 static inline Exception mem_access_fault(MemAccessType type) {
-  if (type == kMemIFetch) return EXCP_INST_ACCESS_FAULT;
+  if (type == kMemIFetch)
+    return EXCP_INST_ACCESS_FAULT;
   return mem_access_is_write(type) ? EXCP_STORE_AMO_ACCESS_FAULT
                                    : EXCP_LOAD_ACCESS_FAULT;
 }
 static inline Exception mem_page_fault(MemAccessType type) {
-  if (type == kMemIFetch) return EXCP_INST_PAGE_FAULT;
+  if (type == kMemIFetch)
+    return EXCP_INST_PAGE_FAULT;
   return mem_access_is_write(type) ? EXCP_STORE_AMO_PAGE_FAULT
                                    : EXCP_LOAD_PAGE_FAULT;
 }
 
-static inline Priv riscv_effective_data_priv(const CpuState* hart) {
+static inline Priv riscv_effective_data_priv(const CpuState *hart) {
   if (hart->priv == PRV_M && (hart->csr.mstatus & MSTATUS_MPRV))
     return (Priv)BITS(hart->csr.mstatus, 12, 11);
   return hart->priv;
 }
 
-MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* request);
-MemResult riscv_vaddr_access(CpuState* hart, vaddr_t addr, size_t len,
+MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *request);
+MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
                              MemAccessType type, word_t write_data,
                              Priv privilege);
-MemResult riscv_atomic_prepare(CpuState* hart, vaddr_t addr, size_t len,
-                               MemAccessType type, MemTarget* target);
-bool riscv_read_pte(CpuState* hart, paddr_t addr, word_t* value);
+MemResult riscv_atomic_prepare(CpuState *hart, vaddr_t addr, size_t len,
+                               MemAccessType type, MemTarget *target);
+bool riscv_read_pte(CpuState *hart, paddr_t addr, word_t *value);
 
-static inline MemResult riscv_ifetch(CpuState* hart, vaddr_t addr, size_t len) {
+static inline MemResult riscv_ifetch(CpuState *hart, vaddr_t addr, size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemIFetch, 0, hart->priv);
 }
-static inline MemResult riscv_load(CpuState* hart, vaddr_t addr, size_t len) {
+static inline MemResult riscv_load(CpuState *hart, vaddr_t addr, size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemRead, 0,
                             riscv_effective_data_priv(hart));
 }
-static inline MemResult riscv_store(CpuState* hart, vaddr_t addr, size_t len,
+static inline MemResult riscv_store(CpuState *hart, vaddr_t addr, size_t len,
                                     word_t data) {
   return riscv_vaddr_access(hart, addr, len, kMemWrite, data,
                             riscv_effective_data_priv(hart));

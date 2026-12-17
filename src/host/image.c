@@ -5,10 +5,10 @@
  */
 
 #include <common.h>
+#include <common/log.h>
 #include <host/host.h>
 #include <host/image.h>
 #include <memory/paddr.h>
-#include <common/log.h>
 
 /*
  * 镜像加载：自动探测 ELF、zstd 压缩的 RAM 镜像和裸二进制。
@@ -19,20 +19,21 @@
 #include <elf.h>
 #include <zstd.h>
 
-static bool is_zstd(const void* buf, size_t size, const char* path) {
-  if (size >= 4 && memcmp(buf, "\x28\xb5\x2f\xfd", 4) == 0) return true;
-  const char* suffix = strrchr(path, '.');
+static bool is_zstd(const void *buf, size_t size, const char *path) {
+  if (size >= 4 && memcmp(buf, "\x28\xb5\x2f\xfd", 4) == 0)
+    return true;
+  const char *suffix = strrchr(path, '.');
   return suffix &&
          (strcmp(suffix, ".zstd") == 0 || strcmp(suffix, ".zst") == 0);
 }
 
-static bool is_elf(const void* buf, size_t size) {
+static bool is_elf(const void *buf, size_t size) {
   /* Recognize the magic first, so a truncated/wrong-class ELF is rejected
    * rather than silently installed as raw bytes. */
   return size >= SELFMAG && memcmp(buf, ELFMAG, SELFMAG) == 0;
 }
 
-static paddr_t image_load_raw_buf(const void* buf, size_t size,
+static paddr_t image_load_raw_buf(const void *buf, size_t size,
                                   paddr_t load_addr) {
   if (!mem_in_ram(load_addr, size)) {
     Loge("raw image does not fit RAM: %zu bytes @ " FMT_PADDR, size,
@@ -45,9 +46,9 @@ static paddr_t image_load_raw_buf(const void* buf, size_t size,
   return paddr_add(load_addr, size);
 }
 
-static paddr_t image_load_zstd(const void* buf, size_t size,
+static paddr_t image_load_zstd(const void *buf, size_t size,
                                paddr_t load_addr) {
-  ZSTD_DCtx* decoder = ZSTD_createDCtx();
+  ZSTD_DCtx *decoder = ZSTD_createDCtx();
   if (decoder == NULL) {
     Loge("cannot allocate zstd decoder");
     return paddr_from_bits(0);
@@ -101,16 +102,17 @@ static bool file_range(size_t size, uint64_t offset, uint64_t length) {
   return offset <= size && length <= size - offset;
 }
 
-static Elf64_Phdr program_header(const void* buf, const Elf64_Ehdr* eh,
+static Elf64_Phdr program_header(const void *buf, const Elf64_Ehdr *eh,
                                  unsigned i) {
   Elf64_Phdr ph;
   /* File offsets need not have the host alignment of Elf64_Phdr. */
-  memcpy(&ph, (const uint8_t*)buf + eh->e_phoff + (uint64_t)i * eh->e_phentsize,
+  memcpy(&ph,
+         (const uint8_t *)buf + eh->e_phoff + (uint64_t)i * eh->e_phentsize,
          sizeof(ph));
   return ph;
 }
 
-static paddr_t image_load_elf_buf(const void* buf, size_t size,
+static paddr_t image_load_elf_buf(const void *buf, size_t size,
                                   paddr_t load_addr) {
   Elf64_Ehdr eh;
   if (size < sizeof(eh)) {
@@ -135,7 +137,8 @@ static paddr_t image_load_elf_buf(const void* buf, size_t size,
   paddr_t end = load_addr;
   for (unsigned i = 0; i < eh.e_phnum; i++) {
     Elf64_Phdr ph = program_header(buf, &eh, i);
-    if (ph.p_type != PT_LOAD) continue;
+    if (ph.p_type != PT_LOAD)
+      continue;
     if (ph.p_filesz > ph.p_memsz ||
         !file_range(size, ph.p_offset, ph.p_filesz) || ph.p_memsz > SIZE_MAX ||
         (ph.p_memsz &&
@@ -143,7 +146,8 @@ static paddr_t image_load_elf_buf(const void* buf, size_t size,
       Loge("ELF segment %u is outside file/RAM bounds", i);
       return paddr_from_bits(0);
     }
-    if (ph.p_memsz == 0) continue;
+    if (ph.p_memsz == 0)
+      continue;
     has_load = true;
     if (ph.p_paddr + ph.p_memsz > paddr_bits(end))
       end = paddr_from_bits(ph.p_paddr + ph.p_memsz);
@@ -155,10 +159,11 @@ static paddr_t image_load_elf_buf(const void* buf, size_t size,
 
   for (unsigned i = 0; i < eh.e_phnum; i++) {
     Elf64_Phdr ph = program_header(buf, &eh, i);
-    if (ph.p_type != PT_LOAD || ph.p_memsz == 0) continue;
-    uint8_t* dst = mem_host_ptr(paddr_from_bits(ph.p_paddr));
+    if (ph.p_type != PT_LOAD || ph.p_memsz == 0)
+      continue;
+    uint8_t *dst = mem_host_ptr(paddr_from_bits(ph.p_paddr));
     if (ph.p_filesz > 0) {
-      memcpy(dst, (const uint8_t*)buf + ph.p_offset, (size_t)ph.p_filesz);
+      memcpy(dst, (const uint8_t *)buf + ph.p_offset, (size_t)ph.p_filesz);
     }
     if (ph.p_memsz > ph.p_filesz) {
       memset(dst + ph.p_filesz, 0, (size_t)(ph.p_memsz - ph.p_filesz));
@@ -169,10 +174,11 @@ static paddr_t image_load_elf_buf(const void* buf, size_t size,
   return end;
 }
 
-paddr_t image_load(const char* path, paddr_t load_addr) {
-  void* buf = NULL;
+paddr_t image_load(const char *path, paddr_t load_addr) {
+  void *buf = NULL;
   size_t size = 0;
-  if (!host_read_file(path, &buf, &size)) return paddr_from_bits(0);
+  if (!host_read_file(path, &buf, &size))
+    return paddr_from_bits(0);
   paddr_t end;
   if (is_zstd(buf, size, path)) {
     end = image_load_zstd(buf, size, load_addr);

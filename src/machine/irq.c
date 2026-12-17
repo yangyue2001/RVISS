@@ -4,18 +4,18 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include <autoconf.h>
 #include <cpu/cpu.h>
 #include <device/intc/plic.h>
 #include <device/timer/clint.h>
-#include <autoconf.h>
 
 #include "machine.h"
 
 #ifdef CONFIG_HAS_CLINT
-static const Clint* clint;
+static const Clint *clint;
 #endif
 #ifdef CONFIG_HAS_PLIC
-static Plic* plic;
+static Plic *plic;
 static struct {
   bool (*level)(unsigned index);
   unsigned index;
@@ -24,8 +24,8 @@ static struct {
 static int nr_lines;
 #endif
 
-bool machine_connect_irqs(const MachineConfig* cfg,
-                          const MachineDevice* devices) {
+bool machine_connect_irqs(const MachineConfig *cfg,
+                          const MachineDevice *devices) {
 #ifdef CONFIG_HAS_CLINT
   clint = machine_device("clint", NULL);
 #endif
@@ -37,11 +37,12 @@ bool machine_connect_irqs(const MachineConfig* cfg,
   (void)devices;
 #endif
   for (int i = 0; i < cfg->nr_node; i++) {
-    const MachineNode* node = &cfg->node[i];
+    const MachineNode *node = &cfg->node[i];
     const unsigned source = node->irq;
-    if (!source) continue;
+    if (!source)
+      continue;
 #ifdef CONFIG_HAS_PLIC
-    const MachineDevice* dev = &devices[i];
+    const MachineDevice *dev = &devices[i];
     if (plic && dev->part->irq_level && source < PLIC_NR_SOURCES) {
       if (used[source]) {
         fprintf(stderr, "%s: PLIC 源 %u 重复接线\n", cfg->name, source);
@@ -72,7 +73,8 @@ HartInputs machine_sample_inputs(unsigned hart) {
 #endif
 #ifdef CONFIG_HAS_PLIC
   for (int i = 0; i < nr_lines; i++) {
-    if (lines[i].level(lines[i].index)) plic_set_source(plic, lines[i].source);
+    if (lines[i].level(lines[i].index))
+      plic_set_source(plic, lines[i].source);
   }
   inputs.meip = plic && plic_irq_level(plic, 2 * hart);
   inputs.seip = plic && plic_irq_level(plic, 2 * hart + 1);

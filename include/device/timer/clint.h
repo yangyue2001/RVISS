@@ -26,12 +26,12 @@ typedef struct Clint {
   uint32_t msip[CLINT_NHART];
 } Clint;
 
-MemObject clint_init(Clint* dev, unsigned ticks_per_mtime);
+MemObject clint_init(Clint *dev, unsigned ticks_per_mtime);
 
-void clint_tick(Clint* dev);
+void clint_tick(Clint *dev);
 
 /* 只读输出电平；hart 为 CLINT 的 hart 索引。 */
-bool clint_msip_level(const Clint* dev, unsigned hart);
-bool clint_mtip_level(const Clint* dev, unsigned hart);
+bool clint_msip_level(const Clint *dev, unsigned hart);
+bool clint_mtip_level(const Clint *dev, unsigned hart);
 
 #endif /* RVISS_DEVICE_TIMER_CLINT_H */

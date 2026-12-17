@@ -1,10 +1,4 @@
-BasedOnStyle: Google
-IndentWidth: 2
-ColumnLimit: 80
-DerivePointerAlignment: false
-PointerAlignment: Left
-SortIncludes: Never
-ReflowComments: false
+BasedOnStyle: LLVM
 
 # CSR X-macros expand to consecutive entries without semicolons.
 StatementMacros:

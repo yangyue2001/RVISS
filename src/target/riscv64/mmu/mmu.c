@@ -14,10 +14,10 @@
  * 报告 access fault，而不是页表自己的 load/store fault。
  */
 
-_Static_assert(RISCV_SV39_LEVELS* RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
+_Static_assert(RISCV_SV39_LEVELS *RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
                    RISCV_SV39_VA_BITS,
                "Sv39 width");
-_Static_assert(RISCV_SV48_LEVELS* RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
+_Static_assert(RISCV_SV48_LEVELS *RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
                    RISCV_SV48_VA_BITS,
                "Sv48 width");
 _Static_assert(RISCV_PPN_BITS + RISCV_PAGE_SHIFT == RISCV_PA_BITS, "PA width");
@@ -26,7 +26,7 @@ static word_t pte_ppn(word_t pte) {
   return (pte & PTE_PPN) >> RISCV_PTE_PPN_SHIFT;
 }
 
-MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
+MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
   Assert(hart != NULL && req != NULL, "riscv_mmu_translate 参数为空");
   const int levels = satp_paging_levels(hart->csr.satp);
   if (levels <= 0)

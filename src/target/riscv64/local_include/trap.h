@@ -66,26 +66,26 @@ typedef enum {
   INT_CUSTOM_48_FIRST = 0x30,
 
   /* Short spellings matching the SSI/MSI/STI/SEI terminology in the specs. */
-  INT_SSI = 0x01,   // Supervisor software interrupt
-  INT_VSSI = 0x02,  // Virtual supervisor software interrupt(H Extension)
-  INT_MSI = 0x03,   // Machine software interrupt
-  INT_STI = 0x05,   // Supervisor timer interrupt
-  INT_VSTI = 0x06,  // Virtual supervisor timer interrupt(H Extension)
-  INT_MTI = 0x07,   // Machine timer interrupt
-  INT_SEI = 0x09,   // Supervisor external interrupt
-  INT_VSEI = 0x0a,  // Virtual supervisor external interrupt(H Extension)
-  INT_MEI = 0x0b,   // Machine external interrupt
-  INT_SGEI = 0x0c,  // Supervisor guest external interrupt
-  INT_COFI = 0x0d,  //
+  INT_SSI = 0x01,  // Supervisor software interrupt
+  INT_VSSI = 0x02, // Virtual supervisor software interrupt(H Extension)
+  INT_MSI = 0x03,  // Machine software interrupt
+  INT_STI = 0x05,  // Supervisor timer interrupt
+  INT_VSTI = 0x06, // Virtual supervisor timer interrupt(H Extension)
+  INT_MTI = 0x07,  // Machine timer interrupt
+  INT_SEI = 0x09,  // Supervisor external interrupt
+  INT_VSEI = 0x0a, // Virtual supervisor external interrupt(H Extension)
+  INT_MEI = 0x0b,  // Machine external interrupt
+  INT_SGEI = 0x0c, // Supervisor guest external interrupt
+  INT_COFI = 0x0d, //
 } Interrupt;
 
 /* trap/trap.c：统一陷阱入口，返回陷阱处理例程地址 */
-vaddr_t riscv_raise_trap(CpuState* hart, word_t cause, vaddr_t epc,
+vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
                          word_t tval);
 
 /* trap/intr.c：查询当前可响应的最高优先级中断；无则返回 0 */
-word_t riscv_query_intr(const CpuState* hart);
+word_t riscv_query_intr(const CpuState *hart);
 /* WFI 响应单项使能，不受全局使能位控制。 */
-bool riscv_wait_resume(const CpuState* hart);
+bool riscv_wait_resume(const CpuState *hart);
 
 #endif /* RVISS_RISCV64_INTR_H */

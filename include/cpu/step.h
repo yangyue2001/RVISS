@@ -18,6 +18,6 @@ typedef enum {
 } StepResult;
 
 /* 执行一次指令尝试，然后处理可响应中断。WFI 唤醒时先处理可响应中断。 */
-StepResult riscv_step(CpuState* hart);
+StepResult riscv_step(CpuState *hart);
 
 #endif /* RVISS_CPU_STEP_H */

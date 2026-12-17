@@ -13,11 +13,11 @@
 #include <trap.h>
 
 /* Context for one decoded instruction. Helpers may update hart state directly,
- * but stage the next PC here; the execution boundary commits it only on success.
- * A synchronous trap must not leave disallowed architectural writes; any
- * ISA-defined implicit side effects follow that instruction's semantics. */
+ * but stage the next PC here; the execution boundary commits it only on
+ * success. A synchronous trap must not leave disallowed architectural writes;
+ * any ISA-defined implicit side effects follow that instruction's semantics. */
 typedef struct {
-  CpuState* hart;
+  CpuState *hart;
   vaddr_t pc;      /* address of this instruction */
   vaddr_t next_pc; /* sequential by default; committed only after success */
   uint32_t raw_instr;
@@ -29,11 +29,12 @@ typedef struct {
   Exception cause;
 } ExecResult;
 
-static inline void gpr_write(CpuState* hart, uint8_t rd, word_t value) {
-  if (rd != 0) hart->gpr[rd] = value;
+static inline void gpr_write(CpuState *hart, uint8_t rd, word_t value) {
+  if (rd != 0)
+    hart->gpr[rd] = value;
 }
 
-static inline word_t gpr_read(CpuState* hart, uint8_t rs) {
+static inline word_t gpr_read(CpuState *hart, uint8_t rs) {
   return (rs == 0) ? 0 : hart->gpr[rs];
 }
 
@@ -59,7 +60,7 @@ static inline uint64_t xret_restore_xie(uint64_t status, uint64_t xie_bit,
   return status | xpie_bit;
 }
 
-static inline void reservation_clear(CpuState* hart) {
+static inline void reservation_clear(CpuState *hart) {
   hart->reservation_valid = false;
 }
 

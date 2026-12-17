@@ -47,7 +47,7 @@ typedef struct {
 
 /* 实现于 src/target/riscv64/cpu.c */
 CpuFeatures cpu_features(void);
-void cpu_reset(CpuState* hart, vaddr_t reset_pc);
-const char* cpu_priv_name(Priv priv);
+void cpu_reset(CpuState *hart, vaddr_t reset_pc);
+const char *cpu_priv_name(Priv priv);
 
 #endif /* RVISS_CPU_CPU_H */

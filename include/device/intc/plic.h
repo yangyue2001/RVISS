@@ -26,10 +26,10 @@ typedef struct Plic {
   uint32_t busy;
 } Plic;
 
-MemObject plic_init(Plic* plic);
+MemObject plic_init(Plic *plic);
 /* 只读 context 输出电平，不执行 claim。 */
-bool plic_irq_level(const Plic* plic, unsigned context);
+bool plic_irq_level(const Plic *plic, unsigned context);
 /* 源电平为高时每步调用，直到 claim/complete 后才能再次挂起。 */
-void plic_set_source(Plic* plic, unsigned source);
+void plic_set_source(Plic *plic, unsigned source);
 
 #endif /* RVISS_DEVICE_INTC_PLIC_H */

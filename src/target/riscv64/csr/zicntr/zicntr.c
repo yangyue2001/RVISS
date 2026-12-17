@@ -8,17 +8,20 @@
 
 #include <cpu/csr_list.h>
 
-bool csr_check_counter(CpuState* hart, const CsrDesc* csr, bool write) {
+bool csr_check_counter(CpuState *hart, const CsrDesc *csr, bool write) {
   (void)write;
-  if (hart->priv >= PRV_M) return true;
+  if (hart->priv >= PRV_M)
+    return true;
   const unsigned index = (unsigned)(csr->addr - CSR_CYCLE);
   const word_t bit = 1ull << index;
-  if ((hart->csr.mcounteren & bit) == 0) return false;
-  if (hart->priv == PRV_U && (hart->csr.scounteren & bit) == 0) return false;
+  if ((hart->csr.mcounteren & bit) == 0)
+    return false;
+  if (hart->priv == PRV_U && (hart->csr.scounteren & bit) == 0)
+    return false;
   return true;
 }
 
-word_t csr_read_time(CpuState* hart, const CsrDesc* csr) {
+word_t csr_read_time(CpuState *hart, const CsrDesc *csr) {
   (void)csr;
   return hart->inputs.time;
 }

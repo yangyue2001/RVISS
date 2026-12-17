@@ -4,15 +4,15 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <cpu/csr_list.h>
 #include "instr/exec.h"
+#include <cpu/csr_list.h>
 
 #include "csr.h"
 
 typedef enum { CSR_WRITE, CSR_SET, CSR_CLEAR } CsrOperation;
 
 /* CSRRS/CSRRC 根据源寄存器编号判断是否写入，不能用寄存器的值代替。 */
-static ExecResult csr_access(ExecContext* ctx, uint16_t addr, uint8_t rd,
+static ExecResult csr_access(ExecContext *ctx, uint16_t addr, uint8_t rd,
                              CsrOperation operation, word_t src, bool has_src) {
   const bool do_read = operation != CSR_WRITE || rd != 0;
   const bool do_write = operation == CSR_WRITE || has_src;
@@ -31,35 +31,38 @@ static ExecResult csr_access(ExecContext* ctx, uint16_t addr, uint8_t rd,
     /* mip.SEIP 的硬件电平只参与读 rd，不参与置位或清位的写回。 */
     const word_t base = addr == CSR_MIP ? ctx->hart->csr.mip : old;
     word_t value = src;
-    if (operation == CSR_SET) value = base | src;
-    if (operation == CSR_CLEAR) value = base & ~src;
+    if (operation == CSR_SET)
+      value = base | src;
+    if (operation == CSR_CLEAR)
+      value = base & ~src;
     if (!csr_write(ctx->hart, addr, value)) {
       return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
     }
   }
 
-  if (do_read) gpr_write(ctx->hart, rd, old);
+  if (do_read)
+    gpr_write(ctx->hart, rd, old);
   return exec_ok();
 }
 
-ExecResult exec_csrrw(ExecContext* ctx, const CsrRegOperands* op) {
+ExecResult exec_csrrw(ExecContext *ctx, const CsrRegOperands *op) {
   return csr_access(ctx, op->addr, op->rd, CSR_WRITE,
                     gpr_read(ctx->hart, op->rs1), true);
 }
-ExecResult exec_csrrs(ExecContext* ctx, const CsrRegOperands* op) {
+ExecResult exec_csrrs(ExecContext *ctx, const CsrRegOperands *op) {
   return csr_access(ctx, op->addr, op->rd, CSR_SET,
                     gpr_read(ctx->hart, op->rs1), op->rs1 != 0);
 }
-ExecResult exec_csrrc(ExecContext* ctx, const CsrRegOperands* op) {
+ExecResult exec_csrrc(ExecContext *ctx, const CsrRegOperands *op) {
   return csr_access(ctx, op->addr, op->rd, CSR_CLEAR,
                     gpr_read(ctx->hart, op->rs1), op->rs1 != 0);
 }
-ExecResult exec_csrrwi(ExecContext* ctx, const CsrImmOperands* op) {
+ExecResult exec_csrrwi(ExecContext *ctx, const CsrImmOperands *op) {
   return csr_access(ctx, op->addr, op->rd, CSR_WRITE, op->uimm, true);
 }
-ExecResult exec_csrrsi(ExecContext* ctx, const CsrImmOperands* op) {
+ExecResult exec_csrrsi(ExecContext *ctx, const CsrImmOperands *op) {
   return csr_access(ctx, op->addr, op->rd, CSR_SET, op->uimm, op->uimm != 0);
 }
-ExecResult exec_csrrci(ExecContext* ctx, const CsrImmOperands* op) {
+ExecResult exec_csrrci(ExecContext *ctx, const CsrImmOperands *op) {
   return csr_access(ctx, op->addr, op->rd, CSR_CLEAR, op->uimm, op->uimm != 0);
 }

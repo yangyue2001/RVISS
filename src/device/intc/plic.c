@@ -6,10 +6,11 @@
 
 #include <device/intc/plic.h>
 
-static unsigned select_irq(const Plic* plic, unsigned context) {
+static unsigned select_irq(const Plic *plic, unsigned context) {
   unsigned best = 0;
   const uint32_t candidates = plic->pending & plic->enable_bits[context];
-  if (!candidates) return 0;
+  if (!candidates)
+    return 0;
   for (unsigned id = 1; id < PLIC_NR_SOURCES; id++) {
     if ((candidates & (UINT32_C(1) << id)) &&
         plic->priority[id] > plic->priority[best])
@@ -18,15 +19,18 @@ static unsigned select_irq(const Plic* plic, unsigned context) {
   return best;
 }
 
-bool plic_irq_level(const Plic* plic, unsigned context) {
-  if (context >= PLIC_NR_CONTEXTS) return false;
+bool plic_irq_level(const Plic *plic, unsigned context) {
+  if (context >= PLIC_NR_CONTEXTS)
+    return false;
   const unsigned id = select_irq(plic, context);
   return id != 0 && plic->priority[id] > plic->threshold[context];
 }
 
 static bool plic_accepts(size_t offset, size_t len) {
-  if (len != 4 || (offset & 3) != 0) return false;
-  if (offset < 4 * PLIC_NR_SOURCES || offset == 0x1000) return true;
+  if (len != 4 || (offset & 3) != 0)
+    return false;
+  if (offset < 4 * PLIC_NR_SOURCES || offset == 0x1000)
+    return true;
   for (unsigned context = 0; context < PLIC_NR_CONTEXTS; context++) {
     if (offset == 0x2000 + context * 0x80 ||
         offset == 0x200000 + context * 0x1000 ||
@@ -36,9 +40,10 @@ static bool plic_accepts(size_t offset, size_t len) {
   return false;
 }
 
-static bool plic_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
-  Plic* plic = ctx;
-  if (!plic_accepts(offset, len)) return false;
+static bool plic_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
+  Plic *plic = ctx;
+  if (!plic_accepts(offset, len))
+    return false;
   if (offset < 4 * PLIC_NR_SOURCES) {
     store_le_word(dst, len, plic->priority[offset / 4]);
     return true;
@@ -58,7 +63,8 @@ static bool plic_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
     }
     if (offset == 0x200004 + context * 0x1000) {
       const unsigned id = select_irq(plic, context); /* claim 忽略 threshold */
-      if (id != 0) plic->pending &= ~(UINT32_C(1) << id);
+      if (id != 0)
+        plic->pending &= ~(UINT32_C(1) << id);
       store_le_word(dst, len, id);
       return true;
     }
@@ -67,18 +73,20 @@ static bool plic_read(void* ctx, size_t offset, size_t len, uint8_t* dst) {
 }
 
 /* All read side effects are local to the register/FIFO state in this struct. */
-static bool plic_peek(void* ctx, size_t offset, size_t len, uint8_t* dst) {
-  Plic snapshot = *(const Plic*)ctx;
+static bool plic_peek(void *ctx, size_t offset, size_t len, uint8_t *dst) {
+  Plic snapshot = *(const Plic *)ctx;
   return plic_read(&snapshot, offset, len, dst);
 }
 
-static bool plic_write(void* ctx, size_t offset, size_t len,
-                       const uint8_t* src) {
-  Plic* plic = ctx;
-  if (!plic_accepts(offset, len)) return false;
+static bool plic_write(void *ctx, size_t offset, size_t len,
+                       const uint8_t *src) {
+  Plic *plic = ctx;
+  if (!plic_accepts(offset, len))
+    return false;
   const uint32_t data = (uint32_t)load_le_word(src, len);
   if (offset < 4 * PLIC_NR_SOURCES) {
-    if (offset != 0) plic->priority[offset / 4] = data & 7u;
+    if (offset != 0)
+      plic->priority[offset / 4] = data & 7u;
   }
   for (unsigned context = 0; context < PLIC_NR_CONTEXTS; context++) {
     if (offset == 0x2000 + context * 0x80)
@@ -88,13 +96,14 @@ static bool plic_write(void* ctx, size_t offset, size_t len,
     if (offset == 0x200004 + context * 0x1000 && data > 0 &&
         data < PLIC_NR_SOURCES) {
       const uint32_t bit = UINT32_C(1) << data;
-      if (plic->enable_bits[context] & bit) plic->busy &= ~bit;
+      if (plic->enable_bits[context] & bit)
+        plic->busy &= ~bit;
     }
   }
   return true;
 }
 
-MemObject plic_init(Plic* plic) {
+MemObject plic_init(Plic *plic) {
   Assert(plic != NULL, "PLIC 为空");
   *plic = (Plic){0};
   return (MemObject){
@@ -106,11 +115,13 @@ MemObject plic_init(Plic* plic) {
   };
 }
 
-void plic_set_source(Plic* plic, unsigned source) {
+void plic_set_source(Plic *plic, unsigned source) {
   Assert(plic != NULL, "PLIC 为空");
-  if (source == 0 || source >= PLIC_NR_SOURCES) return;
+  if (source == 0 || source >= PLIC_NR_SOURCES)
+    return;
   const uint32_t bit = UINT32_C(1) << source;
-  if (plic->busy & bit) return;
+  if (plic->busy & bit)
+    return;
   plic->pending |= bit;
   plic->busy |= bit;
 }

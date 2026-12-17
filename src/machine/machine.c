@@ -5,11 +5,11 @@
  */
 
 #include <common.h>
+#include <common/log.h>
 #include <cpu/cpu.h>
 #include <cpu/step.h>
-#include <memory/region.h>
 #include <memory/paddr.h>
-#include <common/log.h>
+#include <memory/region.h>
 
 #include "machine.h"
 
@@ -26,10 +26,10 @@ static struct {
   bool halted;
   CpuState harts[MACHINE_HART_MAX];
   MachineDevice devices[MACHINE_NODE_MAX];
-  struct Uart16550* console;
+  struct Uart16550 *console;
 } machine;
 
-const MachineConfig* machine_config(void) { return &machine.config; }
+const MachineConfig *machine_config(void) { return &machine.config; }
 
 MachineStats machine_stats(void) { return machine.stats; }
 
@@ -41,16 +41,16 @@ uint64_t machine_tick_hz(void) {
   return (uint64_t)machine.config.timebase_hz * MACHINE_TICKS_PER_MTIME;
 }
 
-struct Uart16550* machine_console_uart(void) {
+struct Uart16550 *machine_console_uart(void) {
   return machine.console;
 }
 
-const CpuState* machine_hart(unsigned index) {
+const CpuState *machine_hart(unsigned index) {
   return index < machine.config.hart_count ? &machine.harts[index] : NULL;
 }
 
 static struct {
-  const BoardPart* part;
+  const BoardPart *part;
   unsigned instances;
 } parts[MACHINE_PART_MAX];
 static int nr_parts;
@@ -62,14 +62,15 @@ static struct {
 } tickers[MACHINE_NODE_MAX];
 static int nr_tickers;
 
-static int part_index(const char* name) {
+static int part_index(const char *name) {
   for (int i = 0; i < nr_parts; i++) {
-    if (strcmp(parts[i].part->type, name) == 0) return i;
+    if (strcmp(parts[i].part->type, name) == 0)
+      return i;
   }
   return -1;
 }
 
-void machine_add_part(const BoardPart* part) {
+void machine_add_part(const BoardPart *part) {
   Assert(part != NULL && part->type != NULL && part->init != NULL &&
              part->mmio_size,
          "板卡部件不完整");
@@ -79,16 +80,16 @@ void machine_add_part(const BoardPart* part) {
   nr_parts++;
 }
 
-void* machine_device(const char* type, const char* id) {
+void *machine_device(const char *type, const char *id) {
   for (int i = 0; i < machine.config.nr_node; i++) {
-    const MachineNode* node = &machine.config.node[i];
+    const MachineNode *node = &machine.config.node[i];
     if (strcmp(node->type, type) == 0 && (!id || strcmp(node->id, id) == 0))
       return machine.devices[i].ctx;
   }
   return NULL;
 }
 
-static bool machine_register(const MachineConfig* cfg) {
+static bool machine_register(const MachineConfig *cfg) {
   Assert(cfg->nr_node >= 0 && cfg->nr_node <= MACHINE_NODE_MAX,
          "板卡设备数量非法");
   if (!mem_init(cfg->ram_base, cfg->ram_size) ||
@@ -98,12 +99,13 @@ static bool machine_register(const MachineConfig* cfg) {
   }
 
   nr_tickers = 0;
-  for (int i = 0; i < nr_parts; i++) parts[i].instances = 0;
+  for (int i = 0; i < nr_parts; i++)
+    parts[i].instances = 0;
 
   /* 按清单顺序映射，和链接顺序无关。 */
   for (int i = 0; i < cfg->nr_node; i++) {
-    const MachineNode* node = &cfg->node[i];
-    const char* name = node->type;
+    const MachineNode *node = &cfg->node[i];
+    const char *name = node->type;
     for (int j = 0; j < i; j++) {
       if (node->id[0] && strcmp(node->id, cfg->node[j].id) == 0) {
         fprintf(stderr, "%s: 重复的设备 id %s\n", cfg->name, node->id);
@@ -115,7 +117,7 @@ static bool machine_register(const MachineConfig* cfg) {
       fprintf(stderr, "%s: 当前构建没有设备 %s\n", cfg->name, name);
       return false;
     }
-    const BoardPart* part = parts[p].part;
+    const BoardPart *part = parts[p].part;
     const unsigned index = parts[p].instances;
     if (index >= part->max_instances) {
       fprintf(stderr, "%s: %s 最多支持 %u 个实例\n", cfg->name, name,
@@ -140,7 +142,7 @@ static bool machine_register(const MachineConfig* cfg) {
   return true;
 }
 
-bool machine_init(const MachineConfig* cfg) {
+bool machine_init(const MachineConfig *cfg) {
   if (cfg->hart_count != 1) {
     fprintf(stderr, "%s: 当前仅支持一个 hart，收到 %u\n", cfg->name,
             cfg->hart_count);
@@ -158,8 +160,9 @@ bool machine_init(const MachineConfig* cfg) {
     cpu_reset(&machine.harts[i], cfg->reset_pc);
     machine.harts[i].csr.mhartid = i;
   }
-  if (!machine_register(&machine.config)) return false;
-  const char* id = cfg->console[0] ? cfg->console : NULL;
+  if (!machine_register(&machine.config))
+    return false;
+  const char *id = cfg->console[0] ? cfg->console : NULL;
   machine.console = machine_device("uart16550", id);
   if (id && !machine.console) {
     fprintf(stderr, "%s: 找不到控制台 UART %s\n", cfg->name, id);
@@ -176,16 +179,19 @@ void machine_shutdown(void) {
 }
 
 bool machine_advance_time(void) {
-  if (machine.halted) return false;
+  if (machine.halted)
+    return false;
   machine.stats.ticks++;
-  for (int i = 0; i < nr_tickers; i++) tickers[i].tick(tickers[i].index);
+  for (int i = 0; i < nr_tickers; i++)
+    tickers[i].tick(tickers[i].index);
   return !machine.halted;
 }
 
 StepResult machine_step_hart(void) {
-  CpuState* hart = &machine.harts[0];
+  CpuState *hart = &machine.harts[0];
   hart->inputs = machine_sample_inputs(0);
   const StepResult step = riscv_step(hart);
-  if (step == STEP_RETIRED) machine.stats.retired++;
+  if (step == STEP_RETIRED)
+    machine.stats.retired++;
   return step;
 }

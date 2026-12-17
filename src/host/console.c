@@ -4,16 +4,16 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include <common/log.h>
 #include <device/char/uart16550.h>
 #include <host/host.h>
-#include <common/log.h>
 
 #include "../machine/machine.h"
 
-static Uart16550* console_uart;
+static Uart16550 *console_uart;
 static unsigned polls_until_read;
 
-static void uart_transmit(void* opaque, uint8_t byte) {
+static void uart_transmit(void *opaque, uint8_t byte) {
   (void)opaque;
   putchar(byte);
   fflush(stdout);
@@ -21,13 +21,15 @@ static void uart_transmit(void* opaque, uint8_t byte) {
 
 void host_console_init(void) {
   console_uart = machine_console_uart();
-  if (console_uart) console_uart->transmit = uart_transmit;
+  if (console_uart)
+    console_uart->transmit = uart_transmit;
   polls_until_read = 0;
 }
 
 bool host_console_poll(void) {
-  Uart16550* uart = console_uart;
-  if (!uart || uart16550_loopback(uart)) return true;
+  Uart16550 *uart = console_uart;
+  if (!uart || uart16550_loopback(uart))
+    return true;
   /* 限制宿主系统调用频率。每 1024 步查询一次 stdin。 */
   if (polls_until_read) {
     polls_until_read--;
@@ -40,6 +42,7 @@ bool host_console_poll(void) {
     Loge("UART host input failed");
     return false;
   }
-  for (int i = 0; i < count; i++) uart16550_receive(uart, bytes[i]);
+  for (int i = 0; i < count; i++)
+    uart16550_receive(uart, bytes[i]);
   return true;
 }

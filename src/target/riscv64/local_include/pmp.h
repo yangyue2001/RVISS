@@ -7,8 +7,8 @@
 #ifndef RVISS_RISCV64_PMP_H
 #define RVISS_RISCV64_PMP_H
 
-#include <common.h>
 #include "access.h"
+#include <common.h>
 
 typedef enum {
   PMP_READ = 1 << 0,
@@ -26,7 +26,7 @@ typedef enum {
   PMP_AMATCH_NAPOT /* Naturally aligned power-of-two region */
 } PmpAm;
 
-bool riscv_pmp_check(const CpuState* hart, paddr_t addr, size_t len,
+bool riscv_pmp_check(const CpuState *hart, paddr_t addr, size_t len,
                      MemAccessType type, Priv privilege);
 
 #endif

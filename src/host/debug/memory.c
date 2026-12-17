@@ -7,8 +7,9 @@
 #include <host/host.h>
 #include <memory/paddr.h>
 
-bool host_mem_peek(paddr_t addr, int len, word_t* value) {
-  if (len != 1 && len != 2 && len != 4 && len != 8) return false;
+bool host_mem_peek(paddr_t addr, int len, word_t *value) {
+  if (len != 1 && len != 2 && len != 4 && len != 8)
+    return false;
   MemTarget target;
   uint8_t bytes[sizeof(word_t)];
   if (!paddr_prepare(addr, (size_t)len, &target) ||

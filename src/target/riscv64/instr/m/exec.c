@@ -7,14 +7,18 @@
 #include "instr/exec.h"
 
 static word_t div_signed(word_t a, word_t b) {
-  if (b == 0) return UINT64_MAX;
-  if (a == UINT64_C(0x8000000000000000) && b == UINT64_MAX) return a;
+  if (b == 0)
+    return UINT64_MAX;
+  if (a == UINT64_C(0x8000000000000000) && b == UINT64_MAX)
+    return a;
   return (word_t)((sword_t)a / (sword_t)b);
 }
 
 static word_t rem_signed(word_t a, word_t b) {
-  if (b == 0) return a;
-  if (a == UINT64_C(0x8000000000000000) && b == UINT64_MAX) return 0;
+  if (b == 0)
+    return a;
+  if (a == UINT64_C(0x8000000000000000) && b == UINT64_MAX)
+    return 0;
   return (word_t)((sword_t)a % (sword_t)b);
 }
 
@@ -27,16 +31,20 @@ static word_t rem_unsigned(word_t a, word_t b) { return b == 0 ? a : a % b; }
 static word_t word_div(word_t a, word_t b) {
   const int32_t lhs = (int32_t)a;
   const int32_t rhs = (int32_t)b;
-  if (rhs == 0) return UINT64_MAX;
-  if (lhs == INT32_MIN && rhs == -1) return (word_t)(sword_t)lhs;
+  if (rhs == 0)
+    return UINT64_MAX;
+  if (lhs == INT32_MIN && rhs == -1)
+    return (word_t)(sword_t)lhs;
   return (word_t)(sword_t)(lhs / rhs);
 }
 
 static word_t word_rem(word_t a, word_t b) {
   const int32_t lhs = (int32_t)a;
   const int32_t rhs = (int32_t)b;
-  if (rhs == 0) return (word_t)(sword_t)lhs;
-  if (lhs == INT32_MIN && rhs == -1) return 0;
+  if (rhs == 0)
+    return (word_t)(sword_t)lhs;
+  if (lhs == INT32_MIN && rhs == -1)
+    return 0;
   return (word_t)(sword_t)(lhs % rhs);
 }
 
@@ -54,47 +62,47 @@ static word_t word_remu(word_t a, word_t b) {
   return (word_t)(sword_t)(int32_t)result;
 }
 
-static inline ExecResult exec_int(ExecContext* ctx, uint8_t rd, word_t value) {
+static inline ExecResult exec_int(ExecContext *ctx, uint8_t rd, word_t value) {
   gpr_write(ctx->hart, rd, value);
   return exec_ok();
 }
 
-ExecResult exec_div(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_div(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       div_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_divu(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_divu(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       div_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_rem(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_rem(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       rem_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_remu(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_remu(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       rem_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_divw(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_divw(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       word_div(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_divuw(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_divuw(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       word_divu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_remw(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_remw(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       word_rem(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
-ExecResult exec_remuw(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_remuw(ExecContext *ctx, const ROperands *op) {
   return exec_int(
       ctx, op->rd,
       word_remu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));

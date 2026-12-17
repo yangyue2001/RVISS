@@ -24,14 +24,14 @@
 /* 立即数（I/S/B/U/J 五种重排方式） */
 #define IMM_I(i) ((sword_t)SEXT(BITS(i, 31, 20), 12))
 #define IMM_S(i) ((sword_t)SEXT((BITS(i, 31, 25) << 5) | BITS(i, 11, 7), 12))
-#define IMM_B(i)                                                     \
-  ((sword_t)SEXT((BITS(i, 31, 31) << 12) | (BITS(i, 7, 7) << 11) |   \
-                     (BITS(i, 30, 25) << 5) | (BITS(i, 11, 8) << 1), \
+#define IMM_B(i)                                                               \
+  ((sword_t)SEXT((BITS(i, 31, 31) << 12) | (BITS(i, 7, 7) << 11) |             \
+                     (BITS(i, 30, 25) << 5) | (BITS(i, 11, 8) << 1),           \
                  13))
 #define IMM_U(i) ((sword_t)(int32_t)((uint32_t)(i)&0xfffff000u))
-#define IMM_J(i)                                                       \
-  ((sword_t)SEXT((BITS(i, 31, 31) << 20) | (BITS(i, 19, 12) << 12) |   \
-                     (BITS(i, 20, 20) << 11) | (BITS(i, 30, 21) << 1), \
+#define IMM_J(i)                                                               \
+  ((sword_t)SEXT((BITS(i, 31, 31) << 20) | (BITS(i, 19, 12) << 12) |           \
+                     (BITS(i, 20, 20) << 11) | (BITS(i, 30, 21) << 1),         \
                  21))
 
 /* 加载结果的扩展方式：属于 ISA 语义，不属于 RTL */

@@ -10,7 +10,7 @@
 
 static Clint clint;
 
-static MemObject clint_create(const MachineNode* node, unsigned index) {
+static MemObject clint_create(const MachineNode *node, unsigned index) {
   (void)node;
   (void)index;
   return clint_init(&clint, MACHINE_TICKS_PER_MTIME);

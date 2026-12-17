@@ -6,7 +6,7 @@
 
 #include "instr/exec.h"
 
-ExecResult exec_brev8(ExecContext* ctx, const UnaryOperands* op) {
+ExecResult exec_brev8(ExecContext *ctx, const UnaryOperands *op) {
   word_t value = gpr_read(ctx->hart, op->rs1);
   /* 在每个字节内依次交换相邻的 1、2、4 位组。 */
   const word_t bits = UINT64_C(0x5555555555555555);
@@ -19,21 +19,21 @@ ExecResult exec_brev8(ExecContext* ctx, const UnaryOperands* op) {
   return exec_ok();
 }
 
-ExecResult exec_pack(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_pack(ExecContext *ctx, const ROperands *op) {
   word_t value = (gpr_read(ctx->hart, op->rs2) << 32) |
                  (uint32_t)gpr_read(ctx->hart, op->rs1);
   gpr_write(ctx->hart, op->rd, value);
   return exec_ok();
 }
 
-ExecResult exec_packh(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_packh(ExecContext *ctx, const ROperands *op) {
   const uint8_t lo = gpr_read(ctx->hart, op->rs1),
                 hi = gpr_read(ctx->hart, op->rs2);
   gpr_write(ctx->hart, op->rd, ((word_t)hi << 8) | lo);
   return exec_ok();
 }
 
-ExecResult exec_packw(ExecContext* ctx, const ROperands* op) {
+ExecResult exec_packw(ExecContext *ctx, const ROperands *op) {
   const uint16_t lo = gpr_read(ctx->hart, op->rs1),
                  hi = gpr_read(ctx->hart, op->rs2);
   const uint32_t value = ((uint32_t)hi << 16) | lo;

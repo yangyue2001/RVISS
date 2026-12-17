@@ -13,13 +13,13 @@
 #include <autoconf.h>
 
 /* mstatus 中允许通过 sstatus 写入的位。 */
-#define MSTATUS_S_WRITE_MASK                                             \
-  (MSTATUS_SIE | MSTATUS_SPIE | MSTATUS_SPP | MSTATUS_FS | MSTATUS_SUM | \
+#define MSTATUS_S_WRITE_MASK                                                   \
+  (MSTATUS_SIE | MSTATUS_SPIE | MSTATUS_SPP | MSTATUS_FS | MSTATUS_SUM |       \
    MSTATUS_MXR)
-#define MSTATUS_WRITE_MASK                                           \
-  (MSTATUS_S_WRITE_MASK | MSTATUS_MIE | MSTATUS_MPIE | MSTATUS_MPP | \
+#define MSTATUS_WRITE_MASK                                                     \
+  (MSTATUS_S_WRITE_MASK | MSTATUS_MIE | MSTATUS_MPIE | MSTATUS_MPP |           \
    MSTATUS_MPRV | MSTATUS_TVM | MSTATUS_TW | MSTATUS_TSR)
-#define MSTATUS_READ_MASK \
+#define MSTATUS_READ_MASK                                                      \
   (MSTATUS_WRITE_MASK | MSTATUS_UXL | MSTATUS_SXL | MSTATUS_SD)
 /* Zicboz、Svpbmt、Sstc 尚未实现，对应的使能位只读为零。 */
 #define MENVCFG_MASK MENVCFG_FIOM
@@ -35,7 +35,7 @@
 #define MEDELEG_WRITE_MASK MEDELEG_READ_MASK
 #define MIDELEG_READ_MASK (MIP_SSIP | MIP_STIP | MIP_SEIP)
 #define MIDELEG_WRITE_MASK MIDELEG_READ_MASK
-#define MIE_READ_MASK \
+#define MIE_READ_MASK                                                          \
   (MIP_SSIP | MIP_MSIP | MIP_STIP | MIP_MTIP | MIP_SEIP | MIP_MEIP)
 #define MIE_WRITE_MASK MIE_READ_MASK
 
@@ -51,13 +51,13 @@
 #define MCOUNTINHIBIT_READ_MASK (MCOUNTINHIBIT_CY | MCOUNTINHIBIT_IR)
 #define MCOUNTINHIBIT_WRITE_MASK MCOUNTINHIBIT_READ_MASK
 
-word_t csr_read_mstatus(CpuState* hart, const CsrDesc* csr);
-void csr_write_mstatus(CpuState* hart, const CsrDesc* csr, word_t value);
-void csr_init_mstatus(CpuState* hart, const CsrDesc* csr);
-void csr_write_mcause(CpuState* hart, const CsrDesc* csr, word_t value);
-word_t csr_read_mip(CpuState* hart, const CsrDesc* csr);
-word_t csr_read_pmp(CpuState* hart, const CsrDesc* csr);
-void csr_write_pmp(CpuState* hart, const CsrDesc* csr, word_t value);
-word_t csr_read_misa(CpuState* hart, const CsrDesc* csr);
+word_t csr_read_mstatus(CpuState *hart, const CsrDesc *csr);
+void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value);
+void csr_init_mstatus(CpuState *hart, const CsrDesc *csr);
+void csr_write_mcause(CpuState *hart, const CsrDesc *csr, word_t value);
+word_t csr_read_mip(CpuState *hart, const CsrDesc *csr);
+word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr);
+void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value);
+word_t csr_read_misa(CpuState *hart, const CsrDesc *csr);
 
 #endif

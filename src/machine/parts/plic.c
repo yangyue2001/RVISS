@@ -8,7 +8,7 @@
 
 #include "../machine.h"
 
-static MemObject plic_create(const MachineNode* node, unsigned index) {
+static MemObject plic_create(const MachineNode *node, unsigned index) {
   static Plic plic;
   (void)node;
   (void)index;

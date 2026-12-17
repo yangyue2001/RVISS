@@ -19,8 +19,8 @@
 #define UART16550_FIFO_SIZE 16
 
 typedef struct Uart16550 {
-  void (*transmit)(void* opaque, uint8_t byte);
-  void* transmit_opaque;
+  void (*transmit)(void *opaque, uint8_t byte);
+  void *transmit_opaque;
   unsigned reg_shift;
   uint8_t dll, dlm, ier, fcr, lcr, mcr, scr, msr;
   uint8_t fifo[UART16550_FIFO_SIZE], head, count;
@@ -31,12 +31,12 @@ typedef struct Uart16550 {
 } Uart16550;
 
 /* tick_hz 是模拟时间的单位频率，input_hz 是串口分频器的输入频率。 */
-MemObject uart16550_init(Uart16550* uart, uint64_t tick_hz, uint32_t input_hz);
+MemObject uart16550_init(Uart16550 *uart, uint64_t tick_hz, uint32_t input_hz);
 
-void uart16550_tick(Uart16550* uart);
-bool uart16550_receive(Uart16550* uart, uint8_t byte);
-unsigned uart16550_rx_capacity(const Uart16550* uart);
-bool uart16550_loopback(const Uart16550* uart);
-bool uart16550_irq_pending(const Uart16550* uart);
+void uart16550_tick(Uart16550 *uart);
+bool uart16550_receive(Uart16550 *uart, uint8_t byte);
+unsigned uart16550_rx_capacity(const Uart16550 *uart);
+bool uart16550_loopback(const Uart16550 *uart);
+bool uart16550_irq_pending(const Uart16550 *uart);
 
 #endif /* RVISS_DEVICE_CHAR_UART16550_H */

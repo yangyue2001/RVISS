@@ -224,12 +224,12 @@
 /* ---- mtvec (0x305) ---- */
 #define MTVEC_MODE (3ull << 0) /* MODE field [1:0]: 0=direct, 1=vectored */
 #define MTVEC_MODE_DIRECT (0ull << 0) /* all traps jump to BASE */
-#define MTVEC_MODE_VECTORED \
+#define MTVEC_MODE_VECTORED                                                    \
   (1ull << 0)                /* interrupts jump to BASE + 4 x cause */
 #define MTVEC_BASE (~0x3ull) /* base address [63:2], 4-byte aligned */
 
 /* ---- medeleg (0x302) ---- */
-#define MEDELEG_INST_ADDR_MISALIGNED \
+#define MEDELEG_INST_ADDR_MISALIGNED                                           \
   (1ull << 0)                                 /* misaligned instruction fetch */
 #define MEDELEG_INST_ACCESS_FAULT (1ull << 1) /* instruction access fault */
 #define MEDELEG_ILLEGAL_INST (1ull << 2)      /* illegal instruction */
@@ -328,7 +328,7 @@
 /* ---- mcountinhibit (0x320) : counter increment inhibit, no TM bit ---- */
 #define MCOUNTINHIBIT_CY (1ull << 0) /* inhibit cycle counter increment */
 #define MCOUNTINHIBIT_IR (1ull << 2) /* inhibit instret counter increment */
-#define MCOUNTINHIBIT_HPM3 \
+#define MCOUNTINHIBIT_HPM3                                                     \
   (1ull << 3) /* hpmcounter3-31 inhibit, one bit each */
 #define MCOUNTINHIBIT_HPM4 (1ull << 4)
 #define MCOUNTINHIBIT_HPM5 (1ull << 5)
@@ -386,7 +386,7 @@
 #define MINSTRETCFG_OF (1ull << 63)    /* read-only 0 */
 
 /* ---- mcause (0x342) ---- */
-#define MCAUSE_INTERRUPT \
+#define MCAUSE_INTERRUPT                                                       \
   (1ull << 63) /* 1 = interrupt, 0 = exception; RV32: bit 31 */
 #define MCAUSE_CODE ((1ull << 63) - 1) /* exception/interrupt code [62:0] */
 
@@ -406,7 +406,7 @@
 #define MENVCFG_DTE (1ull << 59)          /* Ssdbltrp: double trap enable */
 #define MENVCFG_CDE (1ull << 60)  /* Smcdeleg: counter delegation enable */
 #define MENVCFG_ADUE (1ull << 61) /* Svadu: hardware A/D update enable */
-#define MENVCFG_PBMTE \
+#define MENVCFG_PBMTE                                                          \
   (1ull << 62)                    /* Svpbmt: page-based memory types enable    \
                                    */
 #define MENVCFG_STCE (1ull << 63) /* Sstc: stimecmp enable */
@@ -492,13 +492,13 @@
 #define MCTRCTL_DIRCALLINH (1ull << 41) /* inhibit recording direct calls */
 #define MCTRCTL_INDJMPINH (1ull << 42)  /* inhibit recording indirect jumps */
 #define MCTRCTL_DIRJMPINH (1ull << 43)  /* inhibit recording direct jumps */
-#define MCTRCTL_CORSWAPINH \
+#define MCTRCTL_CORSWAPINH                                                     \
   (1ull << 44)                      /* inhibit recording co-routine swaps      \
                                      */
 #define MCTRCTL_RETINH (1ull << 45) /* inhibit recording returns */
-#define MCTRCTL_INDLJMPINH \
+#define MCTRCTL_INDLJMPINH                                                     \
   (1ull << 46) /* inhibit other indirect jumps (linkage) */
-#define MCTRCTL_DIRLJMPINH \
+#define MCTRCTL_DIRLJMPINH                                                     \
   (1ull << 47)                        /* inhibit other direct jumps (linkage) */
 #define MCTRCTL_CUSTOM (0xFull << 60) /* custom use [63:60] */
 

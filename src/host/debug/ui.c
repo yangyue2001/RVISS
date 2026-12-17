@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include "../../machine/machine.h"
 #include <common.h>
 #include <host/host.h>
-#include "../../machine/machine.h"
 #include <host/monitor.h>
 
 #include <signal.h>
@@ -20,14 +20,14 @@
  * TODO(M8)：表达式求值、watchpoint、断点、反汇编。
  */
 
-static const char* const abi_name[32] = {
+static const char *const abi_name[32] = {
     "zero", "ra", "sp", "gp", "tp",  "t0",  "t1", "t2", "s0", "s1", "a0",
     "a1",   "a2", "a3", "a4", "a5",  "a6",  "a7", "s2", "s3", "s4", "s5",
     "s6",   "s7", "s8", "s9", "s10", "s11", "t3", "t4", "t5", "t6",
 };
 
 static void print_regs(void) {
-  const CpuState* hart = machine_hart(0);
+  const CpuState *hart = machine_hart(0);
   printf("pc = " FMT_VADDR "  priv = %s\n", vaddr_bits(hart->pc),
          cpu_priv_name(hart->priv));
   for (int i = 0; i < 32; i++) {
@@ -36,7 +36,7 @@ static void print_regs(void) {
   }
 }
 
-static void cmd_x(const char* arg) {
+static void cmd_x(const char *arg) {
   const paddr_t addr = paddr_from_bits(strtoull(arg, NULL, 0));
   for (int row = 0; row < 4; row++) {
     const paddr_t row_addr = paddr_add(addr, (size_t)row * 16);
@@ -78,26 +78,30 @@ static RunReason debug_run(uint64_t budget) {
 bool ui_mainloop(void) {
   char line[128];
 
-  printf(
-      "rviss 交互调试器：c=继续 Ctrl+C=暂停 si=单步 info r=寄存器 x=查内存 "
-      "q=退出\n");
+  printf("rviss 交互调试器：c=继续 Ctrl+C=暂停 si=单步 info r=寄存器 x=查内存 "
+         "q=退出\n");
 
   for (;;) {
     printf("(rviss) ");
     fflush(stdout);
 
-    if (fgets(line, sizeof(line), stdin) == NULL) return !ferror(stdin);
+    if (fgets(line, sizeof(line), stdin) == NULL)
+      return !ferror(stdin);
     line[strcspn(line, "\n")] = '\0';
 
-    if (line[0] == '\0') continue;
+    if (line[0] == '\0')
+      continue;
 
     const bool step = strcmp(line, "si") == 0 || strncmp(line, "si ", 3) == 0;
     if (strcmp(line, "c") == 0 || step) {
       uint64_t n = step ? 1 : UINT64_MAX;
-      if (step && line[2]) n = strtoull(line + 3, NULL, 0);
+      if (step && line[2])
+        n = strtoull(line + 3, NULL, 0);
       const RunReason reason = debug_run(n);
-      if (reason == RUN_ERROR) return false;
-      if (reason == RUN_HALTED) return true;
+      if (reason == RUN_ERROR)
+        return false;
+      if (reason == RUN_HALTED)
+        return true;
     } else if (strcmp(line, "info r") == 0) {
       print_regs();
     } else if (line[0] == 'x' && line[1] == ' ') {

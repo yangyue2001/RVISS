@@ -7,14 +7,14 @@
 #include "trap.h"
 
 #include <common.h>
-#include <cpu/cpu.h>
 #include <common/log.h>
+#include <cpu/cpu.h>
 
 #include "csr.h"
 #include "csr/priv-m/encoding.h"
 
 /* trap 目标只由 ISA 决定；设备不读取 CPU 的私有 CSR。 */
-vaddr_t riscv_raise_trap(CpuState* hart, word_t cause, vaddr_t epc,
+vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
                          word_t tval) {
   bool is_intr = (cause & MCAUSE_INTERRUPT) != 0;
   word_t code = cause & MCAUSE_CODE;
@@ -45,7 +45,8 @@ vaddr_t riscv_raise_trap(CpuState* hart, word_t cause, vaddr_t epc,
   }
   hart->csr.mstatus = status;
   vaddr_t target = vaddr_from_bits(vector & ~3ull);
-  if ((vector & 3) == 1 && is_intr) target = vaddr_add(target, 4 * code);
+  if ((vector & 3) == 1 && is_intr)
+    target = vaddr_add(target, 4 * code);
   LogTrap("trap: %s=%lu epc=" FMT_VADDR " -> " FMT_VADDR " (priv -> %s)",
           is_intr ? "intr" : "exc", code, vaddr_bits(epc), vaddr_bits(target),
           cpu_priv_name(hart->priv));

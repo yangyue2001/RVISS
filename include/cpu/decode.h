@@ -36,10 +36,10 @@ typedef union {
   FpStoreOperands fp_store;
 } ExecOperands;
 
-typedef ExecResult (*EHelper)(ExecContext* ctx, const ExecOperands* operands);
+typedef ExecResult (*EHelper)(ExecContext *ctx, const ExecOperands *operands);
 
 /* 匹配后提取操作数。返回 false 表示保留编码，不再尝试其他表项。 */
-typedef bool (*DHelper)(uint32_t instr, ExecOperands* operands);
+typedef bool (*DHelper)(uint32_t instr, ExecOperands *operands);
 
 typedef struct {
   EHelper exec;
@@ -48,8 +48,8 @@ typedef struct {
 
 /* INSTR(name, pattern, decode, exec) 指定两个可独立复用的函数。 */
 typedef struct {
-  const char* name;
-  const char* pattern;
+  const char *name;
+  const char *pattern;
   uint32_t key, mask;
   DHelper decode; /* NONE 对应 NULL，匹配后无需提取操作数 */
   EHelper exec;
@@ -57,6 +57,6 @@ typedef struct {
 
 void riscv_decode_init(void);
 /* 输入取到的 16 或 32 位原码；false 表示非法指令。 */
-bool riscv_decode(uint32_t instr, Decode* s);
+bool riscv_decode(uint32_t instr, Decode *s);
 
 #endif /* RVISS_CPU_DECODE_H */

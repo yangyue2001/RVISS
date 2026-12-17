@@ -4,24 +4,24 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <cpu/cpu.h>
-#include <inttypes.h>
-#include <host/monitor.h>
-#include <host/config.h>
 #include <common/log.h>
+#include <cpu/cpu.h>
+#include <host/config.h>
+#include <host/monitor.h>
+#include <inttypes.h>
 
 #include "../machine/machine.h"
 
 RunReason monitor_execute(uint64_t budget) {
   const RunResult run = host_run_steps(budget);
 #ifdef CONFIG_DEBUG
-  static const char* const reason[] = {
+  static const char *const reason[] = {
       [RUN_BUDGET_EXHAUSTED] = "BUDGET_EXHAUSTED",
       [RUN_HALTED] = "HALTED",
       [RUN_PAUSED] = "PAUSED",
       [RUN_ERROR] = "ERROR",
   };
-  const CpuState* hart = machine_hart(0);
+  const CpuState *hart = machine_hart(0);
   if (!rt_cfg.batch)
     Log("run: ticks = %" PRIu64 ", retired = %" PRIu64, run.stats.ticks,
         run.stats.retired);

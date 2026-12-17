@@ -7,8 +7,8 @@
 #ifndef RVISS_COMMON_LOG_H
 #define RVISS_COMMON_LOG_H
 
-#include <stdio.h>
 #include <autoconf.h>
+#include <stdio.h>
 
 /*
  * 分类 + 分级日志。
@@ -36,8 +36,8 @@ typedef enum {
 } LogCategory;
 
 /* NULL disables output. The caller owns the stream. */
-void log_set_output(FILE* stream, LogLevel level);
-void log_printf(LogCategory cat, LogLevel level, const char* fmt, ...)
+void log_set_output(FILE *stream, LogLevel level);
+void log_printf(LogCategory cat, LogLevel level, const char *fmt, ...)
     __attribute__((format(printf, 3, 4)));
 
 /*

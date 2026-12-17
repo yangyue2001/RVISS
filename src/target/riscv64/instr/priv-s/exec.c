@@ -8,8 +8,8 @@
 
 #include "csr/priv-m/encoding.h"
 
-ExecResult exec_sret(ExecContext* ctx) {
-  CpuState* hart = ctx->hart;
+ExecResult exec_sret(ExecContext *ctx) {
+  CpuState *hart = ctx->hart;
   if (hart->priv < PRV_S ||
       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_TSR) != 0)) {
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
@@ -25,8 +25,8 @@ ExecResult exec_sret(ExecContext* ctx) {
   return exec_ok();
 }
 
-ExecResult exec_sfence_vma(ExecContext* ctx) {
-  const CpuState* hart = ctx->hart;
+ExecResult exec_sfence_vma(ExecContext *ctx) {
+  const CpuState *hart = ctx->hart;
   if (hart->priv < PRV_S ||
       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_TVM) != 0)) {
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);

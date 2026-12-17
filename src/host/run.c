@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <host/host.h>
-#include <signal.h>
 #include <host/config.h>
+#include <host/host.h>
 #include <host/monitor.h>
+#include <signal.h>
 
 #include "../machine/machine.h"
 
@@ -21,9 +21,11 @@ static RunReason run_ticks(uint64_t budget) {
       pause_requested = 0;
       return machine_halted() ? RUN_HALTED : RUN_PAUSED;
     }
-    if (!machine_advance_time()) return RUN_HALTED;
+    if (!machine_advance_time())
+      return RUN_HALTED;
 #ifdef CONFIG_HAS_UART16550
-    if (rt_cfg.uart_stdin && !host_console_poll()) return RUN_ERROR;
+    if (rt_cfg.uart_stdin && !host_console_poll())
+      return RUN_ERROR;
 #endif
     machine_step_hart();
   }

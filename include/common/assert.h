@@ -7,8 +7,8 @@
 #ifndef RVISS_COMMON_ASSERT_H
 #define RVISS_COMMON_ASSERT_H
 
-#include <stdio.h>
 #include <autoconf.h>
+#include <stdio.h>
 #include <stdlib.h>
 
 /*
@@ -34,9 +34,10 @@ void rviss_panic(const char *fmt, ...);
  * 格式参数不求值。没有条件、已经在失败分支里的停机仍用 panic()。
  */
 #ifdef CONFIG_ASSERT
-#define Assert(cond, ...)                  \
-  do {                                     \
-    if (!(cond)) rviss_panic(__VA_ARGS__); \
+#define Assert(cond, ...)                                                      \
+  do {                                                                         \
+    if (!(cond))                                                               \
+      rviss_panic(__VA_ARGS__);                                                \
   } while (0)
 #else
 #define Assert(cond, ...) ((void)(cond))

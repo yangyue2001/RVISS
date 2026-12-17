@@ -5,26 +5,26 @@
  */
 
 #include <common.h>
-#include <stdarg.h>
 #include <common/log.h>
+#include <stdarg.h>
 
-static FILE* log_fp;
+static FILE *log_fp;
 static LogLevel min_level = LOG_INFO;
 
-static const char* level_name[LOG_LEVEL_NR] = {
+static const char *level_name[LOG_LEVEL_NR] = {
     "ERROR", "WARN", "INFO", "DEBUG", "TRACE",
 };
 
-static const char* category_name[LOG_CAT_NR] = {
+static const char *category_name[LOG_CAT_NR] = {
     "general", "instr", "mem", "mmu", "trap", "dev",
 };
 
-void log_set_output(FILE* stream, LogLevel level) {
+void log_set_output(FILE *stream, LogLevel level) {
   log_fp = stream;
   min_level = level;
 }
 
-void log_printf(LogCategory cat, LogLevel level, const char* fmt, ...) {
+void log_printf(LogCategory cat, LogLevel level, const char *fmt, ...) {
   if (log_fp == NULL || level > min_level) {
     return;
   }

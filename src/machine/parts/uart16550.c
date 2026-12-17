@@ -10,8 +10,8 @@
 
 static Uart16550 uarts[8];
 
-static MemObject uart_create(const MachineNode* node, unsigned index) {
-  Uart16550* uart = &uarts[index];
+static MemObject uart_create(const MachineNode *node, unsigned index) {
+  Uart16550 *uart = &uarts[index];
   const uint32_t clock =
       node->clock_hz ? node->clock_hz : MACHINE_DEFAULT_UART_HZ;
   MemObject object = uart16550_init(uart, machine_tick_hz(), clock);

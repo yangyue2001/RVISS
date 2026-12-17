@@ -4,11 +4,11 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include <autoconf.h>
 #include <common.h>
+#include <common/log.h>
 #include <cpu/cpu.h>
 #include <cpu/decode.h>
-#include <autoconf.h>
-#include <common/log.h>
 
 #include "csr.h"
 #include "mmu.h"
@@ -25,7 +25,7 @@ CpuFeatures cpu_features(void) {
   return features;
 }
 
-void cpu_reset(CpuState* hart, vaddr_t reset_pc) {
+void cpu_reset(CpuState *hart, vaddr_t reset_pc) {
   memset(hart, 0, sizeof(*hart));
   hart->pc = reset_pc;
   hart->priv = PRV_M; /* RISC-V 复位后进入 M 模式 */
@@ -37,15 +37,15 @@ void cpu_reset(CpuState* hart, vaddr_t reset_pc) {
   Log("cpu reset: pc = " FMT_VADDR ", priv = M", vaddr_bits(reset_pc));
 }
 
-const char* cpu_priv_name(Priv priv) {
+const char *cpu_priv_name(Priv priv) {
   switch (priv) {
-    case PRV_U:
-      return "U";
-    case PRV_S:
-      return "S";
-    case PRV_M:
-      return "M";
-    default:
-      return "?";
+  case PRV_U:
+    return "U";
+  case PRV_S:
+    return "S";
+  case PRV_M:
+    return "M";
+  default:
+    return "?";
   }
 }

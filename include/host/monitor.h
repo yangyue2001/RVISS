@@ -7,8 +7,8 @@
 #ifndef RVISS_HOST_MONITOR_H
 #define RVISS_HOST_MONITOR_H
 
-#include <stdbool.h>
 #include <machine/run.h>
+#include <stdbool.h>
 
 RunReason monitor_execute(uint64_t budget);
 bool ui_mainloop(void);

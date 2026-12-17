@@ -12,12 +12,12 @@
 
 /* A resolved region-relative span, held only for the current instruction. */
 typedef struct {
-  const MemRegion* region;
+  const MemRegion *region;
   size_t offset;
   size_t len;
 } MemTarget;
 
-static inline bool mem_target_writable(const MemTarget* target) {
+static inline bool mem_target_writable(const MemTarget *target) {
   return target->region->object.write != NULL;
 }
 
@@ -34,13 +34,13 @@ static inline bool mem_in_ram(paddr_t addr, size_t len) {
          len <= mem_size - (size_t)(bits - base);
 }
 
-uint8_t* mem_host_ptr(paddr_t addr);
+uint8_t *mem_host_ptr(paddr_t addr);
 bool mem_install_ram(paddr_t base, size_t size);
 
 /* Physical address lookup and RAM/MMIO callbacks; no RISC-V policy here. */
-bool paddr_prepare(paddr_t addr, size_t len, MemTarget* target);
-bool mem_target_read(const MemTarget* target, uint8_t* dst);
-bool mem_target_peek(const MemTarget* target, uint8_t* dst);
-bool mem_target_write(const MemTarget* target, const uint8_t* src);
+bool paddr_prepare(paddr_t addr, size_t len, MemTarget *target);
+bool mem_target_read(const MemTarget *target, uint8_t *dst);
+bool mem_target_peek(const MemTarget *target, uint8_t *dst);
+bool mem_target_write(const MemTarget *target, const uint8_t *src);
 
 #endif /* RVISS_MEMORY_PADDR_H */
