@@ -3,6 +3,7 @@
 
 # Repository metadata and CI.
 !/.gitignore
+!/.gitlint
 !/.clang-format
 !/.github/
 !/AGENTS.md

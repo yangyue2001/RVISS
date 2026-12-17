@@ -5,25 +5,33 @@
 
 ## 本地检查
 
-格式检查使用 clang-format 14，许可检查使用 REUSE，冒烟程序使用 RISC-V
-汇编器和链接器。以下以 Ubuntu 和 README 中已激活的虚拟环境为例：
+按 [README](README.md#第一次运行) 准备开发工具。首次编译前运行一次 `just setup`。
+之后在新终端中执行：
 
 ```sh
-sudo apt-get install clang-format-14 binutils-riscv64-linux-gnu
-python3 -m pip install reuse==6.3.0
+. env/.venv/bin/activate
+just commit-check
+just cjk-check
 just format-check
 just license-check
+just compile
 just smoke
 ./build/default/rviss --help
 ```
 
+- `just commit-check` 用 [gitlint](.gitlint) 检查最近一次提交的信息。
+  检查分支上的新提交用 `just commit-check origin/main..HEAD`。
+- `just cjk-check` [全量扫描](.github/actions/source-checks/no-cjk.py) Git 跟踪的文本和未忽略的新文本。
+  源码注释、字符串、脚本和 Kconfig 请使用英文。汉字、假名、韩文音节、CJK 标点和全角字符等
+  会触发检查，输出文件名和行号。`*.md`、`*.rst`、根目录的 `LICENSE` 和 `LICENSES/` 除外。
 - `just format-check` 复用 CI 的[格式检查](.github/format.py)，对比 HEAD 和工作区，
   检查 Git 报告的空白错误，以及 `src/`、`include/` 下 C 源码和头文件的改动行。
   未忽略的新 C 文件整份检查。
 - `just format` 只修复对应的 C 格式。提交前用 `git diff` 审阅结果。
   检查整个分支时，两条命令都可指定基准，例如 `just format-check origin/main`。
-- [格式配置](.clang-format) 使用两空格缩进、80 列和 `CpuState* hart` 的指针写法。
-  保留头文件顺序，指令和 CSR 的 `.def` 清单按列手工对齐。第三方源码不参加自动排版。
+- [格式配置](.clang-format) 基于 LLVM，使用两空格缩进、80 列和 `CpuState *hart` 的指针写法。
+  `clang-format-14` 在同一组内排序头文件；有顺序依赖的头文件用空行分组。
+  `StatementMacros` 让 CSR 宏条目各占一行。`.def` 清单按列手工对齐，第三方源码不参加自动排版。
 
 ## 版权与许可
 
@@ -40,18 +48,33 @@ just smoke
 一次改动围绕一个可观察的行为。修复异常时，除了检查原因和故障地址，
 还应验证不该写回的寄存器是否保持原值。优先用实际指令和已知结果构造用例。
 
-[CI](.github/workflows/ci.yml) 检查格式和项目许可，并在默认和扩展配置下
-编译 RVISS、运行[冒烟程序](.github/smoke.S) 和检查命令行启动。复现扩展组：
+推送分支、提交 PR 或手动触发时，可以分别查看两条工作流：
+
+- [Checks](.github/workflows/ci.yml) 检查提交信息、Git 空白、CJK 字符、C 格式和 REUSE。
+  GCC 和 Clang 各自编译默认、扩展（Sv39）和 Sv48 三组配置。检查配置片段是否生效、
+  默认关闭分页、Sv48 包含 Sv39，以及 Zba/Zbb/Zbs 组合推导出 B。此流程不运行 RVISS。
+- [Functional](.github/workflows/functional.yml) 在三组配置下运行[冒烟程序](.github/smoke.S)
+  并检查 `--help`。扩展组用 Clang 编译并启用 ASan 和 UBSan，运行时发现错误即失败。
+
+[通用源码检查](.github/actions/source-checks/action.yml) 可以由其他仓库单独调用。
+调用方先用 `fetch-depth: 0` 检出完整历史，提供 `python3`、`gitlint` 和 `reuse` 命令。
+检查使用调用仓库的 `.gitlint` 和 REUSE 声明，输出 `base` 供该仓库的增量格式检查使用。
+
+在独立的构建目录中复现功能检查的两组可选配置：
 
 ```sh
-BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config
-BUILD_DIR=build/extended just smoke
-./build/extended/rviss --help
+CC=clang BUILD_DIR=build/clang-extended just configure -Dconfig=.github/extended.config -Db_sanitize=address,undefined
+UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 BUILD_DIR=build/clang-extended just smoke
+./build/clang-extended/rviss --help
+BUILD_DIR=build/sv48 just configure -Dconfig=.github/sv48.config
+BUILD_DIR=build/sv48 just smoke
 ```
 
-`just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 64 步。
-程序检查压缩指令、浮点运算的规范 NaN 和无效操作标志，启用 Zba 时还检查
-`sh1add`。只有模拟器正常退出
+`just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 96 步。
+程序检查压缩指令、浮点运算的规范 NaN 和无效操作标志，以及 `misa.B`、
+`satp` 和 `menvcfg` 的读回值。启用 Zba 或 Zicntr 时分别执行 `sh1add` 或
+`rdcycle`。还会验证非对齐写 UART 的异常原因、地址和寄存器原值，
+并在允许非对齐读写时验证 RAM 访问。只有模拟器正常退出
 且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
 `smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。
 
@@ -73,6 +96,9 @@ BUILD_DIR=build/extended just smoke
   即使用完最后一个 tick 也返回 `RUN_HALTED`，直到再次 `machine_init`。
   新设备的客户机描述在 [DTS 导出](src/host/dts.c) 中维护。
   [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
+  注册区域时指定 `PMA_MEMORY` 或 `PMA_MMIO`。由 [RV64 访存路径](src/target/riscv64/mmu/access.c)
+  在回调前检查 PMP 和 PMA。普通访存整段检查；分页时跨 4 KiB 边界才分段，
+  两段检查均通过后才读写。MMIO 按原指令的对齐状态判定。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
   [StepResult](include/cpu/step.h) 只区分退休、同步异常、WFI 等待和唤醒后直接进入中断。
   退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
@@ -80,6 +106,22 @@ BUILD_DIR=build/extended just smoke
 [源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
 Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部件通过构造函数注册，
 需直接链接到可执行文件。
+
+## 添加 RISC-V 扩展
+
+每项能力只定义一次。按主要职责选择配置入口，而非按所有使用它的模块分别设开关：
+
+- [instr/Kconfig](src/target/riscv64/instr/Kconfig)：非特权指令和组合依赖。
+  `RV_B` 是快捷选择；`RV_HAS_B` 由 Zba、Zbb、Zbs 推导，供 `misa.B` 使用。
+- [csr/Kconfig](src/target/riscv64/csr/Kconfig)：以 CSR 为主的扩展，包括只涉及
+  特权 CSR 的能力。Zicntr 是非特权扩展，仍影响 `mcounteren` 和 `scounteren`。
+- [目标 Kconfig](src/target/riscv64/Kconfig) 的“特权扩展”：特权指令和跨模块的
+  特权能力，例如 Svinval。固定的 M/S/U 特权级无需开关。
+- [mmu/Kconfig](src/target/riscv64/mmu/Kconfig)：分页、PMP 和非对齐策略。
+  例如 `satp` 写入和页表遍历共用 [模式判定](src/target/riscv64/local_include/mmu.h)。
+
+各模块共享构建目录的 `autoconf.h`。Host 导出设备树时通过
+[`cpu_features()`](include/cpu/cpu.h) 查询 CPU 能力。平台预设放在根 [Kconfig](Kconfig)。
 
 ## 修改构建规则
 
@@ -107,7 +149,9 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部�
 ## 提交与评审
 
 每个提交保留一个能独立构建和验证的变化，把批量格式化与行为修改分开。
-标题用 `类型(范围): 动作和对象`，范围可以省略。例如：
+标题用 `类型(范围): 动作和对象`，最多 80 个字符，范围和正文都可以省略。
+类型可以是 `build`、`chore`、`ci`、`docs`、`feat`、`fix`、`perf`、`refactor`、
+`revert`、`style` 或 `test`。例如：
 
 ```text
 fix(mmu): check permissions on the second page of a load

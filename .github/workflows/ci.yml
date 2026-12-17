@@ -1,4 +1,4 @@
-name: RVISS CI
+name: Checks
 
 on:
   pull_request:
@@ -14,7 +14,7 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  format:
+  lint:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
@@ -22,54 +22,51 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
-      - name: Install formatter
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y clang-format-14 just
-      - name: Check changed lines
-        env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
-          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: |
-          # A new branch, manual run or force push may have no previous SHA.
-          if ! git rev-parse --verify --quiet "$BASE^{commit}" >/dev/null; then
-            BASE=$(git merge-base "origin/$DEFAULT_BRANCH" HEAD || true)
-            if [[ -z $BASE || $BASE == "$GITHUB_SHA" ]]; then
-              BASE=$(git rev-parse --verify --quiet HEAD^ || git hash-object -t tree /dev/null)
-            fi
-          fi
-          just format-check "$BASE"
+      - uses: ./.github/actions/setup
+      - uses: ./.github/actions/source-checks
+        id: source
+      - name: Check changed C lines
+        run: python3 .github/format.py "${{ steps.source.outputs.base }}"
 
-  check:
+  build:
     runs-on: ubuntu-24.04
     timeout-minutes: 10
     env:
-      BUILD_DIR: build/ci
+      CC: ${{ matrix.cc }}
     strategy:
       fail-fast: false
       matrix:
-        config: [default, extended]
+        cc: [gcc, clang]
     steps:
       - uses: actions/checkout@v6
         with:
           persist-credentials: false
       - uses: ./.github/actions/setup
-      - name: Check REUSE compliance
-        if: matrix.config == 'default'
+      - name: Build third-party libraries
+        run: just deps build
+      - name: Check configurations and compile
+        shell: bash
         run: |
-          just license-check
-      - name: Prepare dependencies and configuration
-        run: |
-          if [[ ${{ matrix.config }} == extended ]]; then
-            just deps build
-            just configure -Dconfig=.github/extended.config
-            while read -r option; do
-              grep -Fx -- "$option" "$BUILD_DIR/.config" || { echo "Missing $option"; exit 1; }
-            done < .github/extended.config
-          else
-            just setup
-          fi
-      - name: Build and run RV64 smoke program
-        run: just smoke
-      - name: Check CLI startup
-        run: '"$BUILD_DIR/rviss" --help'
+          for profile in default extended sv48; do
+            echo "::group::$CC / $profile"
+            export BUILD_DIR="build/$CC-$profile"
+            options=()
+            if [[ $profile != default ]]; then
+              options+=("-Dconfig=.github/$profile.config")
+            fi
+            if [[ $CC == clang && $profile == extended ]]; then
+              options+=("-Db_sanitize=address,undefined")
+            fi
+            just configure "${options[@]}"
+            if [[ $profile != default ]]; then
+              while read -r option; do
+                grep -Fxq -- "$option" "$BUILD_DIR/.config" || { echo "Missing $option"; exit 1; }
+              done < ".github/$profile.config"
+              grep -Fx 'CONFIG_RV_SV39=y' "$BUILD_DIR/.config"
+              grep -Fx 'CONFIG_RV_HAS_B=y' "$BUILD_DIR/.config"
+            else
+              grep -Fx '# CONFIG_RV_SV39 is not set' "$BUILD_DIR/.config"
+            fi
+            just compile
+            echo "::endgroup::"
+          done

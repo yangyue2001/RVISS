@@ -15,6 +15,14 @@ default:
 # Prepare dependencies and configure the selected build directory.
 setup: deps::build configure
 
+# Check the latest commit or a revision range such as origin/main..HEAD.
+commit-check commits="HEAD^!":
+    gitlint --ignore-stdin --commits "$1"
+
+# Check all text except documentation and licenses for CJK characters.
+cjk-check:
+    python3 .github/actions/source-checks/no-cjk.py
+
 # Check copyright and license declarations in the repository.
 license-check:
     reuse lint
