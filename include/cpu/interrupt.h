@@ -10,7 +10,7 @@
 #include <common.h>
 #include <cpu/cpu.h>
 
-/* CSR 读、中断仲裁和 WFI 共用的挂起位。 */
+/* Pending bits shared by CSR reads, interrupt arbitration and WFI. */
 word_t cpu_read_mip(const CpuState *hart);
 
 #endif /* RVISS_CPU_INTERRUPT_H */

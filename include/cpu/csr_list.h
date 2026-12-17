@@ -15,7 +15,7 @@
 #include "../../src/target/riscv64/csr/zicntr/encoding.h"
 #include "../../src/target/riscv64/csr/zihpm/encoding.h"
 
-/* 地址清单独立于配置。实际可访问的 CSR 由 csr/all.def 登记。 */
+/* Addresses are fixed. csr/all.def lists the CSRs enabled in this build. */
 #define CSRS_Unprivileged_Counter_Timers(f)                                    \
   CSRS_Unprivileged_Zicntr(f)                                                  \
   CSRS_Unprivileged_Zihpm(f)
@@ -28,14 +28,13 @@
   CSRS_Unprivileged_Zcmt(f)                                                    \
   CSRS_Unprivileged_Counter_Timers(f)
 
-/* ---------------- CSR 地址（privileged spec Vol.II 的 CSR 表）
- * ---------------- */
+/* CSR addresses from the privileged specification, Vol. II. */
 #define CSR_ENUM(name, addr) CSR_##name = addr,
 #define CSRS_All(f) CSRS_Unprivileged(f) CSRS_Supervisor(f) CSRS_Machine(f)
 
 enum { MAP(CSRS_All, CSR_ENUM) };
 
-/* 调用方使用规范里的大写地址名；目录宏的名字是小写，避免和存储字段绑死。 */
+/* Expose uppercase spec names independently of lowercase storage names. */
 #define CSR_FFLAGS CSR_fflags
 #define CSR_FRM CSR_frm
 #define CSR_FCSR CSR_fcsr

@@ -11,9 +11,9 @@
 #include <memory/paddr.h>
 
 /*
- * 镜像加载：自动探测 ELF、zstd 压缩的 RAM 镜像和裸二进制。
- * ELF 按 p_paddr 装载（客户机物理地址）；注意 ELF 的 entry 只打印不采用——
- * 复位 pc 由机器配置决定（和 NEMU 的行为一致，避免"image 决定 pc"的隐式约定）。
+ * Detect ELF files, zstd-compressed RAM images and raw binaries.
+ * Load ELF segments at p_paddr (guest physical address). The entry point
+ * is informational; the machine configuration sets the reset PC.
  */
 
 #include <elf.h>
@@ -54,8 +54,8 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
     return paddr_from_bits(0);
   }
 
-  /* 先分块校验整份输入并统计长度。坏帧不会改动 RAM，2 GiB 切片也
-   * 无需额外分配一份 2 GiB 的解压缓冲区。 */
+  /* Validate and size the full input in chunks before touching RAM.
+   * This also avoids allocating a second buffer for a 2 GiB image. */
   uint8_t chunk[32 * 1024];
   ZSTD_inBuffer input = {buf, size, 0};
   paddr_t end = load_addr;

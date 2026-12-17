@@ -47,8 +47,9 @@ static MmuResult resolve_paddr(CpuState *hart, vaddr_t vaddr,
 #endif
 }
 
-/* MMIO 只接受自然对齐的普通读写。寄存器宽度仍由设备检查。
- * misaligned 指原始访问，不能按跨页后某一段的长度重新判断。 */
+/* MMIO requires aligned, ordinary loads or stores. Devices check register
+ * width. Use the original access alignment, even for a fragment split across
+ * pages. */
 static bool pma_allows(PmaType pma, MemAccessType type, bool misaligned) {
   if (pma == PMA_MEMORY)
     return true;
@@ -78,7 +79,7 @@ bool riscv_read_pte(CpuState *hart, paddr_t addr, word_t *value) {
 }
 #endif
 
-/* 每段只翻译一次。失败时向客户机报告该段起始虚拟地址。 */
+/* Translate each span once. Report its starting virtual address on failure. */
 static MemResult prepare_span(CpuState *hart, vaddr_t addr, size_t len,
                               MemAccessType type, Priv privilege,
                               bool misaligned, MemTarget *target) {
@@ -94,8 +95,8 @@ static MemResult prepare_span(CpuState *hart, vaddr_t addr, size_t len,
 MemResult riscv_atomic_prepare(CpuState *hart, vaddr_t addr, size_t len,
                                MemAccessType type, MemTarget *target) {
   Assert(type == kMemLr || type == kMemSc || type == kMemAmo,
-         "原子访问类型非法");
-  Assert(len == 4 || len == 8 || len == 16, "原子访问长度非法");
+         "invalid atomic access type");
+  Assert(len == 4 || len == 8 || len == 16, "invalid atomic access size");
   if (!vaddr_aligned(addr, len))
     return mem_result_fault(mem_misaligned_fault(type), vaddr_bits(addr));
   return prepare_span(hart, addr, len, type, riscv_effective_data_priv(hart),
@@ -117,7 +118,7 @@ static MemResult transfer(const MemTarget *target, vaddr_t addr,
   return mem_result_fault(mem_access_fault(type), vaddr_bits(addr));
 }
 
-/* 两页物理地址不一定连续。先检查两段，避免第二页失败时已写入第一页。 */
+/* Pages may be noncontiguous. Check both before writing either. */
 static MemResult access_cross_page(CpuState *hart, vaddr_t addr, size_t len,
                                    MemAccessType type, word_t data,
                                    Priv privilege, size_t first_len) {
@@ -145,10 +146,10 @@ static MemResult access_cross_page(CpuState *hart, vaddr_t addr, size_t len,
 MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
                              MemAccessType type, word_t write_data,
                              Priv privilege) {
-  Assert(hart != NULL, "riscv_vaddr_access 缺少 hart");
-  Assert(guest_len_ok(len), "riscv_vaddr_access 长度必须是 1、2、4 或 8");
+  Assert(hart != NULL, "riscv_vaddr_access: missing hart");
+  Assert(guest_len_ok(len), "riscv_vaddr_access: length must be 1, 2, 4 or 8");
   Assert(type == kMemIFetch || type == kMemRead || type == kMemWrite,
-         "普通访存类型非法");
+         "invalid ordinary access type");
 
   const bool misaligned = !vaddr_aligned(addr, len);
   if (misaligned) {

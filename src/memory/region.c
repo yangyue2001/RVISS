@@ -9,7 +9,7 @@
 #include <memory/region.h>
 
 /*
- * 物理区域表。RAM 和外设都登记在这里。
+ * Physical regions for RAM and devices.
  */
 
 #define MAX_MEM_REGIONS 16
@@ -25,13 +25,13 @@ static bool ranges_overlap(paddr_t a, size_t a_size, paddr_t b, size_t b_size) {
 bool mem_region_add(paddr_t base, size_t size, PmaType pma,
                     const MemObject *object) {
   Assert(object != NULL && object->name != NULL,
-         "mem_region_add: 设备或名字为空");
+         "mem_region_add: missing object or name");
   if (!size || size > UINT64_MAX - paddr_bits(base) ||
       nr_regions >= MAX_MEM_REGIONS)
     return false;
   for (int i = 0; i < nr_regions; i++) {
     if (ranges_overlap(base, size, regions[i].base, regions[i].size)) {
-      fprintf(stderr, "%s 与 %s 地址区间重叠\n", object->name,
+      fprintf(stderr, "address ranges for %s and %s overlap\n", object->name,
               regions[i].object.name);
       return false;
     }

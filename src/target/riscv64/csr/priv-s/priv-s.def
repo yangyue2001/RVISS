@@ -10,7 +10,7 @@ CSR_REG(stval, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
 CSR(sip, offsetof(CSR, mip), SIP_READ_MASK, SIP_WRITE_MASK, NULL, csr_read_sip, csr_write_sip, NULL)
 CSR_REG(satp, ~0ull, ~0ull, csr_check_satp, NULL, csr_write_satp, NULL)
 
-/* GCPT 和固件访问的占位 CSR：写入忽略，读回零。 */
+/* GCPT and firmware placeholders: read zero, ignore writes. */
 CSR(senvcfg, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
 CSR(sstateen0, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
 CSR(sstateen1, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)

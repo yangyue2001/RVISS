@@ -9,7 +9,7 @@
 
 #include <cpu/exec.h>
 
-/* 联合体只在译码和分派之间传递，执行函数只接收对应成员。 */
+/* Decode and dispatch share the union. Each handler gets its own member. */
 typedef union {
   ROperands r;
   IOperands i;
@@ -38,7 +38,7 @@ typedef union {
 
 typedef ExecResult (*EHelper)(ExecContext *ctx, const ExecOperands *operands);
 
-/* 匹配后提取操作数。返回 false 表示保留编码，不再尝试其他表项。 */
+/* A false result marks a reserved encoding. Do not try other entries. */
 typedef bool (*DHelper)(uint32_t instr, ExecOperands *operands);
 
 typedef struct {
@@ -46,17 +46,17 @@ typedef struct {
   ExecOperands operands;
 } Decode;
 
-/* INSTR(name, pattern, decode, exec) 指定两个可独立复用的函数。 */
+/* INSTR(name, pattern, decode, exec) pairs two reusable functions. */
 typedef struct {
   const char *name;
   const char *pattern;
   uint32_t key, mask;
-  DHelper decode; /* NONE 对应 NULL，匹配后无需提取操作数 */
+  DHelper decode; /* NONE maps to NULL: no operands to extract. */
   EHelper exec;
 } InstrEntry;
 
 void riscv_decode_init(void);
-/* 输入取到的 16 或 32 位原码；false 表示非法指令。 */
+/* Decode a raw 16- or 32-bit instruction. False means illegal instruction. */
 bool riscv_decode(uint32_t instr, Decode *s);
 
 #endif /* RVISS_CPU_DECODE_H */

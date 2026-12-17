@@ -9,9 +9,9 @@
 #include "access.h"
 
 /*
- * 运行时按 satp.MODE 选择 Sv39 或 Sv48。每级都是 9 位索引。
- * 页表项是 S 模式的物理访问：检查 PMP，并且必须落在 RAM。失败按原访问
- * 报告 access fault，而不是页表自己的 load/store fault。
+ * satp.MODE selects Sv39 or Sv48. Each page-table index is 9 bits.
+ * PTE reads are S-mode physical accesses subject to PMP and restricted
+ * to RAM. Report access faults using the original instruction's access type.
  */
 
 _Static_assert(RISCV_SV39_LEVELS *RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
@@ -27,7 +27,7 @@ static word_t pte_ppn(word_t pte) {
 }
 
 MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
-  Assert(hart != NULL && req != NULL, "riscv_mmu_translate 参数为空");
+  Assert(hart != NULL && req != NULL, "riscv_mmu_translate: null argument");
   const int levels = satp_paging_levels(hart->csr.satp);
   if (levels <= 0)
     return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
@@ -57,15 +57,15 @@ MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
       return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
 
     word_t ppn = pte_ppn(pte);
-    // 是否是leaf pte 如果是non leaf 检查是否是合格的non leaf pte
+    // Check non-leaf PTEs before descending to the next level.
     if ((pte & (PTE_R | PTE_X)) == 0) {
       if (level == 0 || (pte & (PTE_U | PTE_A | PTE_D)) != 0) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
       }
       table = paddr_from_bits(ppn << RISCV_PAGE_SHIFT);
     } else {
-      // 防止用户态访问非用户page，  地址翻译， 不是s态就是u态，
-      // 防止s态在u取指令 sum 控制 s态load/store 用户page
+      // U-mode can only access user pages. S-mode cannot fetch from them.
+      // SUM controls S-mode loads and stores to user pages.
       bool user_page = (pte & PTE_U) != 0;
       if (req->privilege == PRV_U) {
         if (!user_page)
@@ -74,7 +74,7 @@ MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
       }
 
-      // 权限检查
+      // Check leaf permissions.
       const bool writes = mem_access_is_write(req->type);
       bool permitted;
       if (req->type == kMemIFetch)
@@ -93,8 +93,8 @@ MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
       }
 
-      /* Svadu 才硬件置 A/D。未实现时，缺 A 或 store 缺 D 报 page fault，不改
-       * PTE。 */
+      /* Without Svadu, a missing A bit or a store without D causes a page
+       * fault. Leave the PTE unchanged. */
       word_t needed = PTE_A | (writes ? PTE_D : 0);
       if ((pte & needed) != needed) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);

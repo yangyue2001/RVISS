@@ -29,7 +29,8 @@ static ExecResult execute_one(CpuState *hart, vaddr_t pc) {
     return exec_trap(lo.cause, lo.tval);
   }
 
-  /* 只有 32 位指令才取第二个半字。原码同时用于译码和非法指令异常。 */
+  /* Fetch a second halfword only for 32-bit instructions. Keep the bits for
+   * decoding and traps. */
   uint32_t instr = (uint16_t)lo.data;
   const unsigned ilen = (instr & 3) == 3 ? 4 : 2;
   if (ilen == 4) {
@@ -71,7 +72,8 @@ StepResult riscv_step(CpuState *hart) {
   if (hart->wfi_sleep) {
     if (!riscv_wait_resume(hart))
       return STEP_WAITING;
-    /* 单项使能的中断可以唤醒 WFI，全局使能和委托决定是否进入陷阱。 */
+    /* Individual enables wake WFI. Global enables and delegation control trap
+     * entry. */
     hart->wfi_sleep = false;
     if (take_pending_interrupt(hart))
       return STEP_INTERRUPT_ONLY;

@@ -8,7 +8,7 @@
 
 ExecResult exec_brev8(ExecContext *ctx, const UnaryOperands *op) {
   word_t value = gpr_read(ctx->hart, op->rs1);
-  /* 在每个字节内依次交换相邻的 1、2、4 位组。 */
+  /* Swap adjacent groups of 1, 2 and 4 bits within each byte. */
   const word_t bits = UINT64_C(0x5555555555555555);
   const word_t pairs = UINT64_C(0x3333333333333333);
   const word_t nibbles = UINT64_C(0x0f0f0f0f0f0f0f0f);

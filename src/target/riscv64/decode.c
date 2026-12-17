@@ -12,7 +12,8 @@
 #include "instr/fp/operands.h"
 #include "instr/operands.h"
 
-/* 只在分派边界使用联合体。读写同一成员，原型与实现不一致时编译失败。 */
+/* Use the union only for dispatch. Typed handlers catch mismatches at compile
+ * time. */
 #define FORMAT(d, type, field)                                                 \
   _Static_assert(_Generic(((ExecOperands *)0)->field, type : 1, default : 0),  \
                  #d " has the wrong ExecOperands member");                     \
@@ -55,7 +56,7 @@ typedef struct {
   unsigned start, count;
 } DecodeBucket;
 
-/* 32 位 opcode 的低两位固定为 11；另给 C 的三个象限各留一行。 */
+/* 32-bit opcodes end in 11. Reserve a row for each of the three C quadrants. */
 enum { NR_OPCODES = 32, NR_QUADRANTS = 3 };
 static DecodeBucket buckets[NR_OPCODES + NR_QUADRANTS][NR_FUNCT3];
 static const InstrEntry *candidates[NR_INSTRS * NR_FUNCT3];
@@ -76,7 +77,7 @@ static void compile_pattern(InstrEntry *e) {
     if (*p == ' ')
       continue;
     if (*p != '0' && *p != '1' && *p != '?')
-      panic("非法指令编码 %s: %s", e->name, e->pattern);
+      panic("invalid encoding for %s: %s", e->name, e->pattern);
     key = (key << 1) | (*p == '1');
     mask = (mask << 1) | (*p != '?');
     width++;
@@ -84,19 +85,21 @@ static void compile_pattern(InstrEntry *e) {
   const bool compressed = (key & 3) != 3;
   const unsigned fixed = compressed ? 3 : 0x7f;
   if (width != (compressed ? 16 : 32) || (mask & fixed) != fixed)
-    panic("非法指令长度或 opcode %s: %s", e->name, e->pattern);
+    panic("invalid instruction length or opcode for %s: %s", e->name,
+          e->pattern);
   e->key = key;
   e->mask = mask;
 }
 
-/* 允许先列特例。若宽泛模式排在前面，后面的指令永远不可能命中。 */
+/* Put special cases first. A broader earlier pattern can hide a later entry. */
 static void check_shadowing(unsigned index) {
   const InstrEntry *e = &instr_table[index];
   for (unsigned i = 0; i < index; i++) {
     const InstrEntry *prev = &instr_table[i];
     if ((e->mask & prev->mask) == prev->mask &&
         (e->key & prev->mask) == prev->key)
-      panic("指令 %s 被前面的 %s 完全覆盖", e->name, prev->name);
+      panic("instruction %s is fully shadowed by earlier entry %s", e->name,
+            prev->name);
   }
 }
 
@@ -106,7 +109,8 @@ void riscv_decode_init(void) {
     check_shadowing(i);
   }
 
-  /* 初始化时按清单顺序收集候选。funct3 含通配位时允许进入多个桶。 */
+  /* Collect candidates in list order. Wildcard funct3 bits may select several
+   * buckets. */
   unsigned total = 0;
   for (unsigned row = 0; row < ARRLEN(buckets); row++) {
     const unsigned shift = funct3_shift(row);
@@ -131,7 +135,7 @@ void riscv_decode_init(void) {
 
 bool riscv_decode(uint32_t instr, Decode *s) {
   Assert(decode_index_ready, "riscv_decode_init() was not called");
-  Assert(s != NULL, "riscv_decode 缺少结果");
+  Assert(s != NULL, "riscv_decode: missing result buffer");
   *s = (Decode){0};
   const unsigned row = opcode_row(instr);
   const unsigned funct3 = (instr >> funct3_shift(row)) & 7;

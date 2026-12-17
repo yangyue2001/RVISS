@@ -3,10 +3,10 @@
 # SPDX-License-Identifier: MulanPSL-2.0
 
 #
-# RVISS 顶层 Kconfig
+# Top-level RVISS configuration
 #
-# 组织方式是 Linux/NEMU 风格：顶层只放全局选项，子系统用自己的 Kconfig，
-# 由这里 source 进来。加新子系统 = 建一个 Kconfig + 这里加一行 source。
+# Keep global options here. Each subsystem defines its own Kconfig
+# and adds a source directive below.
 #
 
 mainmenu "RVISS Configuration"
@@ -18,39 +18,39 @@ config TARGET_RISCV64
 menu "Debug and trace"
 
 config DEBUG
-	bool "启用日志系统"
+	bool "Enable logging"
 	default y
 	help
-	  关掉后所有 Log* 变成空操作，用于跑性能或减小二进制。
+	  Disable Log* calls to reduce overhead and executable size.
 
 config ASSERT
-	bool "启用 Assert"
+	bool "Enable assertions"
 	default y
 	help
-	  打开时 Assert 就是条件失败后 panic。
-	  关掉后不检查。条件仍会求值，没有副作用的条件在 -O2 下没有指令。
-	  已经在失败分支里、必须停机时用 panic。
+	  Panic when an assertion fails. When disabled, conditions still run
+	  for their side effects. With -O2, pure expressions compile away.
+	  Call panic directly on paths that must always stop.
 
 config TRACE_INST
-	bool "指令 trace（pc + 助记符）"
+	bool "Trace instructions (PC and mnemonic)"
 	depends on DEBUG
 	default n
 
 config TRACE_INST_DASM
-	bool "指令 trace（含原始编码与操作数）"
+	bool "Trace instructions with raw encodings and operands"
 	depends on DEBUG
 	default n
 	help
-	  等价于 NEMU 的 TRACE_INST_DASM。运行时再配合 -t/--trace 或
-	  --log-level 4 打开。
+	  Equivalent to NEMU's TRACE_INST_DASM. Enable tracing at runtime
+	  with -t/--trace or --log-level 4.
 
 config TRACE_MEM
-	bool "访存 trace"
+	bool "Trace memory accesses"
 	depends on DEBUG
 	default n
 
 config TRACE_MMU
-	bool "地址翻译 / TLB trace"
+	bool "Trace address translation and TLB activity"
 	depends on DEBUG
 	default n
 
@@ -63,7 +63,7 @@ source "src/target/riscv64/Kconfig"
 menu "RV64 platform profiles"
 
 config RV64_LINUX
-	bool "固定 Linux/OpenSBI RV64GC 单 hart 平台"
+	bool "Single-hart RV64GC platform for Linux and OpenSBI"
 	default n
 	select HAS_CLINT
 	select HAS_UART16550
@@ -72,10 +72,10 @@ config RV64_LINUX
 	select RV_PMP
 	select RV_SV39
 	help
-	  选择固定的 Linux 6.11.4 + OpenSBI generic RV64GC 输入配置。
-	  对应 Linux 的 ARCH_RV64I、MMU、FPU、RISCV_ISA_C 和 SMP=n，
-	  以及 OpenSBI 的 UART8250、CLINT MTIMER/MSWI 和 PLIC。
-	  本配置选择 Sv39。需要 Sv48 时可在 RISC-V 的地址翻译菜单单独启用。
-	  固定 DTB 与 minimal.json 的 RAM 大小均为 256 MiB。
+	  Select the Linux 6.11.4 and OpenSBI generic RV64GC profile.
+	  Linux uses ARCH_RV64I, MMU, FPU, RISCV_ISA_C and SMP=n.
+	  OpenSBI uses UART8250, CLINT MTIMER/MSWI and PLIC.
+	  This profile selects Sv39. Enable Sv48 separately under address translation.
+	  The reference DTB and minimal.json both specify 256 MiB of RAM.
 
 endmenu

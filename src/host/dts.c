@@ -12,7 +12,8 @@
 
 #include "../machine/machine.h"
 
-/* 输出已接线的单 hart 板卡。地址和长度均按两个 32 位 cell 编码。 */
+/* Export the wired single-hart board. Addresses and sizes use two 32-bit cells.
+ */
 static void print_reg(uint64_t base, uint64_t size) {
   printf("reg = <0x%x 0x%x 0x%x 0x%x>;\n", (uint32_t)(base >> 32),
          (uint32_t)base, (uint32_t)(size >> 32), (uint32_t)size);
@@ -30,7 +31,8 @@ static void print_cpu(uint32_t timebase_hz) {
          "      reg = <0>;\n"
          "      status = \"okay\";\n",
          timebase_hz);
-  /* 声明固定 RV64GC 基线，不让可选加速扩展改变 Linux 启动配置。 */
+  /* Advertise a fixed RV64GC baseline so optional extensions do not affect
+   * Linux boot. */
   puts("      riscv,isa-base = \"rv64i\";");
   fputs(
       "      riscv,isa-extensions = \"i\", \"m\", \"a\", \"f\", \"d\", \"c\", "
@@ -80,7 +82,7 @@ static bool print_device(const MachineNode *node) {
              "      interrupts = <%u>;\n",
              node->irq);
   } else {
-    fprintf(stderr, "无法导出设备树节点 %s\n", node->type);
+    fprintf(stderr, "cannot export device tree node %s\n", node->type);
     return false;
   }
   fputs("      ", stdout);

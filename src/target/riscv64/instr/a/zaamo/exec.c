@@ -7,7 +7,7 @@
 #include "instr/exec.h"
 #include "access.h"
 
-/* funct7[31:27]，和规范里的 AMO 操作码一致。 */
+/* Instruction bits 31:27 select the AMO operation. */
 enum {
   AMO_ADD = 0,
   AMO_SWAP = 1,
@@ -49,7 +49,7 @@ static word_t amo_value(unsigned op, int len, word_t old, word_t src) {
   case AMO_MAXU:
     return old > src ? old : src;
   default:
-    panic("未知 AMO 操作 %u", op);
+    panic("unknown AMO operation %u", op);
   }
 }
 

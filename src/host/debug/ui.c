@@ -15,9 +15,9 @@
 #include <string.h>
 
 /*
- * 交互调试器（骨架版）。
- * 命令：c(continue) / si [n](step) / info r / x ADDR / q(quit)
- * TODO(M8)：表达式求值、watchpoint、断点、反汇编。
+ * Interactive debugger.
+ * Commands: c (continue), si [n] (step), info r, x ADDR, q (quit).
+ * TODO(M8): expressions, watchpoints, breakpoints and disassembly.
  */
 
 static const char *const abi_name[32] = {
@@ -57,7 +57,8 @@ static void pause_execution(int signo) {
   host_set_pause_request(true);
 }
 
-/* 仅在调试器执行客户机时接管 Ctrl+C；信号处理函数只设置暂停标志。 */
+/* Handle Ctrl+C only while running the guest. The handler just requests a
+ * pause. */
 static RunReason debug_run(uint64_t budget) {
   struct sigaction action = {.sa_handler = pause_execution}, previous;
   sigemptyset(&action.sa_mask);
@@ -70,7 +71,7 @@ static RunReason debug_run(uint64_t budget) {
     perror("sigaction");
     return RUN_ERROR;
   }
-  /* 停止后打印统计期间收到的 Ctrl+C 不应暂停下一次运行。 */
+  /* Ctrl+C during the stats report must not pause the next run. */
   host_set_pause_request(false);
   return reason;
 }
@@ -78,8 +79,8 @@ static RunReason debug_run(uint64_t budget) {
 bool ui_mainloop(void) {
   char line[128];
 
-  printf("rviss 交互调试器：c=继续 Ctrl+C=暂停 si=单步 info r=寄存器 x=查内存 "
-         "q=退出\n");
+  printf("rviss debugger: c=continue Ctrl+C=pause si=step info r=registers "
+         "x=examine memory q=quit\n");
 
   for (;;) {
     printf("(rviss) ");
@@ -109,7 +110,7 @@ bool ui_mainloop(void) {
     } else if (line[0] == 'q') {
       return true;
     } else {
-      printf("未知命令：%s\n", line);
+      printf("Unknown command: %s\n", line);
     }
   }
 }

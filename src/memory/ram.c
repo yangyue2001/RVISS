@@ -11,7 +11,7 @@
 #include <memory/region.h>
 
 /*
- * RAM 是一块普通 MemObject。基址和长度由板卡在登记时给出，不放进对象里。
+ * The board supplies the base and length when it maps the RAM MemObject.
  */
 
 paddr_t mem_base;
@@ -22,17 +22,18 @@ static uint8_t *ram;
 bool mem_init(paddr_t base, size_t size) {
   if (size == 0 || size > UINT64_MAX - paddr_bits(base))
     return false;
-  /* 再次初始化先丢掉旧映射，避免 ref 重建时泄漏上一块 RAM。 */
+  /* Release the previous mapping before reinitializing RAM. */
   if (ram != NULL)
     mem_shutdown();
   ram = host_mmap_anon(size);
   if (ram == NULL) {
-    Loge("内存分配失败：%zu MiB", size >> 20);
+    Loge("failed to allocate %zu MiB of RAM", size >> 20);
     return false;
   }
   mem_base = base;
   mem_size = size;
-  /* 匿名映射已清零。按需分配页面，导出板卡布局时无需触碰整个 RAM。 */
+  /* Demand-zero pages let us export the board layout without touching all of
+   * RAM. */
   Log("memory: %zu MiB @ " FMT_PADDR, size >> 20, paddr_bits(base));
   return true;
 }
@@ -46,7 +47,7 @@ void mem_shutdown(void) {
 }
 
 uint8_t *mem_host_ptr(paddr_t addr) {
-  Assert(mem_in_ram(addr, 1), "地址 " FMT_PADDR " 不在 RAM 内",
+  Assert(mem_in_ram(addr, 1), "address " FMT_PADDR " is outside RAM",
          paddr_bits(addr));
   return ram + paddr_distance(addr, mem_base);
 }
@@ -57,7 +58,7 @@ static bool ram_range_ok(size_t offset, size_t len) {
 
 static bool ram_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
   (void)ctx;
-  Assert(ram != NULL && dst != NULL, "RAM 或读缓冲区为空");
+  Assert(ram != NULL && dst != NULL, "null RAM or read buffer");
   if (!ram_range_ok(offset, len))
     return false;
   memcpy(dst, ram + offset, len);
@@ -67,7 +68,7 @@ static bool ram_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
 static bool ram_write(void *ctx, size_t offset, size_t len,
                       const uint8_t *src) {
   (void)ctx;
-  Assert(ram != NULL && src != NULL, "RAM 或写缓冲区为空");
+  Assert(ram != NULL && src != NULL, "null RAM or write buffer");
   if (!ram_range_ok(offset, len))
     return false;
   memcpy(ram + offset, src, len);
@@ -75,7 +76,7 @@ static bool ram_write(void *ctx, size_t offset, size_t len,
 }
 
 bool mem_install_ram(paddr_t base, size_t size) {
-  Assert(ram != NULL, "RAM 为空");
+  Assert(ram != NULL, "null RAM");
   if (size == 0 || !paddr_equal(base, mem_base) || size != mem_size)
     return false;
   MemObject object = {

@@ -4,23 +4,23 @@
 
 menu "RISC-V (RV64GC + M/S/U)"
 
-comment "固定基础：I、M、A、F、D、C、Zicsr、Zifencei，M/S/U 特权级"
+comment "Baseline: I, M, A, F, D, C, Zicsr, Zifencei and M/S/U privilege modes"
 
-menu "非特权指令扩展"
+menu "Unprivileged instruction extensions"
 source "src/target/riscv64/instr/Kconfig"
 endmenu
 
-menu "CSR 扩展"
+menu "CSR extensions"
 source "src/target/riscv64/csr/Kconfig"
 endmenu
 
-menu "特权扩展"
+menu "Privileged extensions"
 
 config RV_SVINVAL
-	bool "Svinval：地址翻译缓存失效指令"
+	bool "Svinval: address translation cache invalidation"
 	help
-	  提供 SINVAL.VMA、SFENCE.W.INVAL 和 SFENCE.INVAL.IR。
-	  分页模式在地址翻译菜单中单独选择。
+	  Provide SINVAL.VMA, SFENCE.W.INVAL and SFENCE.INVAL.IR.
+	  Select paging modes separately under address translation.
 
 endmenu
 

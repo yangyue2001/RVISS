@@ -28,7 +28,7 @@ CpuFeatures cpu_features(void) {
 void cpu_reset(CpuState *hart, vaddr_t reset_pc) {
   memset(hart, 0, sizeof(*hart));
   hart->pc = reset_pc;
-  hart->priv = PRV_M; /* RISC-V 复位后进入 M 模式 */
+  hart->priv = PRV_M; /* RISC-V resets into M-mode. */
   csr_init(hart);
   riscv_decode_init();
 #ifdef CONFIG_RV_PMP

@@ -13,7 +13,7 @@
 #include <memory/paddr.h>
 #include <trap.h>
 
-/* 保留原指令的访问类型，供地址翻译、PMP、PMA 和异常处理共用。 */
+/* Keep the original access type for translation, PMP, PMA and exceptions. */
 typedef enum {
   kMemIFetch,
   kMemRead,
@@ -62,7 +62,7 @@ static inline MmuResult mmu_result_fault(Exception cause, vaddr_t vaddr) {
       .exception = true, .tval = vaddr_bits(vaddr), .cause = cause};
 }
 
-/* SC、AMO 按 store 检查权限和报告异常，LR 按 load。 */
+/* For permissions and faults, treat SC and AMO as stores and LR as a load. */
 static inline bool mem_access_is_write(MemAccessType type) {
   return type == kMemWrite || type == kMemSc || type == kMemAmo ||
          type == kMemPteWrite;

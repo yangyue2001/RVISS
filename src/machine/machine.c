@@ -14,10 +14,10 @@
 #include "machine.h"
 
 /*
- * 板卡 = CPU + 清单上的外设。
- * 先按清单映射并登记需要 tick 的实例，再统一接中断线。
- * 先复位 CPU，再登记外设，避免外设复位拉高的中断被清掉。
- * 仿真器复位和镜像不在这里。
+ * The board contains a CPU and the devices in the manifest.
+ * Map devices and register tick callbacks before wiring interrupts.
+ * Reset the CPU first to preserve IRQs raised during device reset.
+ * Simulator reset and image loading are handled elsewhere.
  */
 
 static struct {
@@ -55,7 +55,8 @@ static struct {
 } parts[MACHINE_PART_MAX];
 static int nr_parts;
 
-/* 只有带 tick 的实例进入热路径。保持板卡清单顺序，独立于 MMIO 区域。 */
+/* Tick only devices with callbacks, in manifest order regardless of MMIO
+ * layout. */
 static struct {
   void (*tick)(unsigned index);
   unsigned index;
@@ -73,9 +74,11 @@ static int part_index(const char *name) {
 void machine_add_part(const BoardPart *part) {
   Assert(part != NULL && part->type != NULL && part->init != NULL &&
              part->mmio_size,
-         "板卡部件不完整");
-  Assert(part_index(part->type) < 0, "设备 %s 重复注册", part->type);
-  Assert(nr_parts < MACHINE_PART_MAX, "板卡部件超过上限 %d", MACHINE_PART_MAX);
+         "incomplete board component");
+  Assert(part_index(part->type) < 0, "device %s already registered",
+         part->type);
+  Assert(nr_parts < MACHINE_PART_MAX, "board component limit exceeded (%d)",
+         MACHINE_PART_MAX);
   parts[nr_parts].part = part;
   nr_parts++;
 }
@@ -91,10 +94,10 @@ void *machine_device(const char *type, const char *id) {
 
 static bool machine_register(const MachineConfig *cfg) {
   Assert(cfg->nr_node >= 0 && cfg->nr_node <= MACHINE_NODE_MAX,
-         "板卡设备数量非法");
+         "invalid device count");
   if (!mem_init(cfg->ram_base, cfg->ram_size) ||
       !mem_install_ram(cfg->ram_base, cfg->ram_size)) {
-    fprintf(stderr, "%s: RAM 初始化失败\n", cfg->name);
+    fprintf(stderr, "%s: failed to initialize RAM\n", cfg->name);
     return false;
   }
 
@@ -102,31 +105,32 @@ static bool machine_register(const MachineConfig *cfg) {
   for (int i = 0; i < nr_parts; i++)
     parts[i].instances = 0;
 
-  /* 按清单顺序映射，和链接顺序无关。 */
+  /* Map devices in manifest order, independent of link order. */
   for (int i = 0; i < cfg->nr_node; i++) {
     const MachineNode *node = &cfg->node[i];
     const char *name = node->type;
     for (int j = 0; j < i; j++) {
       if (node->id[0] && strcmp(node->id, cfg->node[j].id) == 0) {
-        fprintf(stderr, "%s: 重复的设备 id %s\n", cfg->name, node->id);
+        fprintf(stderr, "%s: duplicate device id %s\n", cfg->name, node->id);
         return false;
       }
     }
     const int p = part_index(name);
     if (p < 0) {
-      fprintf(stderr, "%s: 当前构建没有设备 %s\n", cfg->name, name);
+      fprintf(stderr, "%s: device %s is unavailable in this build\n", cfg->name,
+              name);
       return false;
     }
     const BoardPart *part = parts[p].part;
     const unsigned index = parts[p].instances;
     if (index >= part->max_instances) {
-      fprintf(stderr, "%s: %s 最多支持 %u 个实例\n", cfg->name, name,
+      fprintf(stderr, "%s: %s supports at most %u instances\n", cfg->name, name,
               part->max_instances);
       return false;
     }
     MemObject object = part->init(node, index);
     if (!mem_region_add(node->base, part->mmio_size, PMA_MMIO, &object)) {
-      fprintf(stderr, "%s: 无法映射 %s，基址 " FMT_PADDR "\n", cfg->name, name,
+      fprintf(stderr, "%s: cannot map %s at " FMT_PADDR "\n", cfg->name, name,
               paddr_bits(node->base));
       return false;
     }
@@ -144,7 +148,7 @@ static bool machine_register(const MachineConfig *cfg) {
 
 bool machine_init(const MachineConfig *cfg) {
   if (cfg->hart_count != 1) {
-    fprintf(stderr, "%s: 当前仅支持一个 hart，收到 %u\n", cfg->name,
+    fprintf(stderr, "%s: only one hart is supported, got %u\n", cfg->name,
             cfg->hart_count);
     return false;
   }
@@ -153,7 +157,7 @@ bool machine_init(const MachineConfig *cfg) {
   machine.halted = false;
   if (!machine.config.timebase_hz)
     machine.config.timebase_hz = MACHINE_DEFAULT_TIMEBASE_HZ;
-  /* 再次 init 先清空旧区间，否则同一块 RAM 会和自己重叠。 */
+  /* Clear old mappings before remapping the same RAM. */
   mem_region_reset();
   Log("machine: %s", cfg->name);
   for (unsigned i = 0; i < cfg->hart_count; i++) {
@@ -165,7 +169,7 @@ bool machine_init(const MachineConfig *cfg) {
   const char *id = cfg->console[0] ? cfg->console : NULL;
   machine.console = machine_device("uart16550", id);
   if (id && !machine.console) {
-    fprintf(stderr, "%s: 找不到控制台 UART %s\n", cfg->name, id);
+    fprintf(stderr, "%s: console UART %s not found\n", cfg->name, id);
     return false;
   }
   return machine_connect_irqs(&machine.config, machine.devices);

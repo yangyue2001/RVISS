@@ -10,7 +10,7 @@
 #include <autoconf.h>
 #include <common.h>
 
-/* host_init 失败时也需要 host_shutdown 释放已取得的资源。 */
+/* Always call host_shutdown to release resources, even if host_init fails. */
 bool host_init(void);
 bool host_run(void);
 bool host_shutdown(void);
@@ -27,10 +27,11 @@ bool host_console_poll(void);
 /* Nonblocking pipe/terminal input; 0=no data/EOF, -1=host error. */
 int host_stdin_read(uint8_t *bytes, unsigned capacity);
 
-/* 调试读取不触发 MMIO 副作用；无法观察时返回 false，保持 *value 不变。 */
+/* Read without MMIO side effects. On failure return false and leave *value
+ * intact. */
 bool host_mem_peek(paddr_t addr, int len, word_t *value);
 
-/* 读整个文件到堆内存（调用方 free）；*size 返回字节数 */
+/* Read the entire file. The caller frees the buffer; *size counts bytes. */
 bool host_read_file(const char *path, void **buf, size_t *size);
 
 #endif /* RVISS_HOST_HOST_H */

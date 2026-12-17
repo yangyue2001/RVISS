@@ -6,7 +6,8 @@
 
 #include "instr/exec.h"
 
-/* 解释器按程序顺序访问内存。Svinval 的两个排序指令只检查特权级。 */
+/* Memory accesses run in order. Svinval ordering instructions only check
+ * privilege. */
 ExecResult exec_sfence_w_inval(ExecContext *ctx) {
   if (ctx->hart->priv < PRV_S)
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);

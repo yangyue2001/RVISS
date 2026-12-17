@@ -9,7 +9,7 @@
 
 #include <common.h>
 
-/* 寄存器字段均为编号。立即数和偏移已经按指令语义扩展到 XLEN。 */
+/* Registers are indices. Immediates and offsets are extended to XLEN. */
 typedef struct {
   uint8_t rd, rs1, rs2;
 } ROperands;
@@ -72,7 +72,7 @@ typedef enum {
   kDyn = 7
 } FpRoundingMode;
 
-/* fd、fsN 访问 FPR，rd、rsN 访问 GPR。仅显式编码舍入模式的指令携带 rm。 */
+/* fd/fsN name FPRs, rd/rsN name GPRs. Only explicit rounding modes use rm. */
 typedef struct {
   uint8_t fd, fs1, fs2;
   FpRoundingMode rm;

@@ -8,22 +8,22 @@
 #define RVISS_RISCV64_PRIV_S_ENCODING_H
 
 // clang-format off
-/* S 态陷阱设置 */
+/* Supervisor trap setup */
 #define CSRS_Supervisor_TrapSetup(f) \
     f(sstatus         , 0x100) \
     f(sie             , 0x104) \
     f(stvec           , 0x105) \
     f(scounteren      , 0x106)
 
-/* S 态配置 */
+/* Supervisor configuration */
 #define CSRS_Supervisor_Configuration(f) \
     f(senvcfg         , 0x10A)
 
-/* S 态计数器设置 */
+/* Supervisor counter setup */
 #define CSRS_Supervisor_CounterSetup(f) \
     f(scountinhibit   , 0x120)
 
-/* S 态陷阱处理 */
+/* Supervisor trap handling */
 #define CSRS_Supervisor_TrapHandling(f) \
     f(sscratch        , 0x140) \
     f(sepc            , 0x141) \
@@ -32,22 +32,22 @@
     f(sip             , 0x144) \
     f(scountovf       , 0xDA0)
 
-/* S 态保护与地址转换 */
+/* Supervisor protection and address translation */
 #define CSRS_Supervisor_Protection(f) \
     f(satp            , 0x180)
 
-/* Debug/Trace 寄存器 (S 态) */
+/* Supervisor debug/trace registers */
 #define CSRS_Supervisor_DebugTrace(f) \
     f(scontext        , 0x5A8)
 
-/* S 态 State Enable 寄存器 */
+/* Supervisor state enable registers */
 #define CSRS_Supervisor_StateEnable(f) \
     f(sstateen0       , 0x10C) \
     f(sstateen1       , 0x10D) \
     f(sstateen2       , 0x10E) \
     f(sstateen3       , 0x10F)
 
-/* S 态合计 */
+/* All supervisor CSRs */
 #define CSRS_Supervisor(f) \
     CSRS_Supervisor_TrapSetup(f) \
     CSRS_Supervisor_Configuration(f) \
@@ -87,7 +87,7 @@
 #define SSTATUS_UXL (3ull << 32) /* SXLEN=64 */
 #define SSTATUS_UXL_32 (1ull << 32)
 #define SSTATUS_UXL_64 (2ull << 32)
-#define SSTATUS_SD (1ull << 63) /* SXLEN=32 时为 bit 31 */
+#define SSTATUS_SD (1ull << 63) /* Bit 31 when SXLEN=32 */
 
 /* ---- stvec (0x105) ---- */
 #define STVEC_MODE (3ull << 0)
@@ -101,7 +101,7 @@
 #define SIE_SEIE (1ull << 9)
 #define SIE_LCOFIE (1ull << 13) /* Sscofpmf */
 #define SIP_SSIP (1ull << 1)
-#define SIP_STIP (1ull << 5) /* Sstc 且实现 stimecmp 时只读 */
+#define SIP_STIP (1ull << 5) /* Read-only with Sstc and stimecmp */
 #define SIP_SEIP (1ull << 9)
 #define SIP_LCOFIP (1ull << 13)
 #define SIE_MASK (SIE_SSIE | SIE_STIE | SIE_SEIE)
@@ -147,7 +147,7 @@
 #define SENVCFG_CBIE (3ull << 4)  /* Zicbom */
 #define SENVCFG_CBCFE (1ull << 6) /* Zicbom */
 #define SENVCFG_CBZE (1ull << 7)  /* Zicboz */
-#define SENVCFG_PMM (3ull << 32)  /* Ssnpm; RV32 无此字段 */
+#define SENVCFG_PMM (3ull << 32)  /* Ssnpm; absent on RV32 */
 #define SENVCFG_PMM_DISABLED (0ull << 32)
 #define SENVCFG_PMM_RESERVED (1ull << 32)
 #define SENVCFG_PMM_PMLEN7 (2ull << 32)
@@ -164,7 +164,7 @@
 #define SATP64_PPN ((1ull << 44) - 1)
 
 /* ---- scause (0x142) ----
- * 原因编码见文件末尾附录 (与 mcause 相同) */
+ * Cause codes match mcause. See the table below. */
 #define SCAUSE_INTERRUPT (1ull << 63) /* RV32: (1ul << 31) */
 #define SCAUSE_CODE ((1ull << 63) - 1)
 
@@ -172,8 +172,8 @@
 #define SRMCFG_RCID (0xFFFull << 0)
 #define SRMCFG_MCID (0xFFFull << 16)
 
-/* ---- scountovf (0xDA0) : Sscofpmf, 只读 ----
- * bit n 是 mhpmeventn.OF 的影子 (n = 3..31) */
+/* ---- scountovf (0xDA0): Sscofpmf, read-only ----
+ * Bit n mirrors mhpmeventn.OF (n = 3..31). */
 #define SCOUNTOVF_OF3 (1ull << 3)
 #define SCOUNTOVF_OF4 (1ull << 4)
 #define SCOUNTOVF_OF5 (1ull << 5)
@@ -204,8 +204,8 @@
 #define SCOUNTOVF_OF30 (1ull << 30)
 #define SCOUNTOVF_OF31 (1ull << 31)
 
-/* ---- scountinhibit (0x120) : Smcdeleg/Ssccfg, mcountinhibit 的掩码别名 ----
- * (无 TM 位) */
+/* ---- scountinhibit (0x120): Smcdeleg/Ssccfg ----
+ * Masked alias of mcountinhibit, without TM. */
 #define SCOUNTERINHIBIT_CY (1ull << 0)
 #define SCOUNTERINHIBIT_IR (1ull << 2)
 #define SCOUNTERINHIBIT_HPM3 (1ull << 3)
@@ -238,14 +238,14 @@
 #define SCOUNTERINHIBIT_HPM30 (1ull << 30)
 #define SCOUNTERINHIBIT_HPM31 (1ull << 31)
 
-/* ---- mctrctl 的 S 态视图 sctrctl (Smctr/Ssctr) ----
- * 与 mctrctl 相同位布局; 其中 bit 2 (M) 与 bit 9 (MTE) 只读 0 */
+/* ---- sctrctl: supervisor view of mctrctl (Smctr/Ssctr) ----
+ * Same layout as mctrctl, but bits 2 (M) and 9 (MTE) read zero. */
 #define SCTRCTL_U (1ull << 0)
 #define SCTRCTL_S (1ull << 1)
-#define SCTRCTL_M (1ull << 2) /* 只读 0 */
+#define SCTRCTL_M (1ull << 2) /* Read-only zero */
 #define SCTRCTL_RASEMU (1ull << 7)
 #define SCTRCTL_STE (1ull << 8)
-#define SCTRCTL_MTE (1ull << 9) /* 只读 0 */
+#define SCTRCTL_MTE (1ull << 9) /* Read-only zero */
 #define SCTRCTL_BPFRZ (1ull << 11)
 #define SCTRCTL_LCOFIFRZ (1ull << 12)
 #define SCTRCTL_EXCINH (1ull << 33)
@@ -271,12 +271,13 @@
 #define SCTRDEPTH_DEPTH_128 (3ull << 0)
 #define SCTRDEPTH_DEPTH_256 (4ull << 0)
 
-/* ---- sctrstatus (Smctr/Ssctr, 只读状态由硬件更新) ---- */
+/* ---- sctrstatus (Smctr/Ssctr, read-only status updated by hardware) ---- */
 #define SCTRSTATUS_FROZEN (1ull << 31)
 #define SCTRSTATUS_WRPTR (0xFFull << 0)
 
 /* ---- sstateen0 (0x10C) : Smstateen/Ssstateen ----
- * 与 mstateen0 的低位对应; sstateen1-3 本版无定义位(只读 0) */
+ * Matches the low bits of mstateen0. No bits are defined in sstateen1..3; they
+ * read zero. */
 #define SSTATEEN0_C (1ull << 0)
 #define SSTATEEN0_FCSR (1ull << 1)
 #define SSTATEEN0_JVT (1ull << 2)

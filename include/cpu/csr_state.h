@@ -18,7 +18,7 @@ typedef struct CSR {
 #undef CSR
 #undef CSR_REG
 
-  /* PMP 按条目存储，一个 RV64 pmpcfg 寄存器包含八个配置字节。 */
+  /* Each RV64 pmpcfg CSR packs eight per-entry configuration bytes. */
   uint8_t pmpcfg[CPU_PMP_ENTRIES];
   word_t pmpaddr[CPU_PMP_ENTRIES];
 } CSR;

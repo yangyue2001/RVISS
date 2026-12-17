@@ -11,9 +11,9 @@
 #include <stdio.h>
 
 /*
- * 分类 + 分级日志。
- * 对比 NEMU：它的 Logti/Logm/Logtr 是一堆编译期开关；这里改成"分类(category) +
- * 等级(level)" 两个运行时维度，调 trace 时不用重新编译。
+ * Log messages carry both a category and a severity level.
+ * Runtime filters can narrow the set of compiled-in traces
+ * without rebuilding the simulator.
  */
 
 typedef enum {
@@ -26,12 +26,12 @@ typedef enum {
 } LogLevel;
 
 typedef enum {
-  LOG_CAT_GENERAL = 0, /* 启动、统计、monitor */
-  LOG_CAT_INSTR,       /* 指令流 trace（pc/字节/反汇编） */
-  LOG_CAT_MEM,         /* 访存 trace */
-  LOG_CAT_TRANSLATE,   /* 地址翻译/TLB trace */
-  LOG_CAT_TRAP,        /* 异常与中断 */
-  LOG_CAT_DEVICE,      /* 设备访问 */
+  LOG_CAT_GENERAL = 0, /* Startup, statistics and monitor */
+  LOG_CAT_INSTR,       /* Instruction PC, bytes and disassembly */
+  LOG_CAT_MEM,         /* Memory accesses */
+  LOG_CAT_TRANSLATE,   /* Address translation and TLB */
+  LOG_CAT_TRAP,        /* Exceptions and interrupts */
+  LOG_CAT_DEVICE,      /* Device accesses */
   LOG_CAT_NR
 } LogCategory;
 
@@ -41,16 +41,16 @@ void log_printf(LogCategory cat, LogLevel level, const char *fmt, ...)
     __attribute__((format(printf, 3, 4)));
 
 /*
- * 编译期开关（对应 Kconfig）：
- *   CONFIG_DEBUG       关掉后所有 Log 变成空操作，一行代码都不产生
- *   CONFIG_TRACE_*     逐类打开 trace 日志；未开的类在编译期消失
- * 运行时仍可用 --log-level / -t 做二次过滤。
+ * Kconfig controls which messages are compiled in:
+ * CONFIG_DEBUG enables regular logging.
+ * CONFIG_TRACE_* enables tracing by category.
+ * Use --log-level or -t to filter the result at runtime.
  */
 
 /*
- * 统一的日志后端。普通日志通过 RVISS_DEBUG_LOG 受 CONFIG_DEBUG 控制；
- * trace 日志直接使用 RVISS_LOG，因此 CONFIG_TRACE_* 仍可独立控制它们。
- * 关闭时参数不会被求值，保持原有宏的零开销语义。
+ * Regular logs go through RVISS_DEBUG_LOG, gated by CONFIG_DEBUG.
+ * Traces use RVISS_LOG directly so each CONFIG_TRACE_* flag controls
+ * its own category. Disabled macros do not evaluate their arguments.
  */
 #define RVISS_LOG(cat, level, ...) log_printf((cat), (level), __VA_ARGS__)
 

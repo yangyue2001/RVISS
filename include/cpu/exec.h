@@ -52,7 +52,7 @@ static inline ExecResult exec_trap(Exception cause, word_t tval) {
   };
 }
 
-// 返回更新后的 status：xIE <- xPIE, xPIE <- 1
+// Return status with xIE <- xPIE and xPIE <- 1.
 static inline uint64_t xret_restore_xie(uint64_t status, uint64_t xie_bit,
                                         uint64_t xpie_bit) {
   const bool pie = (status & xpie_bit) != 0;

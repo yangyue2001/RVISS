@@ -1,6 +1,6 @@
-/* INSTR(name, pattern, decode, exec)：按序匹配，特例在前。
- * decode 和 exec 分别是 decode_ 和 exec_ 的后缀，NONE 跳过操作数提取。
- * 只列已接入的指令，可选指令由各 .def 按配置启用。 */
+/* INSTR(name, pattern, decode, exec): match in order, specific cases first.
+ * Use suffixes for decode_ and exec_. NONE skips operand extraction.
+ * Each .def file enables optional instructions according to the build configuration. */
 #include "a/zaamo/zaamo.def"
 #include "a/zalrsc/zalrsc.def"
 #include "b/zba/Zba.def"

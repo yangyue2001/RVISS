@@ -2,44 +2,44 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-menu "地址翻译、内存保护与访存"
+menu "Address translation, memory protection and access"
 
 config RV_SV39
-	bool "Sv39 分页"
+	bool "Sv39 paging"
 	help
-	  Bare 始终可用。启用 Sv39 后，可通过 satp.MODE=8 选择三级页表。
-	  支持 4 KiB、2 MiB 和 1 GiB 页。A/D 位不足时产生页故障。
+	  Bare is always available. Use satp.MODE=8 for three-level paging.
+	  Supports 4 KiB, 2 MiB and 1 GiB pages. Missing A/D bits cause page faults.
 
 config RV_SV48
-	bool "Sv48 分页（包含 Sv39）"
+	bool "Sv48 paging (includes Sv39)"
 	select RV_SV39
 	help
-	  通过 satp.MODE=9 选择四级页表，同时保留 Bare 和 Sv39。
+	  Use satp.MODE=9 for four-level paging. Bare and Sv39 remain available.
 
 config RV_PMP
-	bool "PMP：物理内存保护"
+	bool "PMP: physical memory protection"
 	help
-	  16 entries，粒度 4 bytes，OFF/TOR/NA4/NAPOT；关闭时 0 entries。
+	  Enable 16 entries with 4-byte granularity (OFF/TOR/NA4/NAPOT), or zero if disabled.
 
 choice
-	prompt "RV64 数据非对齐访问"
+	prompt "Misaligned RV64 data accesses"
 	default RV_MISALIGNED_TRAP
 	help
-	  只影响普通整数和浮点 load/store。LR/SC、AMO 和 AMOCAS
-	  始终要求自然对齐。取指按 2 字节对齐。
+	  Only ordinary integer and floating-point loads and stores are affected.
+	  LR/SC, AMO and AMOCAS require natural alignment. Instructions use 2-byte alignment.
 
 config RV_MISALIGNED_TRAP
-	bool "非对齐访问产生异常（Linux 可由内核仿真）"
+	bool "Trap on misaligned accesses (Linux can emulate them)"
 	help
-	  模拟硬件对非对齐标量访问抛出 load/store-misaligned。此模式对应
-	  固定 Linux 的 RISCV_PROBE_UNALIGNED_ACCESS：Linux 可以在陷阱中
-	  仿真访问，并据此报告硬件速度。
+	  Raise a load or store address misaligned exception on scalar accesses.
+	  With RISCV_PROBE_UNALIGNED_ACCESS, Linux can emulate the access
+	  in its trap handler and report the detected hardware behavior.
 
 config RV_MISALIGNED_NATIVE
-	bool "允许 RAM 非对齐读写"
+	bool "Allow misaligned RAM loads and stores"
 	help
-	  直接访问整段 RAM。启用分页且跨越 4 KiB 页边界时，先检查
-	  两段的地址翻译、PMP 和 PMA，再读写。非对齐 MMIO 报访问故障。
+	  Access RAM directly. For paged accesses crossing a 4 KiB boundary, check
+	  translation, PMP and PMA on both pages first. Misaligned MMIO raises an access fault.
 
 endchoice
 

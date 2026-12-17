@@ -59,7 +59,7 @@ static inline Exception ecall_exception(const CpuState *hart) {
     return EXCP_M_ECALL;
   }
 }
-/* ================= U-type：LUI / AUIPC ================= */
+/* ================= U-type: LUI / AUIPC ================= */
 ExecResult exec_lui(ExecContext *ctx, const UOperands *op) {
   gpr_write(ctx->hart, op->rd, op->imm);
   return exec_ok();
@@ -70,7 +70,7 @@ ExecResult exec_auipc(ExecContext *ctx, const UOperands *op) {
   return exec_ok();
 }
 
-/* ================= 无条件跳转：JAL / JALR ================= */
+/* ================= Unconditional jumps: JAL / JALR ================= */
 ExecResult exec_jal(ExecContext *ctx, const JOperands *op) {
   const vaddr_t target = vaddr_add(ctx->pc, op->offset);
   if (!vaddr_aligned(target, 2))
@@ -81,7 +81,7 @@ ExecResult exec_jal(ExecContext *ctx, const JOperands *op) {
 }
 
 ExecResult exec_jalr(ExecContext *ctx, const IOperands *op) {
-  /* IALIGN=16：最低位直接清掉，不会再产生取指非对齐。 */
+  /* With IALIGN=16, clearing bit 0 guarantees an aligned target. */
   const vaddr_t target =
       vaddr_from_bits((gpr_read(ctx->hart, op->rs1) + op->imm) & ~UINT64_C(1));
   gpr_write(ctx->hart, op->rd, vaddr_bits(ctx->next_pc));
@@ -89,7 +89,7 @@ ExecResult exec_jalr(ExecContext *ctx, const IOperands *op) {
   return exec_ok();
 }
 
-/* ================= 条件分支 ================= */
+/* ================= Conditional branches ================= */
 ExecResult exec_beq(ExecContext *ctx, const BOperands *op) {
   return exec_branch(
       ctx, op, gpr_read(ctx->hart, op->rs1) == gpr_read(ctx->hart, op->rs2));
@@ -179,7 +179,7 @@ ExecResult exec_sd(ExecContext *ctx, const SOperands *op) {
   return exec_store(ctx, op, 8);
 }
 
-/* ================= 寄存器-立即数运算 ================= */
+/* ================= Register-immediate operations ================= */
 ExecResult exec_addi(ExecContext *ctx, const IOperands *op) {
   gpr_write(ctx->hart, op->rd, gpr_read(ctx->hart, op->rs1) + op->imm);
   return exec_ok();
@@ -213,14 +213,14 @@ ExecResult exec_andi(ExecContext *ctx, const IOperands *op) {
   return exec_ok();
 }
 
-/* RV64：ADDIW 紧跟 ADDI */
+/* RV64: ADDIW follows ADDI. */
 ExecResult exec_addiw(ExecContext *ctx, const IOperands *op) {
   uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) + (uint32_t)op->imm;
   gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
   return exec_ok();
 }
 
-/* 立即数移位：SLLI / SRLI / SRAI，RV64 版 shamt 6 位 */
+/* RV64 immediate shifts (SLLI, SRLI, SRAI) use a 6-bit shift amount. */
 ExecResult exec_slli(ExecContext *ctx, const ShiftOperands *op) {
   gpr_write(ctx->hart, op->rd, gpr_read(ctx->hart, op->rs1) << op->shamt);
   return exec_ok();
@@ -237,7 +237,7 @@ ExecResult exec_srai(ExecContext *ctx, const ShiftOperands *op) {
   return exec_ok();
 }
 
-/* RV64：32 位立即数移位，shamt 5 位 */
+/* RV64 word shifts use a 5-bit immediate. */
 ExecResult exec_slliw(ExecContext *ctx, const ShiftOperands *op) {
   const uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) << op->shamt;
   gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
@@ -257,7 +257,7 @@ ExecResult exec_sraiw(ExecContext *ctx, const ShiftOperands *op) {
   return exec_ok();
 }
 
-/* ================= 寄存器-寄存器运算 ================= */
+/* ================= Register-register operations ================= */
 ExecResult exec_add(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) + gpr_read(ctx->hart, op->rs2));
@@ -321,7 +321,7 @@ ExecResult exec_and(ExecContext *ctx, const ROperands *op) {
   return exec_ok();
 }
 
-/* RV64：32 位寄存器运算 */
+/* RV64 word operations */
 ExecResult exec_addw(ExecContext *ctx, const ROperands *op) {
   uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) +
                     (uint32_t)gpr_read(ctx->hart, op->rs2);
@@ -358,7 +358,7 @@ ExecResult exec_sraw(ExecContext *ctx, const ROperands *op) {
   return exec_ok();
 }
 
-/* ================= 内存序 ================= */
+/* ================= Memory ordering ================= */
 ExecResult exec_fence(ExecContext *ctx) {
   (void)ctx;
   return exec_ok();
@@ -369,13 +369,13 @@ ExecResult exec_fence_tso(ExecContext *ctx) {
   return exec_ok();
 }
 
-/* PAUSE 编码属 FENCE 类（funct3=000, opcode=0001111） */
+/* PAUSE uses a FENCE encoding (funct3=000, opcode=0001111). */
 ExecResult exec_pause(ExecContext *ctx) {
   (void)ctx;
   return exec_ok();
 }
 
-/* ================= 环境调用 ================= */
+/* ================= Environment calls ================= */
 ExecResult exec_ecall(ExecContext *ctx) {
   return exec_trap(ecall_exception(ctx->hart), 0);
 }

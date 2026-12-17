@@ -24,7 +24,7 @@ ExecResult exec_sh3add(ExecContext *ctx, const ROperands *op) {
   return exec_ok();
 }
 
-/* .uw 仅将 rs1 的低 32 位零扩展；移位和相加都在 XLEN 位上进行。 */
+/* .uw zero-extends rs1[31:0] only. Shift and add at XLEN width. */
 static ExecResult shift_add_uw(ExecContext *ctx, const ROperands *op,
                                unsigned shift) {
   const word_t index = (uint32_t)gpr_read(ctx->hart, op->rs1);

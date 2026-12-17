@@ -14,9 +14,10 @@
 #include "zicntr/zicntr.h"
 
 /*
- * 一条 CSR 在表里占一行。read 或 write 为空时走默认路径：
- * 读出 offset 处的值再与 read_mask 相与；写入只更新 write_mask 里的位。
- * 没有对应存储时读出 0。掩码表达不了的 WARL、别名和副作用才写函数。
+ * One row per CSR. Without callbacks, reads apply read_mask to the
+ * stored value (zero if absent) and writes update only write_mask bits.
+ * Use callbacks for WARL rules, aliases and side effects that masks cannot
+ * express.
  */
 
 static word_t *csr_slot(CpuState *hart, const CsrDesc *csr) {
@@ -44,7 +45,8 @@ void csr_write_tvec(CpuState *hart, const CsrDesc *csr, word_t value) {
   *csr_slot(hart, csr) = (value & ~3ull) | mode;
 }
 
-/* 原因码是编码而不是独立的位。非法组合不产生异常，两个字段都保留旧值。 */
+/* The cause is an encoding, not a bit set. Invalid values preserve both fields
+ * without trapping. */
 void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
                      word_t exc_mask, word_t intr_mask) {
   const bool interrupt = (value & MCAUSE_INTERRUPT) != 0;
@@ -71,7 +73,7 @@ static const CsrDesc *const csr_map[4096] = {
 #undef CSR_REG
 
 void csr_init(CpuState *hart) {
-  Assert(hart != NULL, "csr_init 缺少 hart");
+  Assert(hart != NULL, "csr_init: missing hart");
   for (word_t addr = 0; addr < 4096; addr++) {
     const CsrDesc *csr = csr_map[addr];
     if (csr != NULL && csr->init != NULL)

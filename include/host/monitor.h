@@ -12,7 +12,7 @@
 
 RunReason monitor_execute(uint64_t budget);
 bool ui_mainloop(void);
-/* 调试器允许从信号处理函数置位；运行循环在 tick 边界消费请求。 */
+/* Signal handlers may request a pause. The loop handles it between ticks. */
 void host_set_pause_request(bool requested);
 RunResult host_run_steps(uint64_t budget);
 

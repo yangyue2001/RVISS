@@ -8,7 +8,7 @@
 #define RVISS_RISCV64_PRIV_M_ENCODING_H
 
 // clang-format off
-/* M 态信息寄存器 */
+/* Machine information */
 #define CSRS_Machine_Information(f) \
     f(mvendorid       , 0xF11) \
     f(marchid         , 0xF12) \
@@ -16,7 +16,7 @@
     f(mhartid         , 0xF14) \
     f(mconfigptr      , 0xF15)
 
-/* M 态陷阱设置 */
+/* Machine trap setup */
 #define CSRS_Machine_TrapSetup(f) \
     f(mstatus         , 0x300) \
     f(misa            , 0x301) \
@@ -26,7 +26,7 @@
     f(mtvec           , 0x305) \
     f(mcounteren      , 0x306)
 
-/* M 态陷阱处理 */
+/* Machine trap handling */
 #define CSRS_Machine_TrapHandling(f) \
     f(mscratch        , 0x340) \
     f(mepc            , 0x341) \
@@ -36,12 +36,12 @@
     f(mtinst          , 0x34A) \
     f(mtval2          , 0x34B)
 
-/* M 态配置 */
+/* Machine configuration */
 #define CSRS_Machine_Configuration(f) \
     f(menvcfg         , 0x30A) \
     f(mseccfg         , 0x747) \
 
-/* M 态内存保护 (奇数编号 pmpcfg 仅 RV32; RV64 只用 pmpcfg0/2/.../14) */
+/* Machine memory protection: RV64 uses only even pmpcfg CSRs (0..14). */
 #define CSRS_Machine_MemoryProtection(f) \
     f(pmpcfg0         , 0x3A0) f(pmpcfg2         , 0x3A2) f(pmpcfg4         , 0x3A4) f(pmpcfg6         , 0x3A6) \
     f(pmpcfg8         , 0x3A8) f(pmpcfg10        , 0x3AA) f(pmpcfg12        , 0x3AC) f(pmpcfg14        , 0x3AE) \
@@ -62,21 +62,21 @@
     f(pmpaddr56       , 0x3E8) f(pmpaddr57       , 0x3E9) f(pmpaddr58       , 0x3EA) f(pmpaddr59       , 0x3EB) \
     f(pmpaddr60       , 0x3EC) f(pmpaddr61       , 0x3ED) f(pmpaddr62       , 0x3EE) f(pmpaddr63       , 0x3EF)
 
-/* M 态 State Enable 寄存器 (带 h 后缀的仅 RV32) */
+/* Machine state enable (h suffix for RV32 only) */
 #define CSRS_Machine_StateEnable(f) \
     f(mstateen0       , 0x30C) \
     f(mstateen1       , 0x30D) \
     f(mstateen2       , 0x30E) \
     f(mstateen3       , 0x30F)
 
-/* M 态不可屏蔽中断 (Smrnmi) 处理 */
+/* Machine resumable non-maskable interrupt handling (Smrnmi) */
 #define CSRS_Machine_NMI(f) \
     f(mnscratch       , 0x740) \
     f(mnepc           , 0x741) \
     f(mncause         , 0x742) \
     f(mnstatus        , 0x744)
 
-/* M 态计数器/定时器 (带 h 后缀的仅 RV32) */
+/* Machine counters and timers (h suffix for RV32 only) */
 #define CSRS_Machine_Counter_Timers(f) \
     f(mcycle          , 0xB00) \
     f(minstret        , 0xB02) \
@@ -89,7 +89,7 @@
     f(mhpmcounter24   , 0xB18) f(mhpmcounter25   , 0xB19) f(mhpmcounter26   , 0xB1A) f(mhpmcounter27   , 0xB1B) \
     f(mhpmcounter28   , 0xB1C) f(mhpmcounter29   , 0xB1D) f(mhpmcounter30   , 0xB1E) f(mhpmcounter31   , 0xB1F)
 
-/* M 态计数器设置 (带 h 后缀的仅 RV32) */
+/* Machine counter setup (h suffix for RV32 only) */
 #define CSRS_Machine_CounterSetup(f) \
     f(mcountinhibit   , 0x320) \
     f(mhpmevent3      , 0x323) \
@@ -101,7 +101,7 @@
     f(mhpmevent24     , 0x338) f(mhpmevent25     , 0x339) f(mhpmevent26     , 0x33A) f(mhpmevent27     , 0x33B) \
     f(mhpmevent28     , 0x33C) f(mhpmevent29     , 0x33D) f(mhpmevent30     , 0x33E) f(mhpmevent31     , 0x33F) \
 
-/* Debug/Trace 寄存器 (与 Debug Mode 共享, Sdtrig) */
+/* Debug/trace registers shared with Debug Mode (Sdtrig) */
 #define CSRS_Machine_DebugTrace(f) \
     f(tselect         , 0x7A0) \
     f(tdata1          , 0x7A1) \
@@ -109,14 +109,14 @@
     f(tdata3          , 0x7A3) \
     f(mcontext        , 0x7A8)
 
-/* Debug Mode 寄存器 */
+/* Debug Mode registers */
 #define CSRS_Machine_DebugMode(f) \
     f(dcsr            , 0x7B0) \
     f(dpc             , 0x7B1) \
     f(dscratch0       , 0x7B2) \
     f(dscratch1       , 0x7B3)
 
-/* M 态合计 */
+/* All machine CSRs */
 #define CSRS_Machine(f) \
     CSRS_Machine_Information(f) \
     CSRS_Machine_TrapSetup(f) \
@@ -142,26 +142,26 @@
 #define MISA_D (1ull << 3)          /* double-precision FP */
 #define MISA_E (1ull << 4)          /* RV32E embedded base */
 #define MISA_F (1ull << 5)          /* single-precision FP */
-#define MISA_G (1ull << 6) /* reserved：G 是 ISA 命名缩写，不是 misa 位 */
-#define MISA_H (1ull << 7)  /* hypervisor */
-#define MISA_I (1ull << 8)  /* base integer */
-#define MISA_J (1ull << 9)  /* reserved */
-#define MISA_K (1ull << 10) /* reserved */
-#define MISA_L (1ull << 11) /* reserved */
-#define MISA_M (1ull << 12) /* integer multiply/divide */
-#define MISA_N (1ull << 13) /* reserved */
-#define MISA_O (1ull << 14) /* reserved */
-#define MISA_P (1ull << 15) /* packed SIMD */
-#define MISA_Q (1ull << 16) /* quad-precision FP */
-#define MISA_R (1ull << 17) /* reserved */
-#define MISA_S (1ull << 18) /* supervisor */
-#define MISA_T (1ull << 19) /* reserved */
-#define MISA_U (1ull << 20) /* user */
-#define MISA_V (1ull << 21) /* vector */
-#define MISA_W (1ull << 22) /* reserved */
-#define MISA_X (1ull << 23) /* non-standard extensions */
-#define MISA_Y (1ull << 24) /* reserved */
-#define MISA_Z (1ull << 25) /* reserved */
+#define MISA_G (1ull << 6)          /* reserved; G is ISA shorthand */
+#define MISA_H (1ull << 7)          /* hypervisor */
+#define MISA_I (1ull << 8)          /* base integer */
+#define MISA_J (1ull << 9)          /* reserved */
+#define MISA_K (1ull << 10)         /* reserved */
+#define MISA_L (1ull << 11)         /* reserved */
+#define MISA_M (1ull << 12)         /* integer multiply/divide */
+#define MISA_N (1ull << 13)         /* reserved */
+#define MISA_O (1ull << 14)         /* reserved */
+#define MISA_P (1ull << 15)         /* packed SIMD */
+#define MISA_Q (1ull << 16)         /* quad-precision FP */
+#define MISA_R (1ull << 17)         /* reserved */
+#define MISA_S (1ull << 18)         /* supervisor */
+#define MISA_T (1ull << 19)         /* reserved */
+#define MISA_U (1ull << 20)         /* user */
+#define MISA_V (1ull << 21)         /* vector */
+#define MISA_W (1ull << 22)         /* reserved */
+#define MISA_X (1ull << 23)         /* non-standard extensions */
+#define MISA_Y (1ull << 24)         /* reserved */
+#define MISA_Z (1ull << 25)         /* reserved */
 
 /* ---- mvendorid (0xF11) : JEDEC manufacturer ID ---- */
 #define MVENDORID_OFFSET (0xFFFFFFull << 7) /* offset within bank [30:7] */

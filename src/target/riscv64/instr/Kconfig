@@ -3,35 +3,35 @@
 # SPDX-License-Identifier: MulanPSL-2.0
 
 config RV_ZACAS
-	bool "Zacas：原子比较交换"
+	bool "Zacas: atomic compare-and-swap"
 
 config RV_ZCB
-	bool "Zcb：压缩访存和整数运算"
+	bool "Zcb: compressed memory accesses and integer operations"
 	help
-	  部分压缩指令还需要 Zba 或 Zbb。乘法由基础 M 扩展提供。
+	  Some instructions require Zba or Zbb. The baseline M extension provides multiply.
 
 config RV_ZFA
-	bool "Zfa：附加浮点指令（单、双精度）"
+	bool "Zfa: additional single- and double-precision floating-point instructions"
 
-comment "可选位操作扩展"
+comment "Optional bit-manipulation extensions"
 
 config RV_B
-	bool "B：位操作（Zba/Zbb/Zbs）"
+	bool "B: bit manipulation (Zba/Zbb/Zbs)"
 	select RV_ZBA
 	select RV_ZBB
 	select RV_ZBS
 
 config RV_ZBA
-	bool "Zba：地址生成"
+	bool "Zba: address generation"
 config RV_ZBB
-	bool "Zbb：基本位操作"
+	bool "Zbb: basic bit manipulation"
 config RV_ZBS
-	bool "Zbs：单比特操作"
+	bool "Zbs: single-bit operations"
 config RV_ZBC
-	bool "Zbc：无进位乘法"
+	bool "Zbc: carry-less multiplication"
 config RV_ZBKB
-	bool "Zbkb：密码学位操作"
+	bool "Zbkb: bit manipulation for cryptography"
 
-# 分别启用三个子扩展，与直接选择 B 具有同样的架构效果。
+# Selecting all three extensions individually also provides B.
 config RV_HAS_B
 	def_bool RV_ZBA && RV_ZBB && RV_ZBS

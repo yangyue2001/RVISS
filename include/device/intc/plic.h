@@ -10,11 +10,11 @@
 #include <memory/region.h>
 
 /*
- * 板卡提供 PLIC 实例，plic_init 复位并返回 MMIO 接口。
- * 板级读取 context 0 的机器外部中断和 context 1 的监管者外部中断。
+ * plic_init resets the board's PLIC and returns its MMIO interface.
+ * The board samples context 0 for MEIP and context 1 for SEIP.
  */
 
-#define PLIC_NR_SOURCES 32 /* ID 0 保留；source 1..31 */
+#define PLIC_NR_SOURCES 32 /* ID 0 is reserved; sources 1..31 */
 #define PLIC_MMIO_SIZE UINT64_C(0x4000000)
 #define PLIC_NR_CONTEXTS 2
 
@@ -27,9 +27,9 @@ typedef struct Plic {
 } Plic;
 
 MemObject plic_init(Plic *plic);
-/* 只读 context 输出电平，不执行 claim。 */
+/* Read the context's output level without claiming an interrupt. */
 bool plic_irq_level(const Plic *plic, unsigned context);
-/* 源电平为高时每步调用，直到 claim/complete 后才能再次挂起。 */
+/* Call each tick while high. A source can pend again after completion. */
 void plic_set_source(Plic *plic, unsigned source);
 
 #endif /* RVISS_DEVICE_INTC_PLIC_H */

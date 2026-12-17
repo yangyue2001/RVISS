@@ -1,4 +1,4 @@
-/* FORMAT(译码函数后缀, 输出类型, ExecOperands 成员)。不同编码可以共用执行类型。 */
+/* FORMAT(decoder suffix, output type, ExecOperands member). Encodings can share a type. */
 FORMAT(R,         ROperands,        r)
 FORMAT(I,         IOperands,        i)
 FORMAT(S,         SOperands,        s)

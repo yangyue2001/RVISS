@@ -9,22 +9,22 @@
 
 #include <stdint.h>
 
-/* 模拟器统计独立于客户机可写的 mtime、mcycle、minstret。 */
+/* Independent of the guest-writable mtime, mcycle and minstret counters. */
 typedef struct {
-  uint64_t ticks;   /* 板级逻辑时间 */
-  uint64_t retired; /* 正常退休的指令数 */
+  uint64_t ticks;   /* Logical board time */
+  uint64_t retired; /* Instructions retired */
 } MachineStats;
 
 typedef enum {
-  RUN_BUDGET_EXHAUSTED, /* 本次 tick 预算用尽，可以继续 */
-  RUN_HALTED,           /* 板级关机，重新初始化后才能继续 */
-  RUN_PAUSED,           /* 主动暂停，可以继续 */
-  RUN_ERROR,            /* 宿主错误，不包括客户机异常 */
+  RUN_BUDGET_EXHAUSTED, /* Tick budget spent; resumable */
+  RUN_HALTED,           /* Board shutdown; reinitialize to resume */
+  RUN_PAUSED,           /* Pause requested; resumable */
+  RUN_ERROR,            /* Host error, not a guest exception */
 } RunReason;
 
 typedef struct {
   RunReason reason;
-  MachineStats stats; /* 本次调用的增量 */
+  MachineStats stats; /* Delta for this call */
 } RunResult;
 
 #endif /* RVISS_MACHINE_RUN_H */

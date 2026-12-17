@@ -17,18 +17,21 @@ void config_print(void) {
 }
 
 static void usage(const char *prog) {
-  printf("用法: %s [选项] [镜像]\n\n", prog);
-  printf("  -b, --batch              批处理模式（不进交互调试器）\n");
+  printf("Usage: %s [options] [image]\n\n", prog);
+  printf("  -b, --batch              Run without the interactive debugger\n");
   printf(
-      "      --steps N            批处理最多推进 N 个 tick（含 WFI 等待）\n");
-  printf("      --board FILE         加载板卡 JSON（默认 minimal.json）\n");
-  printf("      --dump-dts           输出板卡设备树源码并退出\n");
-  printf("      --uart-stdin         将批处理 stdin 接到客户机串口\n");
-  printf("  -l, --log FILE           日志输出到文件（默认 stdout）\n");
+      "      --steps N            Run at most N ticks, including WFI waits\n");
   printf(
-      "  -L, --log-level N        日志等级 0=ERROR..4=TRACE（默认 2=INFO）\n");
-  printf("  -t, --trace              打开指令 trace（等级自动设为 TRACE）\n");
-  printf("  -h, --help               显示本帮助\n");
+      "      --board FILE         Load board JSON (default: minimal.json)\n");
+  printf("      --dump-dts           Print the board device tree and exit\n");
+  printf("      --uart-stdin         Route stdin to the guest UART in batch "
+         "mode\n");
+  printf("  -l, --log FILE           Write logs to FILE (default: stdout)\n");
+  printf("  -L, --log-level N        Set log level 0=ERROR..4=TRACE (default: "
+         "2=INFO)\n");
+  printf("  -t, --trace              Trace instructions and set log level to "
+         "TRACE\n");
+  printf("  -h, --help               Show this help\n");
 }
 
 CliResult config_parse(int argc, char *argv[]) {
@@ -95,7 +98,7 @@ CliResult config_parse(int argc, char *argv[]) {
       break;
     case 1:
       rt_cfg.image = optarg;
-      break; /* 位置参数：镜像 */
+      break; /* Positional image argument */
     case 'h':
       usage(argv[0]);
       return CLI_HELP;
@@ -105,7 +108,8 @@ CliResult config_parse(int argc, char *argv[]) {
     }
   }
   if (rt_cfg.dump_dts && (rt_cfg.image || rt_cfg.batch || rt_cfg.uart_stdin)) {
-    fprintf(stderr, "--dump-dts 不能与镜像或运行参数一起使用\n");
+    fprintf(stderr,
+            "--dump-dts cannot be combined with an image or run options\n");
     return CLI_ERROR;
   }
   if (rt_cfg.uart_stdin && !rt_cfg.batch) {

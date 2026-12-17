@@ -3,9 +3,9 @@
 # SPDX-License-Identifier: MulanPSL-2.0
 
 config RV_ZICNTR
-	bool "Zicntr：非特权计数器与计时器"
+	bool "Zicntr: unprivileged counters and timers"
 	help
-	  提供只读 cycle/time/instret CSR，关闭后访问它们产生非法指令。
-	  机器级 mcycle/minstret 和计数器控制 CSR 仍属于特权架构；关闭
-	  Zicntr 不关闭机器计数或 CLINT 时间，counteren 的 CY/TM/IR 读零。
-	  引擎预算/累计退休与客户机计数始终分开；此选项不包含 Zihpm。
+	  Expose read-only cycle, time and instret. Otherwise these accesses
+	  raise illegal-instruction exceptions and counteren.CY/TM/IR read zero.
+	  Machine counters, their control CSRs and CLINT time remain available.
+	  The engine tracks budgets and retirements separately. Zihpm is independent.

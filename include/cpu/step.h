@@ -9,15 +9,15 @@
 
 #include <cpu/cpu.h>
 
-/* 退休或同步异常后仍可能接收中断，返回值保留指令本身的结果。 */
+/* A later interrupt does not replace the retirement or exception result. */
 typedef enum {
-  STEP_WAITING,        /* WFI 等待，没有执行指令 */
-  STEP_INTERRUPT_ONLY, /* WFI 唤醒后直接进入中断 */
+  STEP_WAITING,        /* Waiting in WFI; no instruction executed */
+  STEP_INTERRUPT_ONLY, /* Took an interrupt on wakeup from WFI */
   STEP_RETIRED,
   STEP_EXCEPTION,
 } StepResult;
 
-/* 执行一次指令尝试，然后处理可响应中断。WFI 唤醒时先处理可响应中断。 */
+/* Check interrupts after an instruction attempt, or first on WFI wakeup. */
 StepResult riscv_step(CpuState *hart);
 
 #endif /* RVISS_CPU_STEP_H */

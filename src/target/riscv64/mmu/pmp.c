@@ -7,10 +7,10 @@
 #include "pmp.h"
 
 /*
- * 16 entry，粒度 4 字节。OFF/TOR/NA4/NAPOT。
- * 最低编号且碰到任一字节的 entry 决定结果；部分重叠直接拒绝，
- * 未锁定的 M 模式也不能跨过这个 entry。没有任何 entry 命中时，
- * 实现了 PMP 的 S/U 访问失败，M 访问成功。
+ * 16 entries, 4-byte granularity, OFF/TOR/NA4/NAPOT.
+ * The lowest-numbered entry matching any byte wins. A partial match
+ * fails even for M-mode with an unlocked entry. With PMP implemented,
+ * unmatched accesses fail in S/U-mode and succeed in M-mode.
  */
 
 enum { PMP_ADDR_BITS = 54, PMP_NA4_BYTES = 4, PMP_ADDR_CSR_COUNT = 64 };

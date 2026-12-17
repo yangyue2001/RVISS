@@ -12,7 +12,7 @@
 #include "trap.h"
 #include <autoconf.h>
 
-/* mstatus 中允许通过 sstatus 写入的位。 */
+/* Bits of mstatus writable through sstatus. */
 #define MSTATUS_S_WRITE_MASK                                                   \
   (MSTATUS_SIE | MSTATUS_SPIE | MSTATUS_SPP | MSTATUS_FS | MSTATUS_SUM |       \
    MSTATUS_MXR)
@@ -21,7 +21,7 @@
    MSTATUS_MPRV | MSTATUS_TVM | MSTATUS_TW | MSTATUS_TSR)
 #define MSTATUS_READ_MASK                                                      \
   (MSTATUS_WRITE_MASK | MSTATUS_UXL | MSTATUS_SXL | MSTATUS_SD)
-/* Zicboz、Svpbmt、Sstc 尚未实现，对应的使能位只读为零。 */
+/* Zicboz, Svpbmt and Sstc are unimplemented. Their enable bits read zero. */
 #define MENVCFG_MASK MENVCFG_FIOM
 
 #define MEDELEG_READ_MASK                                                      \

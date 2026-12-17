@@ -24,21 +24,22 @@ word_t cpu_read_mip(const CpuState *hart) {
   return mip;
 }
 
-/* 同一目标级的优先顺序；目标 M 必须整体优先于目标 S。 */
+/* Check all M-mode targets before applying priorities to S-mode targets. */
 static const int intr_priority[] = {
     INT_MEI, INT_MSI, INT_MTI, INT_SEI, INT_SSI, INT_STI,
 };
 
 word_t riscv_query_intr(const CpuState *hart) {
-  const word_t pending = cpu_read_mip(hart) & hart->csr.mie; // 有挂起的中断
+  const word_t pending =
+      cpu_read_mip(hart) & hart->csr.mie; // Enabled pending interrupts
   word_t eligible = 0;
   if (hart->priv < PRV_M ||
-      (hart->priv == PRV_M && (hart->csr.mstatus & MSTATUS_MIE))) // M态中断检查
+      (hart->priv == PRV_M && (hart->csr.mstatus & MSTATUS_MIE))) // M-mode
     eligible = pending & ~hart->csr.mideleg;
 
-  if (!eligible && (hart->priv < PRV_S ||
-                    (hart->priv == PRV_S &&
-                     (hart->csr.mstatus & MSTATUS_SIE)))) // S态中断检查
+  if (!eligible &&
+      (hart->priv < PRV_S ||
+       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_SIE)))) // S-mode
     eligible = pending & hart->csr.mideleg;
 
   for (size_t i = 0; i < ARRLEN(intr_priority); i++) {

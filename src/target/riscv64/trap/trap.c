@@ -13,7 +13,7 @@
 #include "csr.h"
 #include "csr/priv-m/encoding.h"
 
-/* trap 目标只由 ISA 决定；设备不读取 CPU 的私有 CSR。 */
+/* The ISA selects the trap target. Devices never read private CPU CSRs. */
 vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
                          word_t tval) {
   bool is_intr = (cause & MCAUSE_INTERRUPT) != 0;

@@ -3,34 +3,34 @@
 # SPDX-License-Identifier: MulanPSL-2.0
 
 #
-# 设备开关
+# Device selection
 #
-# 关掉的设备：代码不编译进二进制（见 meson.build），
-# 对它的 MMIO 访问会落到"未映射地址"分支。
+# Meson omits disabled devices from the binary.
+# Accesses to unmapped MMIO addresses then fail.
 #
 
 menu "Devices"
 
 config HAS_CLINT
-	bool "CLINT（mtime/mtimecmp/msip）"
+	bool "CLINT (mtime, mtimecmp and msip)"
 	default y
 	help
-	  对应 OpenSBI generic 的 CONFIG_FDT_TIMER_MTIMER 和 CONFIG_FDT_IPI_MSWI。
-	  mtime 由独立的平台逻辑 tick 驱动（每 128 ticks +1），不读宿主时钟。
+	  For OpenSBI generic with CONFIG_FDT_TIMER_MTIMER and CONFIG_FDT_IPI_MSWI.
+	  mtime advances every 128 logical ticks, independently of the host clock.
 
 config HAS_UART16550
-	bool "UART 16550（串口）"
+	bool "16550 UART"
 	default y
 	help
-	  对应 OpenSBI 的 CONFIG_FDT_SERIAL_UART8250/CONFIG_SERIAL_UART8250，
-	  以及 Linux 的 CONFIG_SERIAL_8250、CONFIG_SERIAL_OF_PLATFORM。
-	  DLAB/FIFO/IRQ/loopback，板级接 stdin/stdout。
+	  For OpenSBI CONFIG_FDT_SERIAL_UART8250/CONFIG_SERIAL_UART8250
+	  and Linux CONFIG_SERIAL_8250/CONFIG_SERIAL_OF_PLATFORM.
+	  Supports DLAB, FIFO, IRQs and loopback. The board connects stdin/stdout.
 
 config HAS_PLIC
-	bool "PLIC（平台级中断控制器）"
+	bool "PLIC (Platform-Level Interrupt Controller)"
 	default y
 	help
-	  对应 OpenSBI 的 CONFIG_FDT_IRQCHIP_PLIC/CONFIG_IRQCHIP_PLIC。
-	  两个 M/S 上下文，sources1..31，priority/claim/complete。
+	  For OpenSBI CONFIG_FDT_IRQCHIP_PLIC/CONFIG_IRQCHIP_PLIC.
+	  Provides M and S contexts, sources 1..31, priorities, claim and completion.
 
 endmenu

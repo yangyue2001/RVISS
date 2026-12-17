@@ -31,6 +31,6 @@ ExecResult exec_sfence_vma(ExecContext *ctx) {
       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_TVM) != 0)) {
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
   }
-  /* 页表每次访问都重新走，没有需要失效的缓存。 */
+  /* Each access walks the page tables, so there is no cache to invalidate. */
   return exec_ok();
 }

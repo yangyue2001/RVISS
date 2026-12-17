@@ -29,7 +29,8 @@ static RunReason run_ticks(uint64_t budget) {
 #endif
     machine_step_hart();
   }
-  /* 最后一次访存也可能请求关机，先让该指令完成退休。 */
+  /* The final memory access may request shutdown. Let the instruction retire.
+   */
   return machine_halted() ? RUN_HALTED : RUN_BUDGET_EXHAUSTED;
 }
 

@@ -12,12 +12,12 @@ static unsigned trigger(const Uart16550 *uart) {
 }
 
 unsigned uart16550_rx_capacity(const Uart16550 *uart) {
-  Assert(uart != NULL, "UART 为空");
+  Assert(uart != NULL, "null UART");
   return ((uart->fcr & 1) ? UART16550_FIFO_SIZE : 1) - uart->count;
 }
 
 bool uart16550_loopback(const Uart16550 *uart) {
-  Assert(uart != NULL, "UART 为空");
+  Assert(uart != NULL, "null UART");
   return (uart->mcr & 0x10) != 0;
 }
 
@@ -36,7 +36,7 @@ static unsigned interrupt_id(const Uart16550 *uart) {
 }
 
 bool uart16550_irq_pending(const Uart16550 *uart) {
-  /* 0 是 modem status 中断，1 才是没有中断。 */
+  /* Zero means modem status; one means no pending interrupt. */
   return interrupt_id(uart) != 1;
 }
 
@@ -49,10 +49,10 @@ static void update_rx_timeout(Uart16550 *uart) {
   unsigned divisor = uart->dll | ((unsigned)uart->dlm << 8);
   if (divisor == 0)
     divisor = 1;
-  /* 半 bit 帧长：起始 + 5..8 数据 + 可选校验 + 停止位。 */
+  /* Frame in half bits: start, 5..8 data bits, optional parity and stop. */
   unsigned frame = 2 * (1 + 5 + (uart->lcr & 3) + ((uart->lcr & 8) != 0));
   frame += (uart->lcr & 4) ? ((uart->lcr & 3) ? 4 : 3) : 2;
-  /* 4 个字符时间。frame 的单位是半 bit，向上取整到逻辑 tick。 */
+  /* Round four character times up to the next logical tick. */
   const unsigned __int128 numerator =
       (unsigned __int128)uart->tick_hz * 4 * frame * 16 * divisor;
   const uint64_t denominator = 2 * (uint64_t)uart->input_hz;
@@ -61,13 +61,13 @@ static void update_rx_timeout(Uart16550 *uart) {
 }
 
 void uart16550_tick(Uart16550 *uart) {
-  Assert(uart != NULL, "UART 为空");
+  Assert(uart != NULL, "null UART");
   if ((uart->fcr & 1) && uart->count && !uart->timeout)
     uart->timeout = ++uart->rx_idle >= uart->rx_timeout_ticks;
 }
 
 bool uart16550_receive(Uart16550 *uart, uint8_t byte) {
-  Assert(uart != NULL, "UART 为空");
+  Assert(uart != NULL, "null UART");
   if (uart16550_rx_capacity(uart) == 0) {
     uart->overrun = true;
     if (!(uart->fcr & 1)) {
@@ -164,7 +164,8 @@ static bool uart_write(void *ctx, size_t offset, size_t len,
       uart->dll = value;
       update_rx_timeout(uart);
     } else {
-      /* 功能模型即时发送：返回时保持寄存器和移位寄存器都空。 */
+      /* Transmit immediately, leaving both holding and shift registers empty.
+       */
       uart->thre_pending = false;
       if (uart->mcr & 0x10)
         uart16550_receive(uart, value);
@@ -224,7 +225,8 @@ static bool uart_write(void *ctx, size_t offset, size_t len,
 }
 
 MemObject uart16550_init(Uart16550 *uart, uint64_t tick_hz, uint32_t input_hz) {
-  Assert(uart != NULL && tick_hz && input_hz, "UART 实例或时钟无效");
+  Assert(uart != NULL && tick_hz && input_hz,
+         "invalid UART instance or clock rate");
   *uart = (Uart16550){
       .dll = 1, .msr = 0xb0, .tick_hz = tick_hz, .input_hz = input_hz};
   update_rx_timeout(uart);

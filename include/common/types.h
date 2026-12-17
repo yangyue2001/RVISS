@@ -12,12 +12,12 @@
 #include <stdint.h>
 
 /*
- * RVISS 当前只支持 RV64，寄存器和地址类型固定为 64 位。
+ * RVISS targets RV64, so register and address types are 64 bits wide.
  */
 
-typedef uint64_t word_t; /* 通用无符号字（寄存器宽度） */
-typedef int64_t sword_t; /* 通用有符号字 */
-typedef word_t reg_t; /* RTL 层寄存器类型（引擎与 target 的契约类型） */
+typedef uint64_t word_t; /* Unsigned register-sized word */
+typedef int64_t sword_t; /* Signed register-sized word */
+typedef word_t reg_t;    /* Register type shared by the engine and target */
 typedef word_t freg_t;
 /* Keep guest virtual and physical addresses distinct in the C type system. */
 typedef struct {

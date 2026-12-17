@@ -11,9 +11,9 @@
 #include <memory/region.h>
 
 /*
- * 板卡提供 CLINT 实例。mtime 所有 hart 共用，分频比由板卡指定。
- * msip、mtimecmp 按 hart 存放。当前只有 hart 0。
- * MMIO 基址不在这里。
+ * All harts share mtime; the board supplies the CLINT and clock divisor.
+ * Each hart has its own msip and mtimecmp. Only hart 0 is present today.
+ * The board assigns the MMIO base address.
  */
 
 #define CLINT_NHART 1
@@ -30,7 +30,7 @@ MemObject clint_init(Clint *dev, unsigned ticks_per_mtime);
 
 void clint_tick(Clint *dev);
 
-/* 只读输出电平；hart 为 CLINT 的 hart 索引。 */
+/* Read the output level for the given CLINT hart index. */
 bool clint_msip_level(const Clint *dev, unsigned hart);
 bool clint_mtip_level(const Clint *dev, unsigned hart);
 

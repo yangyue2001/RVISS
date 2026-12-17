@@ -23,7 +23,7 @@ void csr_write_fp(CpuState *hart, const CsrDesc *csr, word_t value) {
   csr_fp_dirty(hart);
 }
 
-/* frm 在 fcsr[7:5]，读出来要落到 [2:0]，掩码无法单独完成移位。 */
+/* Shift frm from fcsr[7:5] to [2:0] on reads. A mask alone cannot do this. */
 word_t csr_read_frm(CpuState *hart, const CsrDesc *csr) {
   (void)csr;
   return (hart->csr.fcsr >> FCSR_FRM_SHIFT) & FRM_READ_MASK;

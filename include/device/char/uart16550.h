@@ -10,9 +10,9 @@
 #include <memory/region.h>
 
 /*
- * 一个 16550 实例。uart16550_init 复位并返回 MMIO 接口。
- * 板卡填写 transmit 并采样中断电平。
- * 基址不在这里。receive 是宿主把字节送进来，不是 MMIO。
+ * uart16550_init resets one UART and returns its MMIO interface.
+ * The board provides transmit, assigns the base and samples the IRQ.
+ * The host supplies bytes through receive, independently of MMIO.
  */
 
 #define UART16550_MMIO_SIZE UINT64_C(0x100)
@@ -30,7 +30,7 @@ typedef struct Uart16550 {
   uint64_t rx_idle, rx_timeout_ticks;
 } Uart16550;
 
-/* tick_hz 是模拟时间的单位频率，input_hz 是串口分频器的输入频率。 */
+/* tick_hz is the logical tick rate; input_hz drives the UART divisor. */
 MemObject uart16550_init(Uart16550 *uart, uint64_t tick_hz, uint32_t input_hz);
 
 void uart16550_tick(Uart16550 *uart);

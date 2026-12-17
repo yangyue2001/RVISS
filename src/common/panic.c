@@ -4,12 +4,12 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <common.h> /* 提供 rviss_panic 声明 */
+#include <common.h> /* rviss_panic */
 
 #include <stdarg.h>
 #include <stdio.h>
 
-/* 内部错误的统一出口（声明在 include/common/assert.h） */
+/* Fatal internal errors (declared in common/assert.h). */
 
 void rviss_panic(const char *fmt, ...) {
   fflush(stdout);

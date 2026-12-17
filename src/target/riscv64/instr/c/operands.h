@@ -11,7 +11,7 @@
 #include <autoconf.h>
 #include <cpu/operands.h>
 
-/* CR/CI 的 rd 与 32 位格式同位。压缩寄存器字段映射到 x8..15 或 f8..15。 */
+/* CR/CI use the usual rd bits. Compact registers map to x8..15 or f8..15. */
 static inline unsigned c_rs2(uint32_t i) { return BITS(i, 6, 2); }
 static inline unsigned c_rs1p(uint32_t i) { return 8 + BITS(i, 9, 7); }
 static inline unsigned c_rs2p(uint32_t i) { return 8 + BITS(i, 4, 2); }
@@ -95,7 +95,7 @@ static bool decode_CR_MV(uint32_t i, ROperands *op) {
 static bool decode_CR_JUMP(uint32_t i, IOperands *op) {
   if (RD(i) == 0)
     return false;
-  /* C.JR 不写链接寄存器，C.JALR 写 x1。 */
+  /* C.JR discards the link. C.JALR writes it to x1. */
   *op = (IOperands){.rd = BIT(i, 12), .rs1 = RD(i), .imm = 0};
   return true;
 }
@@ -117,7 +117,7 @@ static bool decode_CB(uint32_t i, BOperands *op) {
   return true;
 }
 
-/* CL/CS 共用偏移编码，栈访问的加载和存储分别使用 CI 和 CSS。 */
+/* CL/CS share offsets. Stack loads use CI; stack stores use CSS. */
 static inline unsigned c_word_offset(uint32_t i) {
   return (BIT(i, 5) << 6) | (BITS(i, 12, 10) << 3) | (BIT(i, 6) << 2);
 }
@@ -200,7 +200,7 @@ static bool decode_CS_FD(uint32_t i, FpStoreOperands *op) {
 }
 
 static bool decode_CI_FLDSP(uint32_t i, FpLoadOperands *op) {
-  /* 与 C.LDSP 不同，f0 是有效目的。 */
+  /* Unlike C.LDSP, this load accepts f0 as a destination. */
   *op = (FpLoadOperands){.fd = RD(i), .rs1 = 2, .imm = c_ldsp_offset(i)};
   return true;
 }

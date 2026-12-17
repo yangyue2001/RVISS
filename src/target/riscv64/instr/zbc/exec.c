@@ -6,7 +6,7 @@
 
 #include "instr/exec.h"
 
-/* GF(2) 多项式乘法。保留完整乘积，以便三条指令截取各自的 64 位。 */
+/* Keep the full GF(2) product so each instruction can select its 64 bits. */
 static ExecResult carryless_multiply(ExecContext *ctx, const ROperands *op,
                                      unsigned shift) {
   unsigned __int128 multiplicand = gpr_read(ctx->hart, op->rs1);

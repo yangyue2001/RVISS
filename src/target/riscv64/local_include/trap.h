@@ -10,7 +10,7 @@
 #include <common.h>
 #include <cpu/interrupt.h>
 
-/* target 私有的陷阱接口 */
+/* Internal trap interface for this target. */
 
 typedef enum {
   EXCP_INST_ADDR_MIS = 0x00,
@@ -79,13 +79,13 @@ typedef enum {
   INT_COFI = 0x0d, //
 } Interrupt;
 
-/* trap/trap.c：统一陷阱入口，返回陷阱处理例程地址 */
+/* trap/trap.c: enter a trap and return the handler address. */
 vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
                          word_t tval);
 
-/* trap/intr.c：查询当前可响应的最高优先级中断；无则返回 0 */
+/* trap/intr.c: return the highest-priority eligible interrupt, or zero. */
 word_t riscv_query_intr(const CpuState *hart);
-/* WFI 响应单项使能，不受全局使能位控制。 */
+/* WFI checks individual interrupt enables, ignoring global enables. */
 bool riscv_wait_resume(const CpuState *hart);
 
 #endif /* RVISS_RISCV64_INTR_H */

@@ -32,7 +32,7 @@ ExecResult exec_wfi(ExecContext *ctx) {
       (hart->priv != PRV_M && (hart->csr.mstatus & MSTATUS_TW) != 0)) {
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
   }
-  /* 已经有单独使能的中断时不等待。全局 MIE/SIE 不参与这次判断。 */
+  /* Skip the wait if an enabled IRQ is pending, regardless of MIE/SIE. */
   if (!riscv_wait_resume(hart))
     hart->wfi_sleep = true;
   return exec_ok();

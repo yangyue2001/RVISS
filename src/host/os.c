@@ -15,7 +15,7 @@
 bool host_read_file(const char *path, void **buf, size_t *size) {
   FILE *fp = fopen(path, "rb");
   if (fp == NULL) {
-    Loge("无法打开文件 %s", path);
+    Loge("cannot open file %s", path);
     return false;
   }
 
@@ -30,8 +30,9 @@ bool host_read_file(const char *path, void **buf, size_t *size) {
   }
   rewind(fp);
 
-  void *p = malloc((size_t)sz); /* 0 字节文件也返回可释放指针 */
-  Assert(p != NULL, "分配 %ld 字节失败", sz);
+  void *p =
+      malloc((size_t)sz); /* Return a freeable pointer even for empty files. */
+  Assert(p != NULL, "failed to allocate %ld bytes", sz);
 
   if (sz > 0 && fread(p, 1, (size_t)sz, fp) != (size_t)sz) {
     fclose(fp);

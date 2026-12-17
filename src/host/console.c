@@ -30,7 +30,7 @@ bool host_console_poll(void) {
   Uart16550 *uart = console_uart;
   if (!uart || uart16550_loopback(uart))
     return true;
-  /* 限制宿主系统调用频率。每 1024 步查询一次 stdin。 */
+  /* Poll stdin every 1024 steps to limit host system calls. */
   if (polls_until_read) {
     polls_until_read--;
     return true;

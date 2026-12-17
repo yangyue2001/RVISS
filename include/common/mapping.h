@@ -9,7 +9,7 @@
 
 #include <stddef.h>
 
-void *host_mmap_anon(size_t size); /* 匿名映射，失败返回 NULL */
+void *host_mmap_anon(size_t size); /* Anonymous mapping or NULL on failure. */
 int host_munmap(void *addr, size_t size);
 
 #endif /* RVISS_COMMON_MAPPING_H */

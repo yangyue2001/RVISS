@@ -12,7 +12,8 @@
 #include <autoconf.h>
 #include <common/types.h>
 
-/* CSR 写入和页表遍历共享模式判定。Bare 为 0 级；未实现的模式返回 -1。 */
+/* CSR writes and page walks share this check. Bare returns 0; unsupported modes
+ * return -1. */
 static inline int satp_paging_levels(reg_t satp) {
   switch (satp & SATP64_MODE) {
   case SATP64_MODE_BARE:

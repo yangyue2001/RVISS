@@ -12,7 +12,7 @@
 
 #include "pmp.h"
 
-/* M-ecall 不能委托，只出现在 mcause。中断号与 mip 位号相同。 */
+/* M-mode ECALL cannot be delegated. Interrupt numbers match mip bit indices. */
 #define MCAUSE_EXC_MASK (MEDELEG_READ_MASK | (1ull << EXCP_M_ECALL))
 #define MCAUSE_INTR_MASK MIE_READ_MASK
 
@@ -20,7 +20,7 @@
   MISA_MXL_64 | MISA_I | MISA_M | MISA_A | MISA_F | MISA_D | MISA_C | MISA_S | \
       MISA_U
 
-/* 读出的 SD 不写回。FS、VS、XS 任一为 Dirty 则为 1。 */
+/* SD is derived, not stored. It is set if FS, VS or XS is Dirty. */
 static void mstatus_update_sd(word_t *status) {
   const bool dirty = (*status & MSTATUS_FS) == MSTATUS_FS_DIRTY ||
                      (*status & MSTATUS_VS) == MSTATUS_VS_DIRTY ||
@@ -37,7 +37,8 @@ word_t csr_read_mstatus(CpuState *hart, const CsrDesc *csr) {
   return value & csr->read_mask;
 }
 
-/* MPP 的非法编码保留旧值。sstatus 用更窄的写掩码。不改 SD。 */
+/* Invalid MPP retains its value. sstatus uses a narrower mask. SD is read-only.
+ */
 void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value) {
   word_t merged =
       (hart->csr.mstatus & ~csr->write_mask) | (value & csr->write_mask);
@@ -51,7 +52,7 @@ void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value) {
 
 void csr_init_mstatus(CpuState *hart, const CsrDesc *csr) {
   (void)csr;
-  /* MPP=U，FS/VS/XS=Off，因此 SD=0。UXL/SXL 固定为 64。 */
+  /* MPP=U and FS/VS/XS=Off imply SD=0. UXL and SXL are fixed at 64. */
   hart->csr.mstatus = MSTATUS_UXL_64 | MSTATUS_SXL_64;
 }
 
@@ -66,7 +67,7 @@ word_t csr_read_mip(CpuState *hart, const CsrDesc *csr) {
 
 enum { BITS_PER_BYTE = 8, PMP_CFG_BYTES = 8 };
 
-/* RV64 的 pmpcfg 地址间隔是 2，每个寄存器装 8 个 entry。 */
+/* RV64 pmpcfg CSRs are two addresses apart and pack eight entries each. */
 static unsigned pmp_cfg_index(word_t addr) {
   return (unsigned)(addr - CSR_PMPCFG0) * (PMP_CFG_BYTES / 2);
 }

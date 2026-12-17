@@ -10,18 +10,18 @@
 #include <common/types.h>
 #include <stddef.h>
 
-/* 位域提取：BITS(x, 31, 12) 取 x[31:12]（含两端） */
+/* BITS(x, 31, 12) extracts bits 31 through 12, inclusive. */
 #define BITS(x, hi, lo) (((x) >> (lo)) & ((~0ull) >> (63 - ((hi) - (lo)))))
 #define BIT(x, n) (((x) >> (n)) & 1ull)
 
-/* 符号扩展：把 x 的低 len 位当有符号数扩展满 64 位 */
+/* Sign-extend the low len bits of x to 64 bits. */
 #define SEXT(x, len)                                                           \
   ({                                                                           \
     sword_t _v = (sword_t)((uint64_t)(x) << (64 - (len)));                     \
     _v >> (64 - (len));                                                        \
   })
 
-/* len 由调用方检查，最多 sizeof(word_t) 字节。 */
+/* The caller checks that len does not exceed sizeof(word_t). */
 static inline word_t load_le_word(const uint8_t *bytes, size_t len) {
   word_t value = 0;
   for (size_t i = 0; i < len; i++)

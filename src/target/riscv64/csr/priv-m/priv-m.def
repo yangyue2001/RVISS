@@ -17,14 +17,14 @@ CSR_REG(mscratch, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
 CSR_REG(mepc, CSR_EPC_MASK, CSR_EPC_MASK, NULL, NULL, NULL, NULL)
 CSR_REG(mcause, ~0ull, ~0ull, NULL, NULL, csr_write_mcause, NULL)
 CSR_REG(mtval, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
-/* mip 字段只保存软件挂起位，csr_read_mip 合并硬件输入。 */
+/* Store software-pending bits only. csr_read_mip merges hardware inputs. */
 CSR_REG(mip, MIP_READ_MASK, MIP_WRITE_MASK, NULL, csr_read_mip, NULL, NULL)
 
 CSR_REG(mcountinhibit, MCOUNTINHIBIT_READ_MASK, MCOUNTINHIBIT_WRITE_MASK, NULL, NULL, NULL, NULL)
 CSR_REG(mcycle, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
 CSR_REG(minstret, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
 
-/* GCPT 和固件访问的占位 CSR：写入忽略，读回零。 */
+/* GCPT and firmware placeholders: read zero, ignore writes. */
 CSR(mtinst, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
 CSR(mtval2, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
 CSR(mstateen0, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)

@@ -154,7 +154,7 @@ static word_t fcvtmod_w_d(word_t bits, uint_fast8_t rm, bool exact) {
 }
 
 ExecResult exec_fcvtmod_w_d(ExecContext *ctx, const FpToGprOperands *op) {
-  /* FCVTMOD.W.D 的舍入方式固定为 RTZ。 */
+  /* FCVTMOD.W.D always rounds toward zero (RTZ). */
   const FpToIntOperands conversion = {.rd = op->rd, .fs1 = op->fs1, .rm = kRtz};
   return fp_to_int(ctx, &conversion, fp64_read, fcvtmod_w_d, true);
 }

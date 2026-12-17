@@ -120,7 +120,7 @@ ExecResult exec_zext_h(ExecContext *ctx, const UnaryOperands *op) {
   return exec_ok();
 }
 
-/* 互补移位量也取模，旋转 0 位时两个移位量都是 0。 */
+/* Reduce both counts modulo the width so a zero rotate shifts by zero twice. */
 static word_t rotate_right64(word_t value, unsigned count) {
   return (value >> (count & 63)) | (value << ((-count) & 63));
 }

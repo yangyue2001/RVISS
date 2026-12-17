@@ -11,7 +11,7 @@
 
 typedef enum { CSR_WRITE, CSR_SET, CSR_CLEAR } CsrOperation;
 
-/* CSRRS/CSRRC 根据源寄存器编号判断是否写入，不能用寄存器的值代替。 */
+/* CSRRS/CSRRC write based on the source register number, not its value. */
 static ExecResult csr_access(ExecContext *ctx, uint16_t addr, uint8_t rd,
                              CsrOperation operation, word_t src, bool has_src) {
   const bool do_read = operation != CSR_WRITE || rd != 0;
@@ -28,7 +28,7 @@ static ExecResult csr_access(ExecContext *ctx, uint16_t addr, uint8_t rd,
   }
 
   if (do_write) {
-    /* mip.SEIP 的硬件电平只参与读 rd，不参与置位或清位的写回。 */
+    /* External SEIP contributes to rd but not to the set/clear writeback. */
     const word_t base = addr == CSR_MIP ? ctx->hart->csr.mip : old;
     word_t value = src;
     if (operation == CSR_SET)

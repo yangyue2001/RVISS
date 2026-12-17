@@ -8,21 +8,21 @@
 #define RVISS_HOST_CONFIG_H
 
 #include <common.h>
-#include <common/log.h> /* RuntimeConfig 里用到 LogLevel */
+#include <common/log.h> /* LogLevel */
 
-/* 运行期配置（命令行）。 */
+/* Command-line options. */
 typedef struct {
-  uint64_t steps; /* 批处理逻辑 tick 预算，默认 UINT64_MAX。 */
+  uint64_t steps; /* Batch tick budget; defaults to UINT64_MAX */
   const char *board_path;
   bool dump_dts;
   bool uart_stdin; /* explicit stdin ownership, batch only */
-  bool batch;      /* 批处理：不进交互调试器 */
+  bool batch;      /* Skip the interactive debugger */
 
-  bool log_trace; /* -t：打开指令 trace（还需编译期 CONFIG_TRACE_INST*） */
+  bool log_trace; /* -t requires CONFIG_TRACE_INST* at build time */
   const char *log_file;
   LogLevel log_level;
 
-  const char *image; /* 位置参数：镜像路径 */
+  const char *image; /* Positional image path */
 } RuntimeConfig;
 
 extern RuntimeConfig rt_cfg;

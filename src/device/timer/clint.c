@@ -94,7 +94,7 @@ static bool clint_write(void *ctx, size_t offset, size_t len,
 }
 
 void clint_tick(Clint *dev) {
-  Assert(dev != NULL, "CLINT 为空");
+  Assert(dev != NULL, "null CLINT");
   if (++dev->divider == dev->ticks_per_mtime) {
     dev->divider = 0;
     dev->mtime++;
@@ -102,7 +102,8 @@ void clint_tick(Clint *dev) {
 }
 
 MemObject clint_init(Clint *dev, unsigned ticks_per_mtime) {
-  Assert(dev != NULL && ticks_per_mtime, "CLINT 实例或分频比无效");
+  Assert(dev != NULL && ticks_per_mtime,
+         "invalid CLINT instance or clock divisor");
   *dev = (Clint){.ticks_per_mtime = ticks_per_mtime};
   for (int hart = 0; hart < CLINT_NHART; hart++)
     dev->mtimecmp[hart] = UINT64_MAX;

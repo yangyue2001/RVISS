@@ -45,7 +45,8 @@ bool machine_connect_irqs(const MachineConfig *cfg,
     const MachineDevice *dev = &devices[i];
     if (plic && dev->part->irq_level && source < PLIC_NR_SOURCES) {
       if (used[source]) {
-        fprintf(stderr, "%s: PLIC 源 %u 重复接线\n", cfg->name, source);
+        fprintf(stderr, "%s: PLIC source %u is already connected\n", cfg->name,
+                source);
         return false;
       }
       used[source] = true;
@@ -56,7 +57,7 @@ bool machine_connect_irqs(const MachineConfig *cfg,
       continue;
     }
 #endif
-    fprintf(stderr, "%s: 无法将 %s 接到 PLIC 源 %u\n", cfg->name,
+    fprintf(stderr, "%s: cannot connect %s to PLIC source %u\n", cfg->name,
             node->id[0] ? node->id : node->type, source);
     return false;
   }

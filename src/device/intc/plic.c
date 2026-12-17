@@ -62,7 +62,8 @@ static bool plic_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
       return true;
     }
     if (offset == 0x200004 + context * 0x1000) {
-      const unsigned id = select_irq(plic, context); /* claim 忽略 threshold */
+      const unsigned id =
+          select_irq(plic, context); /* Claims ignore the threshold. */
       if (id != 0)
         plic->pending &= ~(UINT32_C(1) << id);
       store_le_word(dst, len, id);
@@ -104,7 +105,7 @@ static bool plic_write(void *ctx, size_t offset, size_t len,
 }
 
 MemObject plic_init(Plic *plic) {
-  Assert(plic != NULL, "PLIC 为空");
+  Assert(plic != NULL, "null PLIC");
   *plic = (Plic){0};
   return (MemObject){
       .name = "plic",
@@ -116,7 +117,7 @@ MemObject plic_init(Plic *plic) {
 }
 
 void plic_set_source(Plic *plic, unsigned source) {
-  Assert(plic != NULL, "PLIC 为空");
+  Assert(plic != NULL, "null PLIC");
   if (source == 0 || source >= PLIC_NR_SOURCES)
     return;
   const uint32_t bit = UINT32_C(1) << source;
