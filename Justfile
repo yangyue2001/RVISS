@@ -39,9 +39,6 @@ menuconfig: _configured
 defconfig: _configured
     ninja -C "$BUILD_DIR" defconfig
 
-ref: _configured
-    ninja -C "$BUILD_DIR" ref
-
 run *args: compile
     "$BUILD_DIR/rviss" -b "$@"
 

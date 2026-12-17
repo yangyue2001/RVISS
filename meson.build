@@ -75,18 +75,12 @@ subdir('src')
 includes = include_directories('include')
 target_includes = include_directories('src/target/riscv64', 'src/target/riscv64/local_include')
 
-# Share one set of objects; neither the board nor the CLI is part of the core.
+# Keep the board and CLI outside the core.
 core = static_library('rviss_core', common_sources, memory_sources, riscv_sources,
-  include_directories: [includes, target_includes], dependencies: core_deps,
-  pic: true, gnu_symbol_visibility: 'hidden')
+  include_directories: [includes, target_includes], dependencies: core_deps)
 
 board = meson.project_source_root() / 'src/machine/boards/minimal.json'
 # Board parts register through constructors and must be linked directly.
-rviss = executable('rviss', 'src/main.c', host_sources, machine_sources,
+executable('rviss', 'src/main.c', host_sources, machine_sources,
   link_with: core, include_directories: includes, dependencies: host_deps,
   c_args: '-DRVISS_DEFAULT_BOARD="' + board + '"')
-
-ref = shared_library('rviss_ref', 'src/difftest/ref/ref.c',
-  link_with: core, include_directories: [includes, target_includes],
-  gnu_symbol_visibility: 'hidden', build_by_default: false)
-alias_target('ref', ref)
