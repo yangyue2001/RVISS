@@ -11,11 +11,7 @@
 
 mainmenu "RVISS Configuration"
 
-config TARGET_RISCV64
-	bool
-	default y
-
-menu "Debug and trace"
+menu "Debug"
 
 config DEBUG
 	bool "Enable logging"
@@ -30,29 +26,6 @@ config ASSERT
 	  Panic when an assertion fails. When disabled, conditions still run
 	  for their side effects. With -O2, pure expressions compile away.
 	  Call panic directly on paths that must always stop.
-
-config TRACE_INST
-	bool "Trace instructions (PC and mnemonic)"
-	depends on DEBUG
-	default n
-
-config TRACE_INST_DASM
-	bool "Trace instructions with raw encodings and operands"
-	depends on DEBUG
-	default n
-	help
-	  Equivalent to NEMU's TRACE_INST_DASM. Enable tracing at runtime
-	  with -t/--trace or --log-level 4.
-
-config TRACE_MEM
-	bool "Trace memory accesses"
-	depends on DEBUG
-	default n
-
-config TRACE_MMU
-	bool "Trace address translation and TLB activity"
-	depends on DEBUG
-	default n
 
 endmenu
 

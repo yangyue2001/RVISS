@@ -18,7 +18,6 @@ typedef struct {
   bool uart_stdin; /* explicit stdin ownership, batch only */
   bool batch;      /* Skip the interactive debugger */
 
-  bool log_trace; /* -t requires CONFIG_TRACE_INST* at build time */
   const char *log_file;
   LogLevel log_level;
 
@@ -30,6 +29,5 @@ extern RuntimeConfig rt_cfg;
 typedef enum { CLI_RUN, CLI_HELP, CLI_ERROR } CliResult;
 
 CliResult config_parse(int argc, char *argv[]);
-void config_print(void);
 
 #endif /* RVISS_HOST_CONFIG_H */

@@ -12,10 +12,6 @@
 
 RuntimeConfig rt_cfg;
 
-void config_print(void) {
-  Log("config: batch=%d trace=%d", rt_cfg.batch, rt_cfg.log_trace);
-}
-
 static void usage(const char *prog) {
   printf("Usage: %s [options] [image]\n\n", prog);
   printf("  -b, --batch              Run without the interactive debugger\n");
@@ -29,8 +25,7 @@ static void usage(const char *prog) {
   printf("  -l, --log FILE           Write logs to FILE (default: stdout)\n");
   printf("  -L, --log-level N        Set log level 0=ERROR..4=TRACE (default: "
          "2=INFO)\n");
-  printf("  -t, --trace              Trace instructions and set log level to "
-         "TRACE\n");
+  printf("  -t, --trace              Set log level to TRACE (same as -L 4)\n");
   printf("  -h, --help               Show this help\n");
 }
 
@@ -38,11 +33,7 @@ CliResult config_parse(int argc, char *argv[]) {
   rt_cfg = (RuntimeConfig){
       .steps = UINT64_MAX,
       .board_path = RVISS_DEFAULT_BOARD,
-      .batch = false,
-      .log_trace = false,
-      .log_file = NULL,
       .log_level = LOG_INFO,
-      .image = NULL,
   };
 
   enum { OPT_UART_STDIN = 1000, OPT_STEPS, OPT_BOARD, OPT_DUMP_DTS };
@@ -93,7 +84,6 @@ CliResult config_parse(int argc, char *argv[]) {
       rt_cfg.log_level = (LogLevel)atoi(optarg);
       break;
     case 't':
-      rt_cfg.log_trace = true;
       rt_cfg.log_level = LOG_TRACE;
       break;
     case 1:

@@ -16,7 +16,9 @@ static const char *level_name[LOG_LEVEL_NR] = {
 };
 
 static const char *category_name[LOG_CAT_NR] = {
-    "general", "instr", "mem", "mmu", "trap", "dev",
+    "general",
+    "trap",
+    "dev",
 };
 
 void log_set_output(FILE *stream, LogLevel level) {

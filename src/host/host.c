@@ -24,7 +24,7 @@ bool host_init(void) {
   }
   FILE *output = rt_cfg.dump_dts ? stderr : stdout;
   log_set_output(log_file ? log_file : output, rt_cfg.log_level);
-  config_print();
+  Log("config: batch=%d log-level=%d", rt_cfg.batch, rt_cfg.log_level);
 
   MachineConfig cfg;
   if (!host_load_board(rt_cfg.board_path, &cfg))
