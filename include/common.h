@@ -8,12 +8,11 @@
 #define RVISS_COMMON_H
 
 /*
- * All modules can use these types, bit operations, macros and assertions.
+ * All modules can use these types, bit operations and assertions.
  * Keep this header and its dependencies independent of higher layers.
  */
 #include <common/assert.h>
 #include <common/bits.h>
-#include <common/macro.h>
 #include <common/types.h>
 #include <stdbool.h>
 #include <stddef.h>

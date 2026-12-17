@@ -32,7 +32,7 @@
 #define CSR_ENUM(name, addr) CSR_##name = addr,
 #define CSRS_All(f) CSRS_Unprivileged(f) CSRS_Supervisor(f) CSRS_Machine(f)
 
-enum { MAP(CSRS_All, CSR_ENUM) };
+enum { CSRS_All(CSR_ENUM) };
 
 /* Expose uppercase spec names independently of lowercase storage names. */
 #define CSR_FFLAGS CSR_fflags

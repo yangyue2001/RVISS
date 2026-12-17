@@ -36,19 +36,8 @@ struct CsrDesc {
       init; /* NULL skips initialization and leaves the reset value zero. */
 };
 
-/* Check range, privilege in csr[9:8] and read-only encoding in csr[11:10]. */
-bool csr_addr_legal(Priv privilege, word_t addr, bool write);
-/* Look up without permission checks. Return NULL if unimplemented. */
-const CsrDesc *csr_lookup(word_t addr);
-/* Check implementation and hart state, excluding address privilege checks. */
-const CsrDesc *csr_match(CpuState *hart, word_t addr, bool write);
-
-word_t csr_desc_read(CpuState *hart, const CsrDesc *csr);
-void csr_desc_write(CpuState *hart, const CsrDesc *csr, word_t value);
-
 /* Callbacks can reuse the default masked write and shared M/S WARL rules. */
 void csr_default_write(CpuState *hart, const CsrDesc *csr, word_t value);
-void csr_write_tvec(CpuState *hart, const CsrDesc *csr, word_t value);
 void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
                      word_t exc_mask, word_t intr_mask);
 
@@ -57,10 +46,6 @@ bool csr_accessible(Priv privilege, word_t addr, bool write);
 /* Access one hart. False means illegal instruction; no write occurred. */
 bool csr_read(CpuState *hart, word_t addr, word_t *val);
 bool csr_write(CpuState *hart, word_t addr, word_t val);
-
-/* Host reads bypass guest permissions but return architecturally visible
- * values. */
-bool csr_peek(CpuState *hart, word_t addr, word_t *val);
 
 /* Initialize implemented CSRs that have an init callback. */
 void csr_init(CpuState *hart);
