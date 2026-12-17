@@ -15,13 +15,9 @@ static MemObject plic_create(const MachineNode *node, unsigned index) {
   return plic_init(&plic);
 }
 
-static void plic_register(void) __attribute__((constructor));
-static void plic_register(void) {
-  static const BoardPart part = {
-      .type = "plic",
-      .mmio_size = PLIC_MMIO_SIZE,
-      .max_instances = 1,
-      .init = plic_create,
-  };
-  machine_add_part(&part);
-}
+const BoardPart plic_part = {
+    .type = "plic",
+    .mmio_size = PLIC_MMIO_SIZE,
+    .max_instances = 1,
+    .init = plic_create,
+};

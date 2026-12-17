@@ -14,14 +14,13 @@
 
 /*
  * The board defines the memory map, device list and reset address.
- * Parts register mappings and optional tick callbacks. The manifest
+ * Built-in parts provide MMIO and optional tick callbacks. The manifest
  * sets instance counts and order. machine_init resets the CPU, maps
  * devices and wires IRQs. Simulator reset and image loading are separate.
  */
 
 #define MACHINE_HART_MAX 1
 #define MACHINE_NODE_MAX 16
-#define MACHINE_PART_MAX 16
 
 /* Each step takes one tick, even in WFI. Frequency converts ticks to simulated
  * time. */
@@ -54,29 +53,28 @@ typedef struct MachineConfig {
 } MachineConfig;
 
 /*
- * One per device type. The manifest numbers instances of each type from zero.
+ * Only init needs the per-type index. All runtime callbacks use the same
+ * instance as the MMIO callbacks returned by init.
  */
 typedef struct BoardPart {
   const char *type;
   size_t mmio_size;
   unsigned max_instances;
   MemObject (*init)(const MachineNode *node, unsigned index);
-  bool (*irq_level)(unsigned index); /* Optional PLIC input level */
-  void (*tick)(
-      unsigned index); /* Optional; once per mapped instance per step */
+  bool (*irq_level)(const void *ctx); /* Optional PLIC input level */
+  void (*tick)(void *ctx);            /* Optional logical time update */
 } BoardPart;
+
+extern const BoardPart clint_part;
+extern const BoardPart plic_part;
+extern const BoardPart uart16550_part;
 
 typedef struct {
   const BoardPart *part;
-  unsigned index;
   void *ctx;
 } MachineDevice;
 
-/* Device modules register at load time. The type matches the board manifest. */
-void machine_add_part(const BoardPart *part);
-
-/* Reset the CPU, map devices and wire interrupts without resetting the
- * simulator. */
+/* Reset the CPU, map devices and wire interrupts. */
 bool machine_init(const MachineConfig *cfg);
 void machine_shutdown(void);
 const CpuState *machine_hart(unsigned index);
@@ -92,9 +90,10 @@ bool machine_halted(void);
  * type. */
 void *machine_device(const char *type, const char *id);
 
-/* Resolve sources after mapping. Sample levels before interrupt arbitration. */
 bool machine_connect_irqs(const MachineConfig *cfg,
                           const MachineDevice *devices);
+/* Latch device requests once per step, then read the hart's input levels. */
+void machine_update_irqs(void);
 HartInputs machine_sample_inputs(unsigned hart);
 
 struct Uart16550;

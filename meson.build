@@ -80,7 +80,6 @@ core = static_library('rviss_core', common_sources, memory_sources, riscv_source
   include_directories: [includes, target_includes], dependencies: core_deps)
 
 board = meson.project_source_root() / 'src/machine/boards/minimal.json'
-# Board parts register through constructors and must be linked directly.
 executable('rviss', 'src/main.c', host_sources, machine_sources,
   link_with: core, include_directories: includes, dependencies: host_deps,
   c_args: '-DRVISS_DEFAULT_BOARD="' + board + '"')

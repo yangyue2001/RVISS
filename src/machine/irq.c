@@ -17,8 +17,8 @@ static const Clint *clint;
 #ifdef CONFIG_HAS_PLIC
 static Plic *plic;
 static struct {
-  bool (*level)(unsigned index);
-  unsigned index;
+  bool (*level)(const void *ctx);
+  const void *ctx;
   unsigned source;
 } lines[MACHINE_NODE_MAX];
 static int nr_lines;
@@ -51,7 +51,7 @@ bool machine_connect_irqs(const MachineConfig *cfg,
       }
       used[source] = true;
       lines[nr_lines].level = dev->part->irq_level;
-      lines[nr_lines].index = dev->index;
+      lines[nr_lines].ctx = dev->ctx;
       lines[nr_lines].source = source;
       nr_lines++;
       continue;
@@ -64,6 +64,18 @@ bool machine_connect_irqs(const MachineConfig *cfg,
   return true;
 }
 
+/* Sample all producers after device ticks and host input, regardless of the
+ * PLIC's position in the manifest. A held level can pend again after complete.
+ */
+void machine_update_irqs(void) {
+#ifdef CONFIG_HAS_PLIC
+  for (int i = 0; i < nr_lines; i++) {
+    if (lines[i].level(lines[i].ctx))
+      plic_set_source(plic, lines[i].source);
+  }
+#endif
+}
+
 HartInputs machine_sample_inputs(unsigned hart) {
   (void)hart;
   HartInputs inputs = {0};
@@ -73,10 +85,6 @@ HartInputs machine_sample_inputs(unsigned hart) {
   inputs.mtip = clint && clint_mtip_level(clint, hart);
 #endif
 #ifdef CONFIG_HAS_PLIC
-  for (int i = 0; i < nr_lines; i++) {
-    if (lines[i].level(lines[i].index))
-      plic_set_source(plic, lines[i].source);
-  }
   inputs.meip = plic && plic_irq_level(plic, 2 * hart);
   inputs.seip = plic && plic_irq_level(plic, 2 * hart + 1);
 #endif

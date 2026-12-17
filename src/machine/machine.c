@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include <autoconf.h>
 #include <common.h>
 #include <common/log.h>
 #include <cpu/cpu.h>
@@ -49,38 +50,34 @@ const CpuState *machine_hart(unsigned index) {
   return index < machine.config.hart_count ? &machine.harts[index] : NULL;
 }
 
-static struct {
-  const BoardPart *part;
-  unsigned instances;
-} parts[MACHINE_PART_MAX];
-static int nr_parts;
+/* Kconfig selects types; the board manifest selects instances and order. */
+static const BoardPart *const board_parts[] = {
+#ifdef CONFIG_HAS_CLINT
+    &clint_part,
+#endif
+#ifdef CONFIG_HAS_PLIC
+    &plic_part,
+#endif
+#ifdef CONFIG_HAS_UART16550
+    &uart16550_part,
+#endif
+    NULL,
+};
 
 /* Tick only devices with callbacks, in manifest order regardless of MMIO
  * layout. */
 static struct {
-  void (*tick)(unsigned index);
-  unsigned index;
+  void (*tick)(void *ctx);
+  void *ctx;
 } tickers[MACHINE_NODE_MAX];
 static int nr_tickers;
 
-static int part_index(const char *name) {
-  for (int i = 0; i < nr_parts; i++) {
-    if (strcmp(parts[i].part->type, name) == 0)
-      return i;
+static const BoardPart *find_part(const char *type) {
+  for (size_t i = 0; board_parts[i]; i++) {
+    if (strcmp(board_parts[i]->type, type) == 0)
+      return board_parts[i];
   }
-  return -1;
-}
-
-void machine_add_part(const BoardPart *part) {
-  Assert(part != NULL && part->type != NULL && part->init != NULL &&
-             part->mmio_size,
-         "incomplete board component");
-  Assert(part_index(part->type) < 0, "device %s already registered",
-         part->type);
-  Assert(nr_parts < MACHINE_PART_MAX, "board component limit exceeded (%d)",
-         MACHINE_PART_MAX);
-  parts[nr_parts].part = part;
-  nr_parts++;
+  return NULL;
 }
 
 void *machine_device(const char *type, const char *id) {
@@ -92,7 +89,7 @@ void *machine_device(const char *type, const char *id) {
   return NULL;
 }
 
-static bool machine_register(const MachineConfig *cfg) {
+static bool map_board(const MachineConfig *cfg) {
   Assert(cfg->nr_node >= 0 && cfg->nr_node <= MACHINE_NODE_MAX,
          "invalid device count");
   if (!mem_init(cfg->ram_base, cfg->ram_size) ||
@@ -102,27 +99,25 @@ static bool machine_register(const MachineConfig *cfg) {
   }
 
   nr_tickers = 0;
-  for (int i = 0; i < nr_parts; i++)
-    parts[i].instances = 0;
 
-  /* Map devices in manifest order, independent of link order. */
   for (int i = 0; i < cfg->nr_node; i++) {
     const MachineNode *node = &cfg->node[i];
     const char *name = node->type;
+    const BoardPart *part = find_part(name);
+    if (!part) {
+      fprintf(stderr, "%s: device %s is unavailable in this build\n", cfg->name,
+              name);
+      return false;
+    }
+    unsigned index = 0;
     for (int j = 0; j < i; j++) {
       if (node->id[0] && strcmp(node->id, cfg->node[j].id) == 0) {
         fprintf(stderr, "%s: duplicate device id %s\n", cfg->name, node->id);
         return false;
       }
+      if (machine.devices[j].part == part)
+        index++;
     }
-    const int p = part_index(name);
-    if (p < 0) {
-      fprintf(stderr, "%s: device %s is unavailable in this build\n", cfg->name,
-              name);
-      return false;
-    }
-    const BoardPart *part = parts[p].part;
-    const unsigned index = parts[p].instances;
     if (index >= part->max_instances) {
       fprintf(stderr, "%s: %s supports at most %u instances\n", cfg->name, name,
               part->max_instances);
@@ -134,12 +129,10 @@ static bool machine_register(const MachineConfig *cfg) {
               paddr_bits(node->base));
       return false;
     }
-    machine.devices[i] =
-        (MachineDevice){.part = part, .index = index, .ctx = object.ctx};
-    parts[p].instances++;
+    machine.devices[i] = (MachineDevice){.part = part, .ctx = object.ctx};
     if (part->tick) {
       tickers[nr_tickers].tick = part->tick;
-      tickers[nr_tickers].index = index;
+      tickers[nr_tickers].ctx = object.ctx;
       nr_tickers++;
     }
   }
@@ -164,7 +157,7 @@ bool machine_init(const MachineConfig *cfg) {
     cpu_reset(&machine.harts[i], cfg->reset_pc);
     machine.harts[i].csr.mhartid = i;
   }
-  if (!machine_register(&machine.config))
+  if (!map_board(&machine.config))
     return false;
   const char *id = cfg->console[0] ? cfg->console : NULL;
   machine.console = machine_device("uart16550", id);
@@ -187,12 +180,13 @@ bool machine_advance_time(void) {
     return false;
   machine.stats.ticks++;
   for (int i = 0; i < nr_tickers; i++)
-    tickers[i].tick(tickers[i].index);
+    tickers[i].tick(tickers[i].ctx);
   return !machine.halted;
 }
 
 StepResult machine_step_hart(void) {
   CpuState *hart = &machine.harts[0];
+  machine_update_irqs();
   hart->inputs = machine_sample_inputs(0);
   const StepResult step = riscv_step(hart);
   if (step == STEP_RETIRED)

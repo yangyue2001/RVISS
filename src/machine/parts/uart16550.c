@@ -19,21 +19,17 @@ static MemObject uart_create(const MachineNode *node, unsigned index) {
   return object;
 }
 
-static void uart_advance(unsigned index) { uart16550_tick(&uarts[index]); }
+static void uart_advance(void *ctx) { uart16550_tick(ctx); }
 
-static bool uart_irq_level(unsigned index) {
-  return uart16550_irq_pending(&uarts[index]);
+static bool uart_irq_level(const void *ctx) {
+  return uart16550_irq_pending(ctx);
 }
 
-static void uart_register(void) __attribute__((constructor));
-static void uart_register(void) {
-  static const BoardPart part = {
-      .type = "uart16550",
-      .mmio_size = UART16550_MMIO_SIZE,
-      .max_instances = ARRLEN(uarts),
-      .init = uart_create,
-      .tick = uart_advance,
-      .irq_level = uart_irq_level,
-  };
-  machine_add_part(&part);
-}
+const BoardPart uart16550_part = {
+    .type = "uart16550",
+    .mmio_size = UART16550_MMIO_SIZE,
+    .max_instances = ARRLEN(uarts),
+    .init = uart_create,
+    .tick = uart_advance,
+    .irq_level = uart_irq_level,
+};

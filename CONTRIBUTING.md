@@ -88,10 +88,14 @@ BUILD_DIR=build/sv48 just smoke
   调试读取只能用 `peek`。
 - [Machine](src/machine/machine.c) 管理 hart、设备实例、映射、时钟参数和中断接线。
   现阶段只调度 hart 0。调试器通过 `machine_hart(0)` 读取状态。
-  每步（包括 WFI 等待）推进一个逻辑 tick。只有注册了 `BoardPart.tick` 的设备实例
-  按板卡清单顺序更新。CLINT 每 128 步递增 `mtime`，UART 根据自身配置换算接收超时。
-  部件的 `init` 复位板卡提供的存储，返回 MMIO 接口。普通外设需要中断时提供
-  `irq_level(index)`，板卡初始化时绑定 PLIC 源。运行时不按名字查找中断源。
+  `board_parts[]` 列出编入的设备类型。按 JSON 顺序调用 `init(node, index)` 创建实例，
+  同类设备的序号只在初始化时使用。MMIO、`tick(ctx)` 和 `irq_level(ctx)` 共用实例指针。
+  每步（包括 WFI 等待）按清单顺序调用有 `tick` 的设备。CLINT 每 128 步递增 `mtime`，
+  UART 根据自身配置换算接收超时。
+  终端输入注入后，[中断接线](src/machine/irq.c) 的 `machine_update_irqs()` 采集外设请求，
+  再由 `machine_sample_inputs()` 读取 hart 输入电平。PLIC 不单独计时。
+  读 Claim 时重新仲裁并清除选中请求的 pending 位；写有效的 Complete 后，
+  若外设仍保持高电平，下一次采样可再次挂起该源。
   设备可调用 `machine_request_halt()` 请求关机。触发请求的写指令先执行完，
   即使用完最后一个 tick 也返回 `RUN_HALTED`，直到再次 `machine_init`。
   新设备的客户机描述在 [DTS 导出](src/host/dts.c) 中维护。
@@ -104,8 +108,8 @@ BUILD_DIR=build/sv48 just smoke
   退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
 
 [源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
-Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。板卡部件通过构造函数注册，
-需直接链接到可执行文件。
+Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设备类型时，
+在 [设备清单](src/device/meson.build) 和 `board_parts[]` 中使用同一个 Kconfig 开关。
 
 ## 添加 RISC-V 扩展
 
