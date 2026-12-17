@@ -21,8 +21,8 @@
    MSTATUS_MPRV | MSTATUS_TVM | MSTATUS_TW | MSTATUS_TSR)
 #define MSTATUS_READ_MASK \
   (MSTATUS_WRITE_MASK | MSTATUS_UXL | MSTATUS_SXL | MSTATUS_SD)
-#define MENVCFG_MASK \
-  (MENVCFG_FIOM | MENVCFG_CBZE | MENVCFG_PBMTE | MENVCFG_STCE)
+/* Zicboz、Svpbmt、Sstc 尚未实现，对应的使能位只读为零。 */
+#define MENVCFG_MASK MENVCFG_FIOM
 
 #define MEDELEG_READ_MASK                                                      \
   ((1ull << EXCP_INST_ADDR_MIS) | (1ull << EXCP_INST_ACCESS_FAULT) |           \

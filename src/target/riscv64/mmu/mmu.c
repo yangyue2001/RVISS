@@ -6,13 +6,10 @@
 
 #include "mmu.h"
 
-#include "mmu/encoding.h"
-#include <memory/paddr.h>
-
 #include "access.h"
 
 /*
- * 运行时按 satp.MODE 选择 Sv39、Sv48 或 Sv57。三级都是 9 位索引。
+ * 运行时按 satp.MODE 选择 Sv39 或 Sv48。每级都是 9 位索引。
  * 页表项是 S 模式的物理访问：检查 PMP，并且必须落在 RAM。失败按原访问
  * 报告 access fault，而不是页表自己的 load/store fault。
  */
@@ -23,25 +20,7 @@ _Static_assert(RISCV_SV39_LEVELS* RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
 _Static_assert(RISCV_SV48_LEVELS* RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
                    RISCV_SV48_VA_BITS,
                "Sv48 width");
-_Static_assert(RISCV_SV57_LEVELS* RISCV_VPN_BITS + RISCV_PAGE_SHIFT ==
-                   RISCV_SV57_VA_BITS,
-               "Sv57 width");
 _Static_assert(RISCV_PPN_BITS + RISCV_PAGE_SHIFT == RISCV_PA_BITS, "PA width");
-
-static inline int paging_levels(reg_t satp) {
-  reg_t mode = satp & SATP64_MODE;
-  int level = 0;
-  if (satp_mode_is_sv39(mode)) {
-    level = RISCV_SV39_LEVELS;
-  }
-  if (satp_mode_is_sv48(mode)) {
-    level = RISCV_SV48_LEVELS;
-  }
-  if (satp_mode_is_sv57(mode)) {
-    level = RISCV_SV57_LEVELS;
-  }
-  return level;
-}
 
 static bool read_pte(CpuState* hart, paddr_t pte_addr, word_t* value) {
   MemResult result = riscv_paddr_access(hart, pte_addr, RISCV_PTE_BYTES,
@@ -57,7 +36,13 @@ static word_t pte_ppn(word_t pte) {
 
 MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
   Assert(hart != NULL && req != NULL, "riscv_mmu_translate 参数为空");
-  int levels = paging_levels(hart->csr.satp);
+  const int levels = satp_paging_levels(hart->csr.satp);
+  if (levels <= 0)
+    return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
+  const unsigned va_bits = RISCV_PAGE_SHIFT + levels * RISCV_VPN_BITS;
+  const uint64_t bits = vaddr_bits(req->vaddr);
+  if (bits != (uint64_t)SEXT(bits, va_bits))
+    return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
 
   const word_t ppn_mask = (UINT64_C(1) << RISCV_PPN_BITS) - 1;
   const word_t vpn_mask = (UINT64_C(1) << RISCV_VPN_BITS) - 1;
@@ -66,7 +51,7 @@ MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
 
   for (int level = levels - 1; level >= 0; level--) {
     unsigned shift = RISCV_PAGE_SHIFT + (unsigned)level * RISCV_VPN_BITS;
-    word_t vpn = (vaddr_bits(req->vaddr) >> shift) & vpn_mask;
+    word_t vpn = (bits >> shift) & vpn_mask;
     paddr_t pte_addr = paddr_add(table, vpn * RISCV_PTE_BYTES);
     word_t pte = 0;
     if (!read_pte(hart, pte_addr, &pte)) {
@@ -125,10 +110,9 @@ MmuResult riscv_mmu_translate(CpuState* hart, const MmuRequest* req) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
       }
 
-      word_t vaddr = vaddr_bits(req->vaddr);
-      word_t page_off = vaddr & (RISCV_PAGE_SIZE - 1);
+      word_t page_off = bits & (RISCV_PAGE_SIZE - 1);
       paddr_t translated =
-          paddr_from_bits(((ppn | ((vaddr >> RISCV_PAGE_SHIFT) & low_mask))
+          paddr_from_bits(((ppn | ((bits >> RISCV_PAGE_SHIFT) & low_mask))
                            << RISCV_PAGE_SHIFT) |
                           page_off);
       return mmu_result_paddr(translated);

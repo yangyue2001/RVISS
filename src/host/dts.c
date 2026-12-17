@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include <cpu/cpu.h>
 #include <device/char/uart16550.h>
 #include <device/intc/plic.h>
 #include <host/host.h>
@@ -18,6 +19,7 @@ static void print_reg(uint64_t base, uint64_t size) {
 }
 
 static void print_cpu(uint32_t timebase_hz) {
+  const CpuFeatures features = cpu_features();
   printf(
       "  cpus {\n"
       "    #address-cells = <1>;\n"
@@ -35,16 +37,11 @@ static void print_cpu(uint32_t timebase_hz) {
       "      riscv,isa-extensions = \"i\", \"m\", \"a\", \"f\", \"d\", \"c\", "
       "\"zicsr\", \"zifencei\"",
       stdout);
-#ifdef CONFIG_RV_ZICNTR
-  puts(", \"zicntr\";");
-  puts("      riscv,isa = \"rv64imafdc_zicntr_zicsr_zifencei\";");
-#else
-  puts(";");
-  puts("      riscv,isa = \"rv64imafdc_zicsr_zifencei\";");
-#endif
-#ifdef CONFIG_RV_SV39
-  puts("      mmu-type = \"riscv,sv39\";");
-#endif
+  puts(features.zicntr ? ", \"zicntr\";" : ";");
+  printf("      riscv,isa = \"rv64imafdc%s_zicsr_zifencei\";\n",
+         features.zicntr ? "_zicntr" : "");
+  if (features.max_paging_bits)
+    printf("      mmu-type = \"riscv,sv%u\";\n", features.max_paging_bits);
   puts(
       "      cpu_intc: interrupt-controller {\n"
       "        compatible = \"riscv,cpu-intc\";\n"

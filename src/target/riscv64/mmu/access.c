@@ -6,29 +6,10 @@
 
 #include "access.h"
 
-#include <csr/priv-s/encoding.h>
-#include "mmu/encoding.h"
 #include <autoconf.h>
 
 #include "mmu.h"
 #include "pmp.h"
-
-/* RISC-V owns VA policy and checks PMP before calling the generic PA backend.
- */
-
-static inline bool need_translate(Priv privilege, reg_t satp_mode) {
-  return privilege != PRV_M && !satp_mode_is_bare(satp_mode);
-}
-
-static inline bool vaddr_is_canonical(vaddr_t vaddr, reg_t satp_mode) {
-  const uint64_t bits = vaddr_bits(vaddr);
-  return (satp_mode_is_sv39(satp_mode) &&
-          bits == (uint64_t)SEXT(bits, RISCV_SV39_VA_BITS)) ||
-         (satp_mode_is_sv48(satp_mode) &&
-          bits == (uint64_t)SEXT(bits, RISCV_SV48_VA_BITS)) ||
-         (satp_mode_is_sv57(satp_mode) &&
-          bits == (uint64_t)SEXT(bits, RISCV_SV57_VA_BITS));
-}
 
 static bool load_store_misaligned_native(void) {
 #ifdef CONFIG_RV_MISALIGNED_NATIVE
@@ -42,14 +23,17 @@ static bool guest_len_ok(size_t len) {
   return len == 1 || len == 2 || len == 4 || len == 8;
 }
 
+static bool paging_enabled(const CpuState* hart, Priv privilege) {
+  return privilege != PRV_M &&
+         (hart->csr.satp & SATP64_MODE) != SATP64_MODE_BARE;
+}
+
 static MmuResult resolve_paddr(CpuState* hart, vaddr_t vaddr,
                                MemAccessType type, Priv privilege) {
-  const reg_t mode = hart->csr.satp & SATP64_MODE;
-  if (!need_translate(privilege, mode))
+  if (!paging_enabled(hart, privilege))
     return mmu_result_paddr(paddr_from_bits(vaddr_bits(vaddr)));
-  if (!vaddr_is_canonical(vaddr, mode))
-    return mmu_result_fault(mem_page_fault(type), vaddr);
 
+#ifdef CONFIG_RV_SV39
   const MmuRequest request = {
       .vaddr = vaddr,
       .type = type,
@@ -58,6 +42,9 @@ static MmuResult resolve_paddr(CpuState* hart, vaddr_t vaddr,
       .sum = (hart->csr.mstatus & MSTATUS_SUM) != 0,
   };
   return riscv_mmu_translate(hart, &request);
+#else
+  return mmu_result_fault(mem_page_fault(type), vaddr);
+#endif
 }
 
 MemResult riscv_paddr_prepare(CpuState* hart, paddr_t addr, size_t len,

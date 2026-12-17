@@ -7,23 +7,27 @@
 #ifndef RVISS_RISCV64_MMU_H
 #define RVISS_RISCV64_MMU_H
 
-#include <cpu/cpu.h>
+#include <autoconf.h>
+#include <common/types.h>
 #include "csr/priv-s/encoding.h"
-#include "access.h"
+#include "mmu/encoding.h"
 
-static inline bool satp_mode_is_bare(reg_t satp_mode) {
-  return satp_mode == SATP64_MODE_BARE;
+/* CSR 写入和页表遍历共享模式判定。Bare 为 0 级；未实现的模式返回 -1。 */
+static inline int satp_paging_levels(reg_t satp) {
+  switch (satp & SATP64_MODE) {
+    case SATP64_MODE_BARE:
+      return 0;
+#ifdef CONFIG_RV_SV39
+    case SATP64_MODE_SV39:
+      return RISCV_SV39_LEVELS;
+#endif
+#ifdef CONFIG_RV_SV48
+    case SATP64_MODE_SV48:
+      return RISCV_SV48_LEVELS;
+#endif
+    default:
+      return -1;
+  }
 }
 
-static inline bool satp_mode_is_sv39(reg_t satp_mode) {
-  return satp_mode == SATP64_MODE_SV39;
-}
-
-static inline bool satp_mode_is_sv48(reg_t satp_mode) {
-  return satp_mode == SATP64_MODE_SV48;
-}
-
-static inline bool satp_mode_is_sv57(reg_t satp_mode) {
-  return satp_mode == SATP64_MODE_SV57;
-}
 #endif

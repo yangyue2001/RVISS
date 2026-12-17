@@ -1,0 +1,37 @@
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+config RV_ZACAS
+	bool "Zacas：原子比较交换"
+
+config RV_ZCB
+	bool "Zcb：压缩访存和整数运算"
+	help
+	  部分压缩指令还需要 Zba 或 Zbb。乘法由基础 M 扩展提供。
+
+config RV_ZFA
+	bool "Zfa：附加浮点指令（单、双精度）"
+
+comment "可选位操作扩展"
+
+config RV_B
+	bool "B：位操作（Zba/Zbb/Zbs）"
+	select RV_ZBA
+	select RV_ZBB
+	select RV_ZBS
+
+config RV_ZBA
+	bool "Zba：地址生成"
+config RV_ZBB
+	bool "Zbb：基本位操作"
+config RV_ZBS
+	bool "Zbs：单比特操作"
+config RV_ZBC
+	bool "Zbc：无进位乘法"
+config RV_ZBKB
+	bool "Zbkb：密码学位操作"
+
+# 分别启用三个子扩展，与直接选择 B 具有同样的架构效果。
+config RV_HAS_B
+	def_bool RV_ZBA && RV_ZBB && RV_ZBS

@@ -7,6 +7,7 @@
 #include "priv-s.h"
 
 #include <cpu/interrupt.h>
+#include "mmu.h"
 
 #define SCAUSE_EXC_MASK MEDELEG_READ_MASK
 #define SCAUSE_INTR_MASK MIDELEG_READ_MASK
@@ -47,10 +48,8 @@ bool csr_check_satp(CpuState* hart, const CsrDesc* csr, bool write) {
 
 void csr_write_satp(CpuState* hart, const CsrDesc* csr, word_t value) {
   (void)csr;
-  word_t mode = value & SATP64_MODE;
-  if (mode != SATP64_MODE_BARE && mode != SATP64_MODE_SV39 &&
-      mode != SATP64_MODE_SV48) {  // 暂时只支持39 48 对齐RTL 设计
-    mode = hart->csr.satp & SATP64_MODE;
-  }
-  hart->csr.satp = mode | (value & (SATP64_ASID | SATP64_PPN));
+  const int levels = satp_paging_levels(value);
+  /* 不支持的 MODE 忽略整个写入，连同原 ASID 和根页表 PPN 一起保留。 */
+  if (levels < 0) return;
+  hart->csr.satp = levels == 0 ? 0 : value;
 }

@@ -5,7 +5,7 @@ version = 1
 path = [
     ".github/**/*.yaml",
     ".github/**/*.yml",
-    ".github/extended.config",
+    ".github/*.config",
     "src/machine/boards/*.json",
     "src/target/riscv64/**/*.def",
 ]

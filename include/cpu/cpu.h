@@ -39,7 +39,14 @@ typedef struct {
   uint8_t pmp_count;
 } CpuState;
 
+/* 构建时确定的能力，与当前 hart 的 satp、counteren 等状态无关。 */
+typedef struct {
+  unsigned max_paging_bits; /* 仅支持 Bare 时为 0 */
+  bool zicntr;
+} CpuFeatures;
+
 /* 实现于 src/target/riscv64/cpu.c */
+CpuFeatures cpu_features(void);
 void cpu_reset(CpuState* hart, vaddr_t reset_pc);
 const char* cpu_priv_name(Priv priv);
 

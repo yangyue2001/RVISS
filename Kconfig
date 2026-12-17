@@ -75,7 +75,7 @@ config RV64_LINUX
 	  选择固定的 Linux 6.11.4 + OpenSBI generic RV64GC 输入配置。
 	  对应 Linux 的 ARCH_RV64I、MMU、FPU、RISCV_ISA_C 和 SMP=n，
 	  以及 OpenSBI 的 UART8250、CLINT MTIMER/MSWI 和 PLIC。
-	  本项目只实现 RV64 单 hart；此选项不引入 RV32、Sv48、V、H 或 Sstc。
+	  本配置选择 Sv39。需要 Sv48 时可在 RISC-V 的地址翻译菜单单独启用。
 	  固定 DTB 与 minimal.json 的 RAM 大小均为 256 MiB。
 
 endmenu

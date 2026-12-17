@@ -16,6 +16,7 @@ riscv.add(files(
   'zifencei/exec.c',
 ))
 
+riscv.add(when: 'CONFIG_RV_SVINVAL', if_true: files('svinval/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZACAS', if_true: files('zacas/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZBA', if_true: files('b/zba/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZBB', if_true: files('b/zbb/exec.c'))

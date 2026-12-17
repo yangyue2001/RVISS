@@ -117,7 +117,7 @@ word_t csr_read_misa(CpuState* hart, const CsrDesc* csr) {
   (void)hart;
   (void)csr;
   word_t value = MISA_INIT;
-#if defined(CONFIG_RV_ZBA) && defined(CONFIG_RV_ZBB) && defined(CONFIG_RV_ZBS)
+#ifdef CONFIG_RV_HAS_B
   value |= MISA_B;
 #endif
   return value;

@@ -11,6 +11,19 @@
 #include <common/log.h>
 
 #include "csr.h"
+#include "mmu.h"
+
+CpuFeatures cpu_features(void) {
+  CpuFeatures features = {0};
+#ifdef CONFIG_RV_ZICNTR
+  features.zicntr = true;
+#endif
+  if (satp_paging_levels(SATP64_MODE_SV48) > 0)
+    features.max_paging_bits = RISCV_SV48_VA_BITS;
+  else if (satp_paging_levels(SATP64_MODE_SV39) > 0)
+    features.max_paging_bits = RISCV_SV39_VA_BITS;
+  return features;
+}
 
 void cpu_reset(CpuState* hart, vaddr_t reset_pc) {
   memset(hart, 0, sizeof(*hart));

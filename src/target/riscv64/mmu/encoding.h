@@ -8,7 +8,7 @@
 #define RVISS_RISCV64_MMU_ENCODING_H
 #include <common.h>
 
-/* Sv39/Sv48/Sv57 共用：4 KiB 页、每级 9 位索引、PTE 8 字节、PPN 从 bit 10 开始。 */
+/* Sv39/Sv48 共用：4 KiB 页、每级 9 位索引、PTE 8 字节、PPN 从 bit 10 开始。 */
 #define RISCV_PAGE_SHIFT 12
 #define RISCV_PAGE_SIZE (UINT64_C(1) << RISCV_PAGE_SHIFT)
 #define RISCV_VPN_BITS 9
@@ -20,8 +20,6 @@
 #define RISCV_SV39_VA_BITS 39
 #define RISCV_SV48_LEVELS 4
 #define RISCV_SV48_VA_BITS 48
-#define RISCV_SV57_LEVELS 5
-#define RISCV_SV57_VA_BITS 57
 
 #define PTE_V (UINT64_C(1) << 0)
 #define PTE_R (UINT64_C(1) << 1)

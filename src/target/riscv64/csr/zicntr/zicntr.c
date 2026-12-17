@@ -5,9 +5,7 @@
  */
 
 #include "zicntr.h"
-#include <autoconf.h>
 
-#ifdef CONFIG_RV_ZICNTR
 #include <cpu/csr_list.h>
 
 bool csr_check_counter(CpuState* hart, const CsrDesc* csr, bool write) {
@@ -24,4 +22,3 @@ word_t csr_read_time(CpuState* hart, const CsrDesc* csr) {
   (void)csr;
   return hart->inputs.time;
 }
-#endif

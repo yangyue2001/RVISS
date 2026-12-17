@@ -1,0 +1,47 @@
+# SPDX-FileCopyrightText: 2026 ECOS Team <ecos-all@ict.ac.cn>
+#
+# SPDX-License-Identifier: MulanPSL-2.0
+
+menu "地址翻译、内存保护与访存"
+
+config RV_SV39
+	bool "Sv39 分页"
+	help
+	  Bare 始终可用。启用 Sv39 后，可通过 satp.MODE=8 选择三级页表。
+	  支持 4 KiB、2 MiB 和 1 GiB 页。A/D 位不足时产生页故障。
+
+config RV_SV48
+	bool "Sv48 分页（包含 Sv39）"
+	select RV_SV39
+	help
+	  通过 satp.MODE=9 选择四级页表，同时保留 Bare 和 Sv39。
+
+config RV_PMP
+	bool "PMP：物理内存保护"
+	help
+	  16 entries，粒度 4 bytes，OFF/TOR/NA4/NAPOT；关闭时 0 entries。
+
+choice
+	prompt "RV64 数据非对齐访问"
+	default RV_MISALIGNED_TRAP
+	help
+	  只影响普通整数和浮点 load/store。LR/SC、AMO 和 AMOCAS
+	  始终要求自然对齐。取指按 2 字节对齐。
+
+config RV_MISALIGNED_TRAP
+	bool "非对齐访问产生异常（Linux 可由内核仿真）"
+	help
+	  模拟硬件对非对齐标量访问抛出 load/store-misaligned。此模式对应
+	  固定 Linux 的 RISCV_PROBE_UNALIGNED_ACCESS：Linux 可以在陷阱中
+	  仿真访问，并据此报告硬件速度。
+
+config RV_MISALIGNED_NATIVE
+	bool "RAM 非对齐访问由 RVISS 拆分完成"
+	help
+	  普通 RAM load/store 在访问宽度的自然对齐边界拆成两段。
+	  两段都完成翻译、PMP 和 RAM 检查后才读写，跨页不会跳过第二页。
+	  取指始终不支持非对齐。MMIO 不拆成多次访问。
+
+endchoice
+
+endmenu

@@ -2,104 +2,28 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-#
-# RISC-V 扩展开关
-#
-# 与 Linux arch/riscv 的扩展清单对齐：先做"能跑 Linux"的必需集，
-# 再做内核用到的可选加速/特性。
-#
+menu "RISC-V (RV64GC + M/S/U)"
 
-menu "RISC-V extensions"
+comment "固定基础：I、M、A、F、D、C、Zicsr、Zifencei，M/S/U 特权级"
 
-comment "固定基础 ISA：RV64GC（I、M、A、F、D、C、Zicsr、Zifencei）"
+menu "非特权指令扩展"
+source "src/target/riscv64/instr/Kconfig"
+endmenu
 
-config RV_ZICNTR
-	bool "Zicntr（基础计数器与计时器）"
-	help
-	  提供只读 cycle/time/instret CSR，关闭后访问它们产生非法指令。
-	  机器级 mcycle/minstret 和计数器控制 CSR 仍属于特权架构；关闭
-	  Zicntr 不关闭机器计数或 CLINT 时间，counteren 的 CY/TM/IR 读零。
-	  引擎预算/累计退休与客户机计数始终分开；此选项不包含 Zihpm。
+menu "CSR 扩展"
+source "src/target/riscv64/csr/Kconfig"
+endmenu
 
-config RV_ZACAS
-	bool "Zacas：原子比较交换"
-
-config RV_ZCB
-	bool "Zcb：压缩访存和整数运算"
-	help
-	  部分压缩指令还需要 Zba 或 Zbb。乘法由基础 M 扩展提供。
-
-config RV_ZFA
-	bool "Zfa：附加浮点指令（单、双精度）"
+menu "特权扩展"
 
 config RV_SVINVAL
 	bool "Svinval：地址翻译缓存失效指令"
-
-comment "地址翻译（Bare 始终可用；分页能力编译期选择）"
-
-config RV_SV39
-	bool "Sv39 分页"
 	help
-	  编译 Sv39 页表遍历器；运行时 satp.MODE=0 仍选择 Bare，MODE=8 选择 Sv39。
-	  关闭此选项时只提供 Bare 地址转换；启用时仍可按运行时 satp 在两者间选择。
-	  ASIDLEN=0，支持 4K/2M/1G、PMP 页表保护与硬件 A/D 更新。
+	  提供 SINVAL.VMA、SFENCE.W.INVAL 和 SFENCE.INVAL.IR。
+	  分页模式在地址翻译菜单中单独选择。
 
-# Sv48 没有实现，因此暂不提供可选的 Kconfig 符号；实现后再加入。
+endmenu
 
-config RV_PMP
-	bool "PMP：物理内存保护"
-	help
-	  16 entries，粒度 4 bytes，OFF/TOR/NA4/NAPOT；关闭时 0 entries。
-
-choice
-	prompt "RV64 数据非对齐访问"
-	default RV_MISALIGNED_TRAP
-	help
-	  选择 CPU 对普通数据 load/store 的非自然对齐行为。LR/SC/AMO
-	  始终要求自然对齐；MMIO 不通过拆分访问模拟。
-
-config RV_MISALIGNED_TRAP
-	bool "非对齐访问产生异常（Linux 可由内核仿真）"
-	help
-	  模拟硬件对非对齐标量访问抛出 load/store-misaligned。此模式对应
-	  固定 Linux 的 RISCV_PROBE_UNALIGNED_ACCESS：Linux 可以在陷阱中
-	  仿真访问，并据此报告硬件速度。
-
-config RV_MISALIGNED_NATIVE
-	bool "RAM 非对齐访问由 RVISS 拆分完成"
-	help
-	  普通 RAM load/store 在访问宽度的自然对齐边界拆成两段。
-	  两段都完成翻译、PMP 和 RAM 检查后才读写，跨页不会跳过第二页。
-	  取指始终不支持非对齐。MMIO 不拆成多次访问。
-
-endchoice
-
-comment "可选位操作扩展"
-
-config RV_B
-	bool "B：位操作（Zba/Zbb/Zbs）"
-	select RV_ZBA
-	select RV_ZBB
-	select RV_ZBS
-
-config RV_ZBA
-	bool "Zba：地址生成"
-config RV_ZBB
-	bool "Zbb：基本位操作"
-config RV_ZBS
-	bool "Zbs：单比特操作"
-config RV_ZBC
-	bool "Zbc：无进位乘法"
-config RV_ZBKB
-	bool "Zbkb：密码学位操作"
-
-comment "阶段二：可选特性（未实现）"
-
-config RV_V
-	bool "V：向量（RVV 1.0）"
-config RVH
-	bool "H：虚拟化（两阶段翻译）"
-config RV_SSTC
-	bool "Sstc：S 模式定时器"
+source "src/target/riscv64/mmu/Kconfig"
 
 endmenu

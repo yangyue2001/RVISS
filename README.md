@@ -4,7 +4,7 @@ RVISS 是用 C 编写的单 hart RV64 指令集模拟器。它以解释方式运
 程序，建模寄存器、异常、地址翻译和内存映射设备。可以用它观察一条压缩指令
 如何执行，也可以让裸机程序通过 CLINT 触发中断，检查陷阱入口处的状态。
 
-默认配置包含 RV64GC、M/S/U 特权级和 Bare 地址访问。Sv39、PMP、位操作及
+默认配置包含 RV64GC、M/S/U 特权级和 Bare 地址访问。Sv39、Sv48、PMP、位操作及
 部分 Z 扩展可通过 Kconfig 启用。RVISS 关注指令的架构效果，不模拟流水线时序。
 
 ## 第一次运行
@@ -50,9 +50,14 @@ just compile
 Meson 调用 Kconfiglib 的 `genconfig`，在每个构建目录生成两份配置输出：
 
 - `.config` 供 Meson 选择编译哪些源文件。
-- `autoconf.h` 供 C 代码读取 `CONFIG_*` 宏。
+- `autoconf.h` 供指令、CSR 和 MMU 等模块共享同一组 `CONFIG_*` 宏。
 
-用 `just menuconfig` 选择设备和指令扩展，保存后执行 `just compile` 即可同步配置。
+用 `just menuconfig` 进入 [RISC-V 菜单](src/target/riscv64/Kconfig)，
+可分别选择非特权指令（如 Zba）、CSR（如 Zicntr）、特权扩展（如 Svinval）和访存能力。
+分页默认关闭。Linux 配置选择 Sv39；单独启用 Sv48 会自动包含 Sv39。
+客户机通过 `satp.MODE` 切换已编入的模式，写入不支持的模式会保留整个 `satp`。
+
+保存后执行 `just compile` 即可同步配置。
 各构建目录的 `compile_commands.json` 也相互独立。
 优化、调试信息和 LTO 由 Meson 控制。默认是 `debugoptimized`，RVISS 代码的警告视为错误。
 
@@ -135,6 +140,8 @@ Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和�
 ## 导出设备树
 
 `--dump-dts` 复用启动时的映射和接线检查，将设备树源码写到标准输出后退出。
+CPU 节点以 RV64GC 为基线，按配置声明 Zicntr。`mmu-type` 报告构建支持的
+最高分页模式（Sv39 或 Sv48），只支持 Bare 时省略该属性。
 例如，导出默认板卡的 DTS：
 
 ```sh
