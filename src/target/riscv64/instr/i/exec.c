@@ -364,17 +364,6 @@ ExecResult exec_fence(ExecContext *ctx) {
   return exec_ok();
 }
 
-ExecResult exec_fence_tso(ExecContext *ctx) {
-  (void)ctx;
-  return exec_ok();
-}
-
-/* PAUSE uses a FENCE encoding (funct3=000, opcode=0001111). */
-ExecResult exec_pause(ExecContext *ctx) {
-  (void)ctx;
-  return exec_ok();
-}
-
 /* ================= Environment calls ================= */
 ExecResult exec_ecall(ExecContext *ctx) {
   return exec_trap(ecall_exception(ctx->hart), 0);

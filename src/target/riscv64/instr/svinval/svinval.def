@@ -1,5 +1,5 @@
 #ifdef CONFIG_RV_SVINVAL
-INSTR(sfence_w_inval,  "0001100 00000 00000 000 00000 1110011", NONE, sfence_w_inval)
-INSTR(sinval_vma,      "0001011 ????? ????? 000 00000 1110011", NONE, sinval_vma)
-INSTR(sfence_inval_ir, "0001100 00001 00000 000 00000 1110011", NONE, sfence_inval_ir)
+INSTR(sfence_w_inval,  "0001100 00000 00000 000 00000 1110011", NONE, svinval_order)
+INSTR(sinval_vma,      "0001011 ????? ????? 000 00000 1110011", NONE, sfence_vma)
+INSTR(sfence_inval_ir, "0001100 00001 00000 000 00000 1110011", NONE, svinval_order)
 #endif

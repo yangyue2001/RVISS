@@ -62,9 +62,7 @@ INSTR(srlw,      "0000000 ????? ????? 101 ????? 0111011", R,       srlw)   /* RV
 INSTR(sraw,      "0100000 ????? ????? 101 ????? 0111011", R,       sraw)   /* RV64I */
 
 /* ================= Memory ordering (2.7) ================= */
-/* Match FENCE.TSO and PAUSE before the general FENCE pattern. */
-INSTR(fence_tso, "1000001 10011 ????? 000 ????? 0001111", NONE,    fence_tso)
-INSTR(pause,     "0000000 10000 00000 000 00000 0001111", NONE,    pause)
+/* FENCE.TSO and PAUSE also use this pattern in the in-order interpreter. */
 INSTR(fence,     "??????? ????? ????? 000 ????? 0001111", NONE,    fence)
 
 /* ================= Environment calls (2.8) ================= */
