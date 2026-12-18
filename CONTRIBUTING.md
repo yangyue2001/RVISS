@@ -73,7 +73,8 @@ BUILD_DIR=build/sv48 just smoke
 `just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 96 步。
 程序检查压缩指令、浮点运算的规范 NaN 和无效操作标志，以及 `misa.B`、
 `satp` 和 `menvcfg` 的读回值。启用 Zba 或 Zicntr 时分别执行 `sh1add` 或
-`rdcycle`。还会验证非对齐写 UART 的异常原因、地址和寄存器原值，
+`rdcycle`。对只读的 `mhartid`，检查零立即数只读、值为零的非零源寄存器仍请求写入，
+并确认非法写入不会修改目的寄存器。还会验证非对齐写 UART 的异常原因、地址和寄存器原值，
 并在允许非对齐读写时验证 RAM 访问。只有模拟器正常退出
 且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
 `smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。

@@ -80,6 +80,23 @@ _start:
     bne t1, t2, stop
 .endif
 
+    /* A zero immediate reads mhartid. A zero-valued register still requests
+     * a write to this read-only CSR and must trap without changing rd. */
+    csrrsi t1, mhartid, 0
+    bnez t1, stop
+    la t2, check_csr_fault
+    csrw mtvec, t2
+    li t0, 17
+    csrrs t0, mhartid, t1
+    j stop
+.balign 4
+check_csr_fault:
+    csrr t2, mcause
+    li t3, 2
+    bne t2, t3, stop
+    li t3, 17
+    bne t0, t3, stop
+
     /* A faulting halfword store must not change the UART scratch byte. */
     li t0, 0x10000000
     li t1, 'A'
