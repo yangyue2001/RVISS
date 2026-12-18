@@ -17,7 +17,7 @@
 #define FCSR_READ_MASK (FCSR_FFLAGS | FCSR_FRM)
 #define FCSR_WRITE_MASK FCSR_READ_MASK
 
-bool csr_check_fp(CpuState *hart, const CsrDesc *csr, bool write);
+bool csr_check_fp(const CpuState *hart, const CsrDesc *csr);
 void csr_write_fp(CpuState *hart, const CsrDesc *csr, word_t value);
 word_t csr_read_frm(CpuState *hart, const CsrDesc *csr);
 void csr_write_frm(CpuState *hart, const CsrDesc *csr, word_t value);

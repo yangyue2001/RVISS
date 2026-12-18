@@ -40,9 +40,8 @@ void csr_write_sip(CpuState *hart, const CsrDesc *csr, word_t value) {
   hart->csr.mip = (hart->csr.mip & ~mask) | (value & mask);
 }
 
-bool csr_check_satp(CpuState *hart, const CsrDesc *csr, bool write) {
+bool csr_check_satp(const CpuState *hart, const CsrDesc *csr) {
   (void)csr;
-  (void)write;
   return !(hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_TVM) != 0);
 }
 

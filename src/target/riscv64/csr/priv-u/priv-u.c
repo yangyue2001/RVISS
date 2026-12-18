@@ -8,9 +8,8 @@
 
 #include "csr/priv-m/encoding.h"
 
-bool csr_check_fp(CpuState *hart, const CsrDesc *csr, bool write) {
+bool csr_check_fp(const CpuState *hart, const CsrDesc *csr) {
   (void)csr;
-  (void)write;
   return (hart->csr.mstatus & MSTATUS_FS) != 0;
 }
 

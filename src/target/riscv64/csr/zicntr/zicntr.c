@@ -8,8 +8,7 @@
 
 #include <cpu/csr_list.h>
 
-bool csr_check_counter(CpuState *hart, const CsrDesc *csr, bool write) {
-  (void)write;
+bool csr_check_counter(const CpuState *hart, const CsrDesc *csr) {
   if (hart->priv >= PRV_M)
     return true;
   const unsigned index = (unsigned)(csr->addr - CSR_CYCLE);

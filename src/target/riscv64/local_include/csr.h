@@ -15,7 +15,7 @@
  */
 typedef struct CsrDesc CsrDesc;
 
-typedef bool (*CsrCheckFn)(CpuState *hart, const CsrDesc *csr, bool write);
+typedef bool (*CsrCheckFn)(const CpuState *hart, const CsrDesc *csr);
 typedef word_t (*CsrReadFn)(CpuState *hart, const CsrDesc *csr);
 typedef void (*CsrWriteFn)(CpuState *hart, const CsrDesc *csr, word_t value);
 typedef void (*CsrInitFn)(CpuState *hart, const CsrDesc *csr);
@@ -41,11 +41,18 @@ void csr_default_write(CpuState *hart, const CsrDesc *csr, word_t value);
 void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
                      word_t exc_mask, word_t intr_mask);
 
-/* Check encoding and implementation without reading the hart's CSRs. */
-bool csr_accessible(Priv privilege, word_t addr, bool write);
-/* Access one hart. False means illegal instruction; no write occurred. */
-bool csr_read(CpuState *hart, word_t addr, word_t *val);
-bool csr_write(CpuState *hart, word_t addr, word_t val);
+typedef enum {
+  kCsrRead,
+  kCsrWrite,
+  kCsrSwap,
+  kCsrSet,
+  kCsrClear,
+} CsrOp;
+
+/* Only kCsrWrite skips the read and permits a NULL old value.
+ * An illegal access returns false before any read or write side effects. */
+bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
+                word_t *old);
 
 /* Initialize implemented CSRs that have an init callback. */
 void csr_init(CpuState *hart);

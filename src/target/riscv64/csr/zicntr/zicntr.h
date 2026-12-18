@@ -12,7 +12,7 @@
 #include <autoconf.h>
 
 #ifdef CONFIG_RV_ZICNTR
-bool csr_check_counter(CpuState *hart, const CsrDesc *csr, bool write);
+bool csr_check_counter(const CpuState *hart, const CsrDesc *csr);
 word_t csr_read_time(CpuState *hart, const CsrDesc *csr);
 #endif
 

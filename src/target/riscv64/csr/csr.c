@@ -81,43 +81,45 @@ void csr_init(CpuState *hart) {
   }
 }
 
-/* Check privilege in csr[9:8] and read-only encoding in csr[11:10]. */
-static const CsrDesc *csr_lookup(Priv privilege, word_t addr, bool write) {
-  if (addr >= ARRLEN(csr_map) || privilege < ((addr >> 8) & 3))
+/* Check the entire operation before a read can have any side effects. */
+static const CsrDesc *csr_lookup(const CpuState *hart, uint16_t addr,
+                                 CsrOp op) {
+  /* csr[9:8] encodes minimum privilege, csr[11:10] == 3 is read-only. */
+  if (addr >= ARRLEN(csr_map) || hart->priv < ((addr >> 8) & 3))
     return NULL;
-  if (write && ((addr >> 10) & 3) == 3)
+  if (op != kCsrRead && (addr >> 10) == 3)
     return NULL;
-  return csr_map[addr];
-}
-
-static const CsrDesc *csr_match(CpuState *hart, word_t addr, bool write) {
-  Assert(hart != NULL, "csr_match: missing hart");
-  const CsrDesc *csr = csr_lookup(hart->priv, addr, write);
-  if (csr && csr->check && !csr->check(hart, csr, write))
+  const CsrDesc *csr = csr_map[addr];
+  if (csr && csr->check && !csr->check(hart, csr))
     return NULL;
   return csr;
 }
 
-bool csr_accessible(Priv privilege, word_t addr, bool write) {
-  return csr_lookup(privilege, addr, write) != NULL;
-}
+bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
+                word_t *old) {
+  Assert(hart != NULL, "csr_access: missing hart");
+  Assert(op == kCsrWrite || old != NULL, "csr_access: missing value output");
+  Assert((unsigned)op <= kCsrClear, "invalid CSR operation");
 
-bool csr_read(CpuState *hart, word_t addr, word_t *val) {
-  Assert(val != NULL, "csr_read: missing value output");
-  const CsrDesc *csr = csr_match(hart, addr, false);
+  const CsrDesc *csr = csr_lookup(hart, addr, op);
   if (!csr)
     return false;
-  *val = csr->read ? csr->read(hart, csr) : csr_default_read(hart, csr);
-  return true;
-}
 
-bool csr_write(CpuState *hart, word_t addr, word_t val) {
-  const CsrDesc *csr = csr_match(hart, addr, true);
-  if (!csr)
-    return false;
+  word_t value = src;
+  if (op != kCsrWrite) {
+    *old = csr->read ? csr->read(hart, csr) : csr_default_read(hart, csr);
+    if (op == kCsrRead)
+      return true;
+    if (op == kCsrSet || op == kCsrClear) {
+      /* External SEIP is visible to rd but never latched by a set/clear. */
+      const word_t base = addr == CSR_mip ? hart->csr.mip : *old;
+      value = op == kCsrSet ? base | src : base & ~src;
+    }
+  }
+
   if (csr->write)
-    csr->write(hart, csr, val);
+    csr->write(hart, csr, value);
   else
-    csr_default_write(hart, csr, val);
+    csr_default_write(hart, csr, value);
   return true;
 }
