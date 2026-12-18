@@ -11,10 +11,10 @@ riscv.add(files(
   'csr/priv-s/priv-s.c',
   'csr/priv-u/priv-u.c',
   'mmu/access.c',
+  'mmu/mmu.c',
   'mmu/pmp.c',
   'trap/intr.c',
   'trap/trap.c',
 ))
 riscv.add(when: 'CONFIG_RV_ZICNTR', if_true: files('csr/zicntr/zicntr.c'))
-riscv.add(when: 'CONFIG_RV_SV39', if_true: files('mmu/mmu.c'))
 subdir('instr')

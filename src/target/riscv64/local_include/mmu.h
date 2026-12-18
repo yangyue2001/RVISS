@@ -10,7 +10,58 @@
 #include "csr/priv-s/encoding.h"
 #include "mmu/encoding.h"
 #include <autoconf.h>
-#include <common/types.h>
+#include <cpu/cpu.h>
+#include <trap.h>
+
+typedef enum { kMemIFetch, kMemRead, kMemWrite } MemAccessType;
+
+/* The caller supplies effective privilege, including MPRV for data accesses.
+ * PMP state is used only for the page-table walk. */
+typedef struct {
+  vaddr_t vaddr;
+  MemAccessType type;
+  Priv privilege;
+  reg_t satp;
+  bool mxr;
+  bool sum;
+  const PmpState *pmp;
+} MmuRequest;
+
+typedef struct {
+  bool exception;
+  word_t tval;
+  Exception cause;
+  paddr_t paddr;
+} MmuResult;
+
+static inline MmuResult mmu_result_paddr(paddr_t paddr) {
+  return (MmuResult){.paddr = paddr};
+}
+static inline MmuResult mmu_result_fault(Exception cause, vaddr_t vaddr) {
+  return (MmuResult){
+      .exception = true, .tval = vaddr_bits(vaddr), .cause = cause};
+}
+
+static inline Exception mem_misaligned_fault(MemAccessType type) {
+  if (type == kMemIFetch)
+    return EXCP_INST_ADDR_MIS;
+  return type == kMemWrite ? EXCP_STORE_AMO_ADDR_MIS : EXCP_LOAD_ADDR_MIS;
+}
+static inline Exception mem_access_fault(MemAccessType type) {
+  if (type == kMemIFetch)
+    return EXCP_INST_ACCESS_FAULT;
+  return type == kMemWrite ? EXCP_STORE_AMO_ACCESS_FAULT
+                           : EXCP_LOAD_ACCESS_FAULT;
+}
+static inline Exception mem_page_fault(MemAccessType type) {
+  if (type == kMemIFetch)
+    return EXCP_INST_PAGE_FAULT;
+  return type == kMemWrite ? EXCP_STORE_AMO_PAGE_FAULT : EXCP_LOAD_PAGE_FAULT;
+}
+
+/* Includes PMP/PMA checks for PTE reads. The returned target address still
+ * requires its own PMP/PMA checks with the full access length. */
+MmuResult riscv_mmu_translate(const MmuRequest *request);
 
 /* CSR writes and page walks share this check. Bare returns 0; unsupported modes
  * return -1. */
@@ -29,6 +80,10 @@ static inline int satp_paging_levels(reg_t satp) {
   default:
     return -1;
   }
+}
+
+static inline int mmu_paging_levels(const MmuRequest *req) {
+  return req->privilege == PRV_M ? 0 : satp_paging_levels(req->satp);
 }
 
 #endif

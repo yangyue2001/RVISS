@@ -35,8 +35,6 @@ typedef struct {
   bool reservation_valid;
   /* After WFI retires, wait for an individually enabled interrupt. */
   bool wfi_sleep;
-  /* Number of PMP entries implemented by this hart. */
-  uint8_t pmp_count;
 } CpuState;
 
 /* Build capabilities, independent of hart state such as satp and counteren. */

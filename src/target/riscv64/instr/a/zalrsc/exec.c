@@ -31,7 +31,7 @@ static inline ExecResult amo_lr(ExecContext *ctx, const UnaryOperands *op,
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
   MemResult check =
-      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemLr, &target);
+      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemRead, &target);
   if (check.exception)
     return exec_trap(check.cause, check.tval);
   uint8_t bytes[sizeof(word_t)];
@@ -52,7 +52,7 @@ static inline ExecResult amo_sc(ExecContext *ctx, const ROperands *op,
   reservation_clear(ctx->hart);
   MemTarget target;
   MemResult check =
-      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemSc, &target);
+      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemWrite, &target);
   if (check.exception)
     return exec_trap(check.cause, check.tval);
   if (reserved) {

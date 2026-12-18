@@ -11,6 +11,12 @@
 
 enum { CPU_PMP_ENTRIES = 16 };
 
+/* The CSR handlers and physical protection checks share this storage. */
+typedef struct {
+  uint8_t pmpcfg[CPU_PMP_ENTRIES];
+  word_t pmpaddr[CPU_PMP_ENTRIES];
+} PmpState;
+
 typedef struct CSR {
 #define CSR_REG(name, ...) reg_t name;
 #define CSR(...)
@@ -19,8 +25,7 @@ typedef struct CSR {
 #undef CSR_REG
 
   /* Each RV64 pmpcfg CSR packs eight per-entry configuration bytes. */
-  uint8_t pmpcfg[CPU_PMP_ENTRIES];
-  word_t pmpaddr[CPU_PMP_ENTRIES];
+  PmpState pmp;
 } CSR;
 
 #endif /* RVISS_CPU_CSR_STATE_H */

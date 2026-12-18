@@ -5,6 +5,7 @@
  */
 
 #include "pmp.h"
+#include "csr/priv-m/encoding.h"
 
 /*
  * 16 entries, 4-byte granularity, OFF/TOR/NA4/NAPOT.
@@ -23,36 +24,39 @@ _Static_assert((unsigned)CPU_PMP_ENTRIES <= (unsigned)PMP_ADDR_CSR_COUNT,
 static unsigned pmp_permission(MemAccessType type) {
   if (type == kMemIFetch)
     return PMP_EXEC;
-  return mem_access_is_write(type) ? PMP_WRITE : PMP_READ;
+  return type == kMemWrite ? PMP_WRITE : PMP_READ;
 }
 
-bool riscv_pmp_check(const CpuState *hart, paddr_t addr, size_t len,
+bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
                      MemAccessType type, Priv privilege) {
   const uint64_t addr_bits = paddr_bits(addr);
-  if (hart == NULL || len == 0 || addr_bits > UINT64_MAX - (len - 1))
+  if (len == 0 || addr_bits > UINT64_MAX - len)
     return false;
-  if (hart->pmp_count == 0)
-    return true;
+#ifndef CONFIG_RV_PMP
+  return true;
+#endif
+  if (pmp == NULL)
+    return false;
   const uint64_t end = addr_bits + len;
-  for (unsigned i = 0; i < hart->pmp_count; i++) {
-    uint8_t cfg = hart->csr.pmpcfg[i];
+  for (unsigned i = 0; i < CPU_PMP_ENTRIES; i++) {
+    uint8_t cfg = pmp->pmpcfg[i];
     unsigned mode = (cfg & PMP_AMATCH) >> PMP_AMATCH_SHIFT;
     if (mode == PMP_AMATCH_OFF)
       continue;
 
     uint64_t low = 0, high = 0;
     if (mode == PMP_AMATCH_TOR) {
-      low = i == 0 ? 0 : (hart->csr.pmpaddr[i - 1] << 2);
-      high = hart->csr.pmpaddr[i] << 2;
+      low = i == 0 ? 0 : (pmp->pmpaddr[i - 1] << 2);
+      high = pmp->pmpaddr[i] << 2;
       if (low >= high)
         continue;
     } else if (mode == PMP_AMATCH_NA4) {
-      low = hart->csr.pmpaddr[i] << 2;
+      low = pmp->pmpaddr[i] << 2;
       high = low + PMP_NA4_BYTES;
     } else {
-      unsigned ones = (unsigned)__builtin_ctzll(~hart->csr.pmpaddr[i] |
+      unsigned ones = (unsigned)__builtin_ctzll(~pmp->pmpaddr[i] |
                                                 (UINT64_C(1) << PMP_ADDR_BITS));
-      low = (hart->csr.pmpaddr[i] & ~((UINT64_C(1) << ones) - 1)) << 2;
+      low = (pmp->pmpaddr[i] & ~((UINT64_C(1) << ones) - 1)) << 2;
       high = low + (UINT64_C(1) << (ones + 3));
     }
     if (addr_bits >= high || end <= low)

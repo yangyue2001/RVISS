@@ -73,48 +73,55 @@ static unsigned pmp_cfg_index(word_t addr) {
 }
 
 word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
+#ifndef CONFIG_RV_PMP
+  return 0;
+#endif
   const word_t addr = csr->addr;
   if (addr >= CSR_PMPADDR0) {
     unsigned index = (unsigned)(addr - CSR_PMPADDR0);
-    return index < hart->pmp_count ? hart->csr.pmpaddr[index] : 0;
+    return index < CPU_PMP_ENTRIES ? hart->csr.pmp.pmpaddr[index] : 0;
   }
   if ((addr & 1) != 0 || addr < CSR_PMPCFG0)
     return 0;
   unsigned first = pmp_cfg_index(addr);
   word_t value = 0;
-  for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < hart->pmp_count; i++) {
-    value |= (word_t)hart->csr.pmpcfg[first + i] << (BITS_PER_BYTE * i);
+  for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < CPU_PMP_ENTRIES; i++) {
+    value |= (word_t)hart->csr.pmp.pmpcfg[first + i] << (BITS_PER_BYTE * i);
   }
   return value;
 }
 
 void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
+#ifndef CONFIG_RV_PMP
+  return;
+#endif
   const word_t addr = csr->addr;
   if (addr >= CSR_PMPADDR0) {
     unsigned index = (unsigned)(addr - CSR_PMPADDR0);
-    if (index >= hart->pmp_count || (hart->csr.pmpcfg[index] & PMP_LOCK) != 0) {
+    if (index >= CPU_PMP_ENTRIES ||
+        (hart->csr.pmp.pmpcfg[index] & PMP_LOCK) != 0) {
       return;
     }
     unsigned tor = (unsigned)PMP_AMATCH_TOR << PMP_AMATCH_SHIFT;
-    if (index + 1 < hart->pmp_count &&
-        (hart->csr.pmpcfg[index + 1] & (PMP_LOCK | PMP_AMATCH)) ==
+    if (index + 1 < CPU_PMP_ENTRIES &&
+        (hart->csr.pmp.pmpcfg[index + 1] & (PMP_LOCK | PMP_AMATCH)) ==
             (PMP_LOCK | tor)) {
       return;
     }
-    hart->csr.pmpaddr[index] = value & PMPADDR_ADDR_RV64;
+    hart->csr.pmp.pmpaddr[index] = value & PMPADDR_ADDR_RV64;
     return;
   }
   if ((addr & 1) != 0 || addr < CSR_PMPCFG0)
     return;
   unsigned first = pmp_cfg_index(addr);
   word_t keep = PMP_READ | PMP_WRITE | PMP_EXEC | PMP_AMATCH | PMP_LOCK;
-  for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < hart->pmp_count; i++) {
-    if ((hart->csr.pmpcfg[first + i] & PMP_LOCK) != 0)
+  for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < CPU_PMP_ENTRIES; i++) {
+    if ((hart->csr.pmp.pmpcfg[first + i] & PMP_LOCK) != 0)
       continue;
     uint8_t cfg = (uint8_t)((value >> (BITS_PER_BYTE * i)) & keep);
     if ((cfg & PMP_READ) == 0)
       cfg = (uint8_t)(cfg & ~PMP_WRITE);
-    hart->csr.pmpcfg[first + i] = cfg;
+    hart->csr.pmp.pmpcfg[first + i] = cfg;
   }
 }
 

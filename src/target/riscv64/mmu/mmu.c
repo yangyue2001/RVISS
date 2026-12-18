@@ -6,7 +6,8 @@
 
 #include "mmu.h"
 
-#include "access.h"
+#include "pmp.h"
+#include <memory/paddr.h>
 
 /*
  * satp.MODE selects Sv39 or Sv48. Each page-table index is 9 bits.
@@ -26,10 +27,23 @@ static word_t pte_ppn(word_t pte) {
   return (pte & PTE_PPN) >> RISCV_PTE_PPN_SHIFT;
 }
 
-MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
-  Assert(hart != NULL && req != NULL, "riscv_mmu_translate: null argument");
-  const int levels = satp_paging_levels(hart->csr.satp);
-  if (levels <= 0)
+static bool read_pte(const PmpState *pmp, paddr_t addr, word_t *value) {
+  MemTarget target;
+  uint8_t bytes[RISCV_PTE_BYTES];
+  if (!riscv_pmp_check(pmp, addr, sizeof(bytes), kMemRead, PRV_S) ||
+      !paddr_prepare(addr, sizeof(bytes), &target) ||
+      target.region->pma != PMA_MEMORY || !mem_target_read(&target, bytes))
+    return false;
+  *value = load_le_word(bytes, sizeof(bytes));
+  return true;
+}
+
+MmuResult riscv_mmu_translate(const MmuRequest *req) {
+  Assert(req != NULL, "riscv_mmu_translate: null request");
+  const int levels = mmu_paging_levels(req);
+  if (levels == 0)
+    return mmu_result_paddr(paddr_from_bits(vaddr_bits(req->vaddr)));
+  if (levels < 0)
     return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
   const unsigned va_bits = RISCV_PAGE_SHIFT + levels * RISCV_VPN_BITS;
   const uint64_t bits = vaddr_bits(req->vaddr);
@@ -38,15 +52,14 @@ MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
 
   const word_t ppn_mask = (UINT64_C(1) << RISCV_PPN_BITS) - 1;
   const word_t vpn_mask = (UINT64_C(1) << RISCV_VPN_BITS) - 1;
-  paddr_t table =
-      paddr_from_bits((hart->csr.satp & ppn_mask) << RISCV_PAGE_SHIFT);
+  paddr_t table = paddr_from_bits((req->satp & ppn_mask) << RISCV_PAGE_SHIFT);
 
   for (int level = levels - 1; level >= 0; level--) {
     unsigned shift = RISCV_PAGE_SHIFT + (unsigned)level * RISCV_VPN_BITS;
     word_t vpn = (bits >> shift) & vpn_mask;
     paddr_t pte_addr = paddr_add(table, vpn * RISCV_PTE_BYTES);
     word_t pte = 0;
-    if (!riscv_read_pte(hart, pte_addr, &pte)) {
+    if (!read_pte(req->pmp, pte_addr, &pte)) {
       return mmu_result_fault(mem_access_fault(req->type), req->vaddr);
     }
 
@@ -75,7 +88,7 @@ MmuResult riscv_mmu_translate(CpuState *hart, const MmuRequest *req) {
       }
 
       // Check leaf permissions.
-      const bool writes = mem_access_is_write(req->type);
+      const bool writes = req->type == kMemWrite;
       bool permitted;
       if (req->type == kMemIFetch)
         permitted = (pte & PTE_X) != 0;
