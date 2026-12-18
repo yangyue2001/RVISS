@@ -31,9 +31,3 @@ CSR_RAZ_WI(mstateen0)
 CSR_RAZ_WI(mstateen1)
 CSR_RAZ_WI(mstateen2)
 CSR_RAZ_WI(mstateen3)
-
-/* Unimplemented PMP entries read zero and ignore writes. */
-#define PMP_CSR(name, addr) \
-  CSR(name, CSR_NO_FIELD, ~0ull, ~0ull, NULL, csr_read_pmp, csr_write_pmp, NULL)
-#include "pmp.def"
-#undef PMP_CSR

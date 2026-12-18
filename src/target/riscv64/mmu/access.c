@@ -37,7 +37,9 @@ static MmuRequest access_request(const CpuState *hart, vaddr_t vaddr,
       .satp = hart->csr.satp,
       .mxr = (status & MSTATUS_MXR) != 0,
       .sum = (status & MSTATUS_SUM) != 0,
+#ifdef CONFIG_RV_PMP
       .pmp = &hart->csr.pmp,
+#endif
   };
 }
 

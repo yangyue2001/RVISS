@@ -8,3 +8,13 @@
 #ifdef CONFIG_RV_ZICNTR
 #include "zicntr/zicntr.def"
 #endif
+
+/* Firmware can probe PMP even when no entries are implemented. */
+#ifdef CONFIG_RV_PMP
+#define PMP_CSR(name, addr) \
+  CSR(name, CSR_NO_FIELD, ~0ull, ~0ull, NULL, csr_read_pmp, csr_write_pmp, NULL)
+#else
+#define PMP_CSR(name, addr) CSR_RAZ_WI(name)
+#endif
+#include "priv-m/pmp.def"
+#undef PMP_CSR

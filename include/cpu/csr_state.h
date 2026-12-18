@@ -7,6 +7,7 @@
 #ifndef RVISS_CPU_CSR_STATE_H
 #define RVISS_CPU_CSR_STATE_H
 
+#include <autoconf.h>
 #include <common.h>
 
 enum { CPU_PMP_ENTRIES = 16 };
@@ -49,8 +50,9 @@ typedef struct {
   /* Floating-point */
   reg_t fcsr;
 
-  /* Each RV64 pmpcfg CSR packs eight per-entry configuration bytes. */
+#ifdef CONFIG_RV_PMP
   PmpState pmp;
+#endif
 } CsrState;
 
 #endif /* RVISS_CPU_CSR_STATE_H */

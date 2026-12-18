@@ -142,6 +142,9 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
 - 在 `all.def` 里用扩展开关控制整组注册，在 Meson 里用同一开关选择实现文件。
   例如 Zicntr 的 `cycle`、`instret` 复用机器计数器，`time` 来自 hart 输入，
   这三个编号都无需新增存储。关闭 Zicntr 时，机器计数器仍可用。
+- 仅扩展独占的状态按组编译。例如 `CONFIG_RV_PMP` 控制整个 `PmpState pmp`
+  成员和对应的 CSR 回调。关闭时保留读零、写忽略的注册项。由于 `CpuState`
+  布局随配置变化，使用该类型的代码须与核心库使用同一份 `autoconf.h`。
 - 由回调计算的值（如 `time`）使用 `CSR_NO_FIELD`。PMP 编号和注册共用
   [pmp.def](src/target/riscv64/csr/priv-m/pmp.def)。
 - 未注册的编号触发非法指令。仅在明确需要读零、忽略写入的占位行为时使用

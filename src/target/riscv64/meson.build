@@ -17,4 +17,5 @@ riscv.add(files(
   'trap/trap.c',
 ))
 riscv.add(when: 'CONFIG_RV_ZICNTR', if_true: files('csr/zicntr/zicntr.c'))
+riscv.add(when: 'CONFIG_RV_PMP', if_true: files('csr/priv-m/pmp.c'))
 subdir('instr')
