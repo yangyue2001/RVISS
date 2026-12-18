@@ -136,8 +136,12 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
 新增 CSR 时，先在 [addr.h](src/target/riscv64/csr/addr.h) 核对固定编号，位定义放入对应的
 `encoding.h`。在 [all.def](src/target/riscv64/csr/all.def) 汇总的扩展清单中注册访问行为：
 
-- 独立存储在 [CsrState](include/cpu/csr_state.h) 增加字段，用 `CSR_REG` 注册。
+- 在 [CsrState](include/cpu/csr_state.h) 中声明独立字段。全位可读写用 `CSR_RW`，
+  读写掩码相同用 `CSR_MASKED`。掩码不同或需要回调时用 `CSR_REG`。
   共享字段用 `CSR_ALIAS`，如 `sstatus` 复用 `mstatus`。
+- 在 `all.def` 里用扩展开关控制整组注册，在 Meson 里用同一开关选择实现文件。
+  例如 Zicntr 的 `cycle`、`instret` 复用机器计数器，`time` 来自 hart 输入，
+  这三个编号都无需新增存储。关闭 Zicntr 时，机器计数器仍可用。
 - 由回调计算的值（如 `time`）使用 `CSR_NO_FIELD`。PMP 编号和注册共用
   [pmp.def](src/target/riscv64/csr/priv-m/pmp.def)。
 - 未注册的编号触发非法指令。仅在明确需要读零、忽略写入的占位行为时使用

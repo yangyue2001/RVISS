@@ -13,8 +13,8 @@
 #include "pmp.h"
 
 /* M-mode ECALL cannot be delegated. Interrupt numbers match mip bit indices. */
-#define MCAUSE_EXC_MASK (MEDELEG_READ_MASK | (1ull << EXCP_M_ECALL))
-#define MCAUSE_INTR_MASK MIE_READ_MASK
+#define MCAUSE_EXC_MASK (MEDELEG_MASK | (1ull << EXCP_M_ECALL))
+#define MCAUSE_INTR_MASK MIE_MASK
 
 #define MISA_INIT                                                              \
   MISA_MXL_64 | MISA_I | MISA_M | MISA_A | MISA_F | MISA_D | MISA_C | MISA_S | \

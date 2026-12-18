@@ -9,8 +9,8 @@
 #include "mmu.h"
 #include <cpu/interrupt.h>
 
-#define SCAUSE_EXC_MASK MEDELEG_READ_MASK
-#define SCAUSE_INTR_MASK MIDELEG_READ_MASK
+#define SCAUSE_EXC_MASK MEDELEG_MASK
+#define SCAUSE_INTR_MASK MIDELEG_MASK
 
 void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value) {
   csr_write_cause(hart, csr, value, SCAUSE_EXC_MASK, SCAUSE_INTR_MASK);

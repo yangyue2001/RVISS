@@ -24,7 +24,7 @@
 /* Zicboz, Svpbmt and Sstc are unimplemented. Their enable bits read zero. */
 #define MENVCFG_MASK MENVCFG_FIOM
 
-#define MEDELEG_READ_MASK                                                      \
+#define MEDELEG_MASK                                                           \
   ((1ull << EXCP_INST_ADDR_MIS) | (1ull << EXCP_INST_ACCESS_FAULT) |           \
    (1ull << EXCP_ILLEGAL_INST) | (1ull << EXCP_BREAKPOINT) |                   \
    (1ull << EXCP_LOAD_ADDR_MIS) | (1ull << EXCP_LOAD_ACCESS_FAULT) |           \
@@ -32,14 +32,11 @@
    (1ull << EXCP_U_ECALL) | (1ull << EXCP_S_ECALL) |                           \
    (1ull << EXCP_INST_PAGE_FAULT) | (1ull << EXCP_LOAD_PAGE_FAULT) |           \
    (1ull << EXCP_STORE_AMO_PAGE_FAULT))
-#define MEDELEG_WRITE_MASK MEDELEG_READ_MASK
-#define MIDELEG_READ_MASK (MIP_SSIP | MIP_STIP | MIP_SEIP)
-#define MIDELEG_WRITE_MASK MIDELEG_READ_MASK
-#define MIE_READ_MASK                                                          \
+#define MIDELEG_MASK (MIP_SSIP | MIP_STIP | MIP_SEIP)
+#define MIE_MASK                                                               \
   (MIP_SSIP | MIP_MSIP | MIP_STIP | MIP_MTIP | MIP_SEIP | MIP_MEIP)
-#define MIE_WRITE_MASK MIE_READ_MASK
 
-#define MIP_READ_MASK MIE_READ_MASK
+#define MIP_READ_MASK MIE_MASK
 #define MIP_WRITE_MASK (MIP_SSIP | MIP_STIP | MIP_SEIP)
 
 #ifdef CONFIG_RV_ZICNTR
@@ -48,8 +45,7 @@
 #define MCOUNTEREN_MASK 0
 #endif
 
-#define MCOUNTINHIBIT_READ_MASK (MCOUNTINHIBIT_CY | MCOUNTINHIBIT_IR)
-#define MCOUNTINHIBIT_WRITE_MASK MCOUNTINHIBIT_READ_MASK
+#define MCOUNTINHIBIT_MASK (MCOUNTINHIBIT_CY | MCOUNTINHIBIT_IR)
 
 word_t csr_read_mstatus(CpuState *hart, const CsrDesc *csr);
 void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value);

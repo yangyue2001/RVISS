@@ -1,12 +1,12 @@
 CSR_ALIAS(sstatus, mstatus, SSTATUS_READ_MASK, SSTATUS_WRITE_MASK, NULL, csr_read_mstatus, csr_write_mstatus, NULL)
 CSR_ALIAS(sie, mie, SIE_READ_MASK, SIE_WRITE_MASK, NULL, csr_read_sie, csr_write_sie, NULL)
 CSR_REG(stvec, ~0ull, ~0ull, NULL, NULL, csr_write_tvec, NULL)
-CSR_REG(scounteren, SCOUNTEREN_MASK, SCOUNTEREN_MASK, NULL, NULL, NULL, NULL)
+CSR_MASKED(scounteren, SCOUNTEREN_MASK)
 
-CSR_REG(sscratch, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
-CSR_REG(sepc, CSR_EPC_MASK, CSR_EPC_MASK, NULL, NULL, NULL, NULL)
+CSR_RW(sscratch)
+CSR_MASKED(sepc, CSR_EPC_MASK)
 CSR_REG(scause, ~0ull, ~0ull, NULL, NULL, csr_write_scause, NULL)
-CSR_REG(stval, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
+CSR_RW(stval)
 CSR_ALIAS(sip, mip, SIP_READ_MASK, SIP_WRITE_MASK, NULL, csr_read_sip, csr_write_sip, NULL)
 CSR_REG(satp, ~0ull, ~0ull, csr_check_satp, NULL, csr_write_satp, NULL)
 

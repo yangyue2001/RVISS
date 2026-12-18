@@ -8,11 +8,8 @@
 #define RVISS_RISCV64_CSR_ZICNTR_H
 
 #include "csr/internal.h"
-#include <autoconf.h>
 
-#ifdef CONFIG_RV_ZICNTR
 bool csr_check_counter(const CpuState *hart, const CsrDesc *csr);
 word_t csr_read_time(CpuState *hart, const CsrDesc *csr);
-#endif
 
 #endif

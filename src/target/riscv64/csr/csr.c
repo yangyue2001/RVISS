@@ -6,6 +6,8 @@
 
 #include "csr.h"
 
+#include <autoconf.h>
+
 #include "addr.h"
 #include "internal.h"
 #include "priv-m/priv-m.h"
@@ -57,6 +59,8 @@ void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
   *csr_slot(hart, csr) = (interrupt ? MCAUSE_INTERRUPT : 0) | code;
 }
 
+#define CSR_RW(name) CSR_MASKED(name, ~0ull)
+#define CSR_MASKED(name, mask) CSR_REG(name, mask, mask, NULL, NULL, NULL, NULL)
 #define CSR_REG(name, ...) CSR_ALIAS(name, name, __VA_ARGS__)
 #define CSR_ALIAS(name, field, ...)                                            \
   CSR(name, offsetof(CsrState, field), __VA_ARGS__)
@@ -81,6 +85,8 @@ static const CsrDesc *const csr_map[4096] = {
 #undef CSR_RAZ_WI
 #undef CSR_ALIAS
 #undef CSR_REG
+#undef CSR_MASKED
+#undef CSR_RW
 
 void csr_init(CpuState *hart) {
   Assert(hart != NULL, "csr_init: missing hart");

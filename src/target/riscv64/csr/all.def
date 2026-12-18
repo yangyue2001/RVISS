@@ -1,7 +1,10 @@
-/* CSR_REG uses the same-named CsrState field. CSR_ALIAS names a shared
- * field. CSR_RAZ_WI registers a placeholder that reads zero and ignores
- * writes after access checks. Omit a CSR entirely to trap on access. */
+/* CSR_RW and CSR_MASKED use a same-named field without callbacks.
+ * Use CSR_REG for custom access and CSR_ALIAS for shared storage.
+ * CSR_RAZ_WI reads zero and ignores writes after access checks. */
 #include "priv-m/priv-m.def"
 #include "priv-s/priv-s.def"
 #include "priv-u/priv-u.def"
+
+#ifdef CONFIG_RV_ZICNTR
 #include "zicntr/zicntr.def"
+#endif
