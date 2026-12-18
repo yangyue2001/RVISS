@@ -19,9 +19,9 @@ riscv.add(files(
 riscv.add(when: 'CONFIG_RV_SVINVAL', if_true: files('svinval/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZACAS', if_true: files('zacas/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZBA', if_true: files('b/zba/exec.c'))
-riscv.add(when: 'CONFIG_RV_ZBB', if_true: files('b/zbb/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZBS', if_true: files('b/zbs/exec.c'))
 riscv.add(when: 'CONFIG_RV_ZBC', if_true: files('zbc/exec.c'))
-# Zbkb shares logic and rotate operations with Zbb. SourceSet removes duplicates.
-riscv.add(when: 'CONFIG_RV_ZBKB', if_true: files('zbkb/exec.c', 'b/zbb/exec.c'))
+# SourceSet includes the common Zbb/Zbkb operations once when both are enabled.
+riscv.add(when: 'CONFIG_RV_ZBB', if_true: files('b/zbb/exec.c', 'b/zbb/shared.c'))
+riscv.add(when: 'CONFIG_RV_ZBKB', if_true: files('zbkb/exec.c', 'b/zbb/shared.c'))
 riscv.add(when: 'CONFIG_RV_ZFA', if_true: files('zfa/exec.c'))

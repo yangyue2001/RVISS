@@ -5,6 +5,7 @@
 #include "a/zalrsc/zalrsc.def"
 #include "b/zba/Zba.def"
 #include "b/zbb/Zbb.def"
+#include "b/zbb/shared.def"
 #include "b/zbs/Zbs.def"
 #include "zbc/zbc.def"
 #include "c/zca/Zca.def"
