@@ -8,7 +8,7 @@
 #define RVISS_RISCV64_INSTR_OPERANDS_H
 
 #include "encoding.h"
-#include <cpu/operands.h>
+#include "operand_types.h"
 
 static bool decode_R(uint32_t i, ROperands *op) {
   *op = (ROperands){.rd = RD(i), .rs1 = RS1(i), .rs2 = RS2(i)};

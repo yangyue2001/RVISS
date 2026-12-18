@@ -5,8 +5,8 @@
  */
 
 #include "access.h"
+#include "decode.h"
 #include <cpu/cpu.h>
-#include <cpu/decode.h>
 #include <cpu/step.h>
 
 #include "trap.h"

@@ -4,10 +4,11 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_CPU_DECODE_H
-#define RVISS_CPU_DECODE_H
+#ifndef RVISS_RISCV64_DECODE_H
+#define RVISS_RISCV64_DECODE_H
 
-#include <cpu/exec.h>
+#include "exec_types.h"
+#include "operand_types.h"
 
 /* Decode and dispatch share the union. Each handler gets its own member. */
 typedef union {
@@ -59,4 +60,4 @@ void riscv_decode_init(void);
 /* Decode a raw 16- or 32-bit instruction. False means illegal instruction. */
 bool riscv_decode(uint32_t instr, Decode *s);
 
-#endif /* RVISS_CPU_DECODE_H */
+#endif /* RVISS_RISCV64_DECODE_H */

@@ -8,7 +8,7 @@
 #define RVISS_RISCV64_FP_OPERANDS_H
 
 #include "encoding.h"
-#include <cpu/operands.h>
+#include "operand_types.h"
 
 static bool decode_FP_LOAD(uint32_t i, FpLoadOperands *op) {
   *op = (FpLoadOperands){.fd = RD(i), .rs1 = RS1(i), .imm = IMM_I(i)};

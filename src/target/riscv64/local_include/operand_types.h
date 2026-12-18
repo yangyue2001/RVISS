@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_CPU_OPERANDS_H
-#define RVISS_CPU_OPERANDS_H
+#ifndef RVISS_RISCV64_OPERAND_TYPES_H
+#define RVISS_RISCV64_OPERAND_TYPES_H
 
 #include <common.h>
 
@@ -128,4 +128,4 @@ typedef struct {
   word_t imm;
 } FpStoreOperands;
 
-#endif /* RVISS_CPU_OPERANDS_H */
+#endif /* RVISS_RISCV64_OPERAND_TYPES_H */

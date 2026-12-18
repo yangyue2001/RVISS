@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include "decode.h"
 #include <common/log.h>
-#include <cpu/decode.h>
 
 #include "instr/c/operands.h"
 #include "instr/exec.h"

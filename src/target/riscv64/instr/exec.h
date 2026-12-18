@@ -7,8 +7,9 @@
 #ifndef RVISS_RISCV64_INSTR_EXEC_H
 #define RVISS_RISCV64_INSTR_EXEC_H
 
+#include "exec_types.h"
+#include "operand_types.h"
 #include <autoconf.h>
-#include <cpu/exec.h>
 
 /* Shared prototypes require compatible signatures for encodings that reuse an
  * exec. */

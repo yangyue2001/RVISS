@@ -8,8 +8,8 @@
 #define RVISS_RISCV64_INSTR_C_OPERANDS_H
 
 #include "encoding.h"
+#include "operand_types.h"
 #include <autoconf.h>
-#include <cpu/operands.h>
 
 /* CR/CI use the usual rd bits. Compact registers map to x8..15 or f8..15. */
 static inline unsigned c_rs2(uint32_t i) { return BITS(i, 6, 2); }

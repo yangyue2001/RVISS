@@ -4,12 +4,11 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_CPU_EXEC_H
-#define RVISS_CPU_EXEC_H
+#ifndef RVISS_RISCV64_EXEC_TYPES_H
+#define RVISS_RISCV64_EXEC_TYPES_H
 
 #include <common.h>
 #include <cpu/cpu.h>
-#include <cpu/operands.h>
 #include <trap.h>
 
 /* Context for one decoded instruction. Helpers may update hart state directly,
@@ -60,4 +59,4 @@ static inline uint64_t xret_restore_xie(uint64_t status, uint64_t xie_bit,
   return status | xpie_bit;
 }
 
-#endif /* RVISS_CPU_EXEC_H */
+#endif /* RVISS_RISCV64_EXEC_TYPES_H */
