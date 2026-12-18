@@ -1,4 +1,0 @@
-#ifdef CONFIG_RV_ZCMT
-INSTR(cm_jalt, "101 0 00??? ????? 10", CM)
-INSTR(cm_jt, "101 0 00000 ????? 10", CM)
-#endif
