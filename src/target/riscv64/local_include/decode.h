@@ -39,22 +39,10 @@ typedef union {
 
 typedef ExecResult (*EHelper)(ExecContext *ctx, const ExecOperands *operands);
 
-/* A false result marks a reserved encoding. Do not try other entries. */
-typedef bool (*DHelper)(uint32_t instr, ExecOperands *operands);
-
 typedef struct {
   EHelper exec;
   ExecOperands operands;
 } Decode;
-
-/* INSTR(name, pattern, decode, exec) pairs two reusable functions. */
-typedef struct {
-  const char *name;
-  const char *pattern;
-  uint32_t key, mask;
-  DHelper decode; /* NONE maps to NULL: no operands to extract. */
-  EHelper exec;
-} InstrEntry;
 
 void riscv_decode_init(void);
 /* Decode a raw 16- or 32-bit instruction. False means illegal instruction. */

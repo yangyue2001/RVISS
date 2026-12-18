@@ -12,6 +12,18 @@
 #include "instr/fp/operands.h"
 #include "instr/operands.h"
 
+/* A false result marks a reserved encoding. Do not try other entries. */
+typedef bool (*DHelper)(uint32_t instr, ExecOperands *operands);
+
+/* INSTR(name, pattern, decode, exec) pairs two reusable functions. */
+typedef struct {
+  const char *name;
+  const char *pattern;
+  uint32_t key, mask;
+  DHelper decode; /* NONE maps to NULL: no operands to extract. */
+  EHelper exec;
+} InstrEntry;
+
 /* Use the union only for dispatch. Typed handlers catch mismatches at compile
  * time. */
 #define FORMAT(d, type, field)                                                 \
