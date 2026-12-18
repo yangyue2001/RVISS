@@ -7,36 +7,6 @@
 #ifndef RVISS_RISCV64_PRIV_U_ENCODING_H
 #define RVISS_RISCV64_PRIV_U_ENCODING_H
 
-// clang-format off
-#define CSRS_Unprivileged_FloatingPoint(f) \
-    f(fflags          , 0x001) \
-    f(frm             , 0x002) \
-    f(fcsr            , 0x003)
-
-/* Unprivileged vector CSRs */
-#define CSRS_Unprivileged_Vector(f) \
-    f(vstart          , 0x008) \
-    f(vxsat           , 0x009) \
-    f(vxrm            , 0x00A) \
-    f(vcsr            , 0x00F) \
-    f(vl              , 0xC20) \
-    f(vtype           , 0xC21) \
-    f(vlenb           , 0xC22)
-
-/* Unprivileged Zicfiss CSR */
-#define CSRS_Unprivileged_Zicfiss(f) \
-    f(ssp             , 0x011)
-
-/* Unprivileged entropy source CSR (Zkr) */
-#define CSRS_Unprivileged_Zkr(f) \
-    f(seed            , 0x015)
-
-/* Unprivileged Zcmt CSR */
-#define CSRS_Unprivileged_Zcmt(f) \
-    f(jvt             , 0x017)
-
-// clang-format on
-
 /* ============================================================================
  * U-mode (unprivileged)
  * ============================================================================

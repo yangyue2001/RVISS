@@ -7,9 +7,9 @@
 #include "priv-m.h"
 
 #include <autoconf.h>
-#include <cpu/csr_list.h>
 #include <cpu/interrupt.h>
 
+#include "csr/addr.h"
 #include "pmp.h"
 
 /* M-mode ECALL cannot be delegated. Interrupt numbers match mip bit indices. */
@@ -69,7 +69,7 @@ enum { BITS_PER_BYTE = 8, PMP_CFG_BYTES = 8 };
 
 /* RV64 pmpcfg CSRs are two addresses apart and pack eight entries each. */
 static unsigned pmp_cfg_index(word_t addr) {
-  return (unsigned)(addr - CSR_PMPCFG0) * (PMP_CFG_BYTES / 2);
+  return (unsigned)(addr - CSR_pmpcfg0) * (PMP_CFG_BYTES / 2);
 }
 
 word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
@@ -77,11 +77,11 @@ word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
   return 0;
 #endif
   const word_t addr = csr->addr;
-  if (addr >= CSR_PMPADDR0) {
-    unsigned index = (unsigned)(addr - CSR_PMPADDR0);
+  if (addr >= CSR_pmpaddr0) {
+    unsigned index = (unsigned)(addr - CSR_pmpaddr0);
     return index < CPU_PMP_ENTRIES ? hart->csr.pmp.pmpaddr[index] : 0;
   }
-  if ((addr & 1) != 0 || addr < CSR_PMPCFG0)
+  if ((addr & 1) != 0 || addr < CSR_pmpcfg0)
     return 0;
   unsigned first = pmp_cfg_index(addr);
   word_t value = 0;
@@ -96,8 +96,8 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
   return;
 #endif
   const word_t addr = csr->addr;
-  if (addr >= CSR_PMPADDR0) {
-    unsigned index = (unsigned)(addr - CSR_PMPADDR0);
+  if (addr >= CSR_pmpaddr0) {
+    unsigned index = (unsigned)(addr - CSR_pmpaddr0);
     if (index >= CPU_PMP_ENTRIES ||
         (hart->csr.pmp.pmpcfg[index] & PMP_LOCK) != 0) {
       return;
@@ -111,7 +111,7 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
     hart->csr.pmp.pmpaddr[index] = value & PMPADDR_ADDR_RV64;
     return;
   }
-  if ((addr & 1) != 0 || addr < CSR_PMPCFG0)
+  if ((addr & 1) != 0 || addr < CSR_pmpcfg0)
     return;
   unsigned first = pmp_cfg_index(addr);
   word_t keep = PMP_READ | PMP_WRITE | PMP_EXEC | PMP_AMATCH | PMP_LOCK;

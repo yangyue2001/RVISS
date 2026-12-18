@@ -8,7 +8,6 @@
 #define RVISS_RISCV64_CSR_ZICNTR_H
 
 #include "csr/internal.h"
-#include "encoding.h"
 #include <autoconf.h>
 
 #ifdef CONFIG_RV_ZICNTR

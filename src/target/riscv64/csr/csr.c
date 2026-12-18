@@ -6,8 +6,7 @@
 
 #include "csr.h"
 
-#include <cpu/csr_list.h>
-
+#include "addr.h"
 #include "internal.h"
 #include "priv-m/priv-m.h"
 #include "priv-s/priv-s.h"

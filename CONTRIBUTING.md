@@ -31,7 +31,7 @@ just smoke
   检查整个分支时，两条命令都可指定基准，例如 `just format-check origin/main`。
 - [格式配置](.clang-format) 基于 LLVM，使用两空格缩进、80 列和 `CpuState *hart` 的指针写法。
   `clang-format-14` 在同一组内排序头文件；有顺序依赖的头文件用空行分组。
-  `StatementMacros` 让 CSR 宏条目各占一行。`.def` 清单按列手工对齐，第三方源码不参加自动排版。
+  `.def` 清单按列手工对齐，第三方源码不参加自动排版。
 
 ## 版权与许可
 

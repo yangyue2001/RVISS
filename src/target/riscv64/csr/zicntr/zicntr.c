@@ -6,12 +6,12 @@
 
 #include "zicntr.h"
 
-#include <cpu/csr_list.h>
+#include "csr/addr.h"
 
 bool csr_check_counter(const CpuState *hart, const CsrDesc *csr) {
   if (hart->priv >= PRV_M)
     return true;
-  const unsigned index = (unsigned)(csr->addr - CSR_CYCLE);
+  const unsigned index = (unsigned)(csr->addr - CSR_cycle);
   const word_t bit = 1ull << index;
   if ((hart->csr.mcounteren & bit) == 0)
     return false;

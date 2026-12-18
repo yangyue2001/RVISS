@@ -7,58 +7,6 @@
 #ifndef RVISS_RISCV64_PRIV_S_ENCODING_H
 #define RVISS_RISCV64_PRIV_S_ENCODING_H
 
-// clang-format off
-/* Supervisor trap setup */
-#define CSRS_Supervisor_TrapSetup(f) \
-    f(sstatus         , 0x100) \
-    f(sie             , 0x104) \
-    f(stvec           , 0x105) \
-    f(scounteren      , 0x106)
-
-/* Supervisor configuration */
-#define CSRS_Supervisor_Configuration(f) \
-    f(senvcfg         , 0x10A)
-
-/* Supervisor counter setup */
-#define CSRS_Supervisor_CounterSetup(f) \
-    f(scountinhibit   , 0x120)
-
-/* Supervisor trap handling */
-#define CSRS_Supervisor_TrapHandling(f) \
-    f(sscratch        , 0x140) \
-    f(sepc            , 0x141) \
-    f(scause          , 0x142) \
-    f(stval           , 0x143) \
-    f(sip             , 0x144) \
-    f(scountovf       , 0xDA0)
-
-/* Supervisor protection and address translation */
-#define CSRS_Supervisor_Protection(f) \
-    f(satp            , 0x180)
-
-/* Supervisor debug/trace registers */
-#define CSRS_Supervisor_DebugTrace(f) \
-    f(scontext        , 0x5A8)
-
-/* Supervisor state enable registers */
-#define CSRS_Supervisor_StateEnable(f) \
-    f(sstateen0       , 0x10C) \
-    f(sstateen1       , 0x10D) \
-    f(sstateen2       , 0x10E) \
-    f(sstateen3       , 0x10F)
-
-/* All supervisor CSRs */
-#define CSRS_Supervisor(f) \
-    CSRS_Supervisor_TrapSetup(f) \
-    CSRS_Supervisor_Configuration(f) \
-    CSRS_Supervisor_CounterSetup(f) \
-    CSRS_Supervisor_TrapHandling(f) \
-    CSRS_Supervisor_Protection(f) \
-    CSRS_Supervisor_DebugTrace(f) \
-    CSRS_Supervisor_StateEnable(f)
-
-// clang-format on
-
 #define SSTATUS_SIE (1ull << 1)
 #define SSTATUS_SPIE (1ull << 5)
 #define SSTATUS_UBE (1ull << 6)
