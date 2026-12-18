@@ -9,8 +9,8 @@
 
 #include "instr/exec.h"
 
-#include "csr/priv-m/encoding.h"
 #include "csr/priv-u/encoding.h"
+#include "fp_state.h"
 #include "softfloat.h"
 
 #define FP32_MANT_BITS 23u
@@ -72,23 +72,14 @@ static inline word_t fp_canonical_nan(unsigned mant_bits, unsigned exp_bits) {
 #define FP32_SIGN_BIT fp_sign_bit(FP32_MANT_BITS, FP32_EXP_BITS)
 #define FP64_SIGN_BIT fp_sign_bit(FP64_MANT_BITS, FP64_EXP_BITS)
 
-static inline bool fp_enabled(const CpuState *hart) {
-  return (hart->csr.mstatus & MSTATUS_FS) != MSTATUS_FS_OFF;
-}
-
 static inline ExecResult fp_illegal(ExecContext *ctx) {
   return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
 }
 
-static inline void fp_mark_dirty(CpuState *hart) {
-  hart->csr.mstatus = (hart->csr.mstatus & ~MSTATUS_FS) | MSTATUS_FS_DIRTY;
-}
-
 static inline bool fp_set_rounding(ExecContext *ctx, FpRoundingMode mode) {
   unsigned rm = (unsigned)mode;
-  if (rm == (unsigned)kDyn) {
-    rm = (unsigned)((ctx->hart->csr.fcsr & FCSR_FRM) >> FCSR_FRM_SHIFT);
-  }
+  if (rm == (unsigned)kDyn)
+    rm = fp_frm(ctx->hart);
   if (rm > (unsigned)kRmm)
     return false;
 
@@ -102,11 +93,9 @@ static inline void fp_begin(void) { softfloat_exceptionFlags = 0; }
 static inline void fp_finish(ExecContext *ctx, bool writes_fpr) {
   const uint_fast8_t flags =
       (uint_fast8_t)(softfloat_exceptionFlags & FCSR_FFLAGS);
-  if (flags != 0) {
+  if (flags != 0)
     ctx->hart->csr.fcsr |= flags;
-    fp_mark_dirty(ctx->hart);
-  }
-  if (writes_fpr)
+  if (writes_fpr || flags != 0)
     fp_mark_dirty(ctx->hart);
   softfloat_exceptionFlags = 0;
 }
