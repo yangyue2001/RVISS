@@ -108,6 +108,9 @@ BUILD_DIR=build/sv48 just smoke
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
   [StepResult](include/cpu/step.h) 只区分退休、同步异常、WFI 等待和唤醒后直接进入中断。
   退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
+- [Zicsr](src/target/riscv64/instr/zicsr/exec.c) 根据指令编码决定读写意图，调用
+  [csr_access](src/target/riscv64/local_include/csr.h)，成功后才写回目的寄存器。
+  权限检查、别名和读改写行为由 [CSR 模块](src/target/riscv64/csr/csr.c) 处理。
 
 [源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
 Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设备类型时，
@@ -128,6 +131,16 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
 
 各模块共享构建目录的 `autoconf.h`。Host 导出设备树时通过
 [`cpu_features()`](include/cpu/cpu.h) 查询 CPU 能力。平台预设放在根 [Kconfig](Kconfig)。
+
+新增 CSR 时，先在 [addr.h](src/target/riscv64/csr/addr.h) 核对固定编号，位定义放入对应的
+`encoding.h`。在 [all.def](src/target/riscv64/csr/all.def) 汇总的扩展清单中注册访问行为：
+
+- 独立存储在 [CsrState](include/cpu/csr_state.h) 增加字段，用 `CSR_REG` 注册。
+  共享字段用 `CSR_ALIAS`，如 `sstatus` 复用 `mstatus`。
+- 由回调计算的值（如 `time`）使用 `CSR_NO_FIELD`。PMP 编号和注册共用
+  [pmp.def](src/target/riscv64/csr/priv-m/pmp.def)。
+- 未注册的编号触发非法指令。仅在明确需要读零、忽略写入的占位行为时使用
+  `CSR_RAZ_WI`，仍会检查特权级和只读编码。
 
 ## 修改构建规则
 

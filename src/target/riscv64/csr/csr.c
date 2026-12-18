@@ -60,18 +60,25 @@ void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
 #define CSR_REG(name, ...) CSR_ALIAS(name, name, __VA_ARGS__)
 #define CSR_ALIAS(name, field, ...)                                            \
   CSR(name, offsetof(CsrState, field), __VA_ARGS__)
-#define CSR(name, field, rmask, wmask, check, read, write, init)               \
-  static const CsrDesc csr_desc_##name = {                                     \
-      #name, CSR_##name, field, rmask, wmask, check, read, write, init};
-#include "all.def"
-#undef CSR
+#define CSR_RAZ_WI(name) CSR(name, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
+#define CSR(id, field, rmask, wmask, check_fn, read_fn, write_fn, init_fn)     \
+  [CSR_##id] = &(const CsrDesc){                                               \
+      .name = #id,                                                             \
+      .addr = CSR_##id,                                                        \
+      .offset = field,                                                         \
+      .read_mask = rmask,                                                      \
+      .write_mask = wmask,                                                     \
+      .check = check_fn,                                                       \
+      .read = read_fn,                                                         \
+      .write = write_fn,                                                       \
+      .init = init_fn,                                                         \
+  },
 
-#define CSR(name, field, rmask, wmask, check, read, write, init)               \
-  [CSR_##name] = &csr_desc_##name,
 static const CsrDesc *const csr_map[4096] = {
 #include "all.def"
 };
 #undef CSR
+#undef CSR_RAZ_WI
 #undef CSR_ALIAS
 #undef CSR_REG
 

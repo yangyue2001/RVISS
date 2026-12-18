@@ -10,9 +10,9 @@ CSR_REG(stval, ~0ull, ~0ull, NULL, NULL, NULL, NULL)
 CSR_ALIAS(sip, mip, SIP_READ_MASK, SIP_WRITE_MASK, NULL, csr_read_sip, csr_write_sip, NULL)
 CSR_REG(satp, ~0ull, ~0ull, csr_check_satp, NULL, csr_write_satp, NULL)
 
-/* GCPT and firmware placeholders: read zero, ignore writes. */
-CSR(senvcfg, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
-CSR(sstateen0, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
-CSR(sstateen1, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
-CSR(sstateen2, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
-CSR(sstateen3, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
+/* Firmware compatibility: accessible even without backing state. */
+CSR_RAZ_WI(senvcfg)
+CSR_RAZ_WI(sstateen0)
+CSR_RAZ_WI(sstateen1)
+CSR_RAZ_WI(sstateen2)
+CSR_RAZ_WI(sstateen3)
