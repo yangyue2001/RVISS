@@ -66,12 +66,15 @@ Meson 调用 Kconfiglib 的 `genconfig`，在每个构建目录生成两份配�
 保存后执行 `just compile` 即可同步配置。
 各构建目录的 `compile_commands.json` 也相互独立。
 优化、调试信息和 LTO 由 Meson 控制。默认是 `debugoptimized`，RVISS 代码的警告视为错误。
+`just release` 在独立的 `build/release/` 目录配置并编译性能版，显式启用
+`--buildtype=release -Db_lto=true`，生成 `build/release/rviss`。
+也可以用 `just release build/fast` 指定性能版目录。
 
 ```sh
 just menuconfig
 just compile
 BUILD_DIR=build/debug just configure --buildtype=debug
-BUILD_DIR=build/release just configure --buildtype=release -Db_lto=true
+just release
 BUILD_DIR=build/extended just configure -Dconfig=.github/extended.config
 BUILD_DIR=build/extended just compile
 ```

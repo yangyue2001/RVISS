@@ -41,6 +41,11 @@ _configured:
 compile *options: _configured
     ninja -C "$BUILD_DIR" "$@" rviss
 
+# Configure and compile an optimized build with link-time optimization.
+release dir="build/release":
+    BUILD_DIR="$1" just configure --buildtype=release -Db_lto=true
+    BUILD_DIR="$1" just compile
+
 menuconfig: _configured
     ninja -C "$BUILD_DIR" menuconfig
 
