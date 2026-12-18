@@ -27,11 +27,12 @@ CpuFeatures cpu_features(void) {
 
 void cpu_reset(CpuState *hart, vaddr_t reset_pc) {
   Assert(hart != NULL, "cpu_reset: missing hart");
+  riscv_decode_init();
+
   memset(hart, 0, sizeof(*hart));
   hart->pc = reset_pc;
   hart->priv = PRV_M; /* RISC-V resets into M-mode. */
   csr_init(hart);
-  riscv_decode_init();
   Log("cpu reset: pc = " FMT_VADDR ", priv = M", vaddr_bits(reset_pc));
 }
 

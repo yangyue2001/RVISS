@@ -116,6 +116,10 @@ static void check_shadowing(unsigned index) {
 }
 
 void riscv_decode_init(void) {
+  /* Hart resets are serialized. The index depends only on the build. */
+  if (decode_index_ready)
+    return;
+
   for (unsigned i = 0; i < NR_INSTRS; i++) {
     compile_pattern(&instr_table[i]);
     check_shadowing(i);

@@ -44,6 +44,7 @@ typedef struct {
   ExecOperands operands;
 } Decode;
 
+/* Idempotent across resets. Call before the first decode. */
 void riscv_decode_init(void);
 /* Decode a raw 16- or 32-bit instruction. False means illegal instruction. */
 bool riscv_decode(uint32_t instr, Decode *s);
