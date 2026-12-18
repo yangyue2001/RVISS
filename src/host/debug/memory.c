@@ -8,6 +8,7 @@
 #include <memory/paddr.h>
 
 bool host_mem_peek(paddr_t addr, int len, word_t *value) {
+  Assert(value != NULL, "host_mem_peek: missing value output");
   if (len != 1 && len != 2 && len != 4 && len != 8)
     return false;
   MemTarget target;

@@ -26,6 +26,7 @@ CpuFeatures cpu_features(void) {
 }
 
 void cpu_reset(CpuState *hart, vaddr_t reset_pc) {
+  Assert(hart != NULL, "cpu_reset: missing hart");
   memset(hart, 0, sizeof(*hart));
   hart->pc = reset_pc;
   hart->priv = PRV_M; /* RISC-V resets into M-mode. */

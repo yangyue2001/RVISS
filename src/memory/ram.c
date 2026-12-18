@@ -8,7 +8,10 @@
 #include <memory/ram.h>
 
 bool ram_init(Ram *ram, size_t size) {
-  if (!size || ram->data)
+  Assert(ram != NULL, "ram_init: missing RAM");
+  if (ram->data)
+    panic("ram_init: RAM already initialized");
+  if (!size)
     return false;
   ram->data = host_mmap_anon(size);
   if (!ram->data)
@@ -18,6 +21,7 @@ bool ram_init(Ram *ram, size_t size) {
 }
 
 void ram_destroy(Ram *ram) {
+  Assert(ram != NULL, "ram_destroy: missing RAM");
   if (ram->data)
     host_munmap(ram->data, ram->size);
   *ram = (Ram){0};
@@ -47,6 +51,7 @@ static bool ram_write(void *ctx, size_t offset, size_t len,
 }
 
 MemObject ram_object(Ram *ram) {
+  Assert(ram != NULL && ram->data != NULL, "ram_object: RAM not initialized");
   return (MemObject){.name = "ram",
                      .ctx = ram,
                      .read = ram_read,

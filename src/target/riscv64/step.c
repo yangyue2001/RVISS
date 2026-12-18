@@ -69,6 +69,7 @@ static bool take_pending_interrupt(CpuState *hart) {
 }
 
 StepResult riscv_step(CpuState *hart) {
+  Assert(hart != NULL, "riscv_step: missing hart");
   if (hart->wfi_sleep) {
     if (!riscv_wait_resume(hart))
       return STEP_WAITING;

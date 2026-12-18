@@ -26,7 +26,8 @@ typedef enum {
   PMP_AMATCH_NAPOT /* Naturally aligned power-of-two region */
 } PmpAm;
 
-/* Physical range permissions only. privilege is already effective. */
+/* Reject empty or overflowing spans. Use the effective privilege.
+ * pmp is required only in builds with PMP enabled. */
 bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
                      MemAccessType type, Priv privilege);
 

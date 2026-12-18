@@ -55,8 +55,9 @@ static inline Exception ecall_exception(const CpuState *hart) {
   case PRV_S:
     return EXCP_S_ECALL;
   case PRV_M:
-  default:
     return EXCP_M_ECALL;
+  default:
+    panic("invalid ECALL privilege %u", (unsigned)hart->priv);
   }
 }
 /* ================= U-type: LUI / AUIPC ================= */

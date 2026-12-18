@@ -90,6 +90,7 @@ static const BoardPart *find_part(const char *type) {
 }
 
 void *machine_device(const char *type, const char *id) {
+  Assert(type != NULL, "machine_device: missing device type");
   for (int i = 0; i < machine.config.nr_node; i++) {
     const MachineNode *node = &machine.config.node[i];
     if (strcmp(node->type, type) == 0 && (!id || strcmp(node->id, id) == 0))
@@ -161,6 +162,7 @@ static bool map_board(const MachineConfig *cfg) {
 }
 
 bool machine_init(const MachineConfig *cfg) {
+  Assert(cfg != NULL, "machine_init: missing configuration");
   if (cfg->hart_count != 1) {
     fprintf(stderr, "%s: only one hart is supported, got %u\n", cfg->name,
             cfg->hart_count);

@@ -60,6 +60,8 @@ static MmuResult prepare_span(const MmuRequest *req, size_t len,
 static MemResult prepare_atomic(CpuState *hart, vaddr_t addr, size_t len,
                                 MemAccessType type, bool read_modify_write,
                                 MemTarget *target) {
+  Assert(hart != NULL, "prepare_atomic: missing hart");
+  Assert(target != NULL, "prepare_atomic: missing target output");
   Assert(type == kMemRead || type == kMemWrite, "invalid atomic access type");
   Assert(len == 4 || len == 8 || len == 16, "invalid atomic access size");
   if (!vaddr_aligned(addr, len))
@@ -87,8 +89,8 @@ MemResult riscv_amo_prepare(CpuState *hart, vaddr_t addr, size_t len,
 static MemResult transfer(const MemTarget *target, vaddr_t addr,
                           MemAccessType type, word_t data) {
   uint8_t bytes[sizeof(word_t)];
-  if (target->len > sizeof(bytes))
-    return mem_result_fault(mem_access_fault(type), vaddr_bits(addr));
+  if (!target->len || target->len > sizeof(bytes))
+    panic("transfer: invalid scalar span length %zu", target->len);
   if (type == kMemWrite) {
     store_le_word(bytes, target->len, data);
     if (mem_target_write(target, bytes))

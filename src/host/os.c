@@ -13,6 +13,8 @@
 #include <unistd.h>
 
 bool host_read_file(const char *path, void **buf, size_t *size) {
+  Assert(path != NULL && buf != NULL && size != NULL,
+         "host_read_file: missing path or output");
   FILE *fp = fopen(path, "rb");
   if (fp == NULL) {
     Loge("cannot open file %s", path);
@@ -30,9 +32,13 @@ bool host_read_file(const char *path, void **buf, size_t *size) {
   }
   rewind(fp);
 
-  void *p =
-      malloc((size_t)sz); /* Return a freeable pointer even for empty files. */
-  Assert(p != NULL, "failed to allocate %ld bytes", sz);
+  /* Return a freeable pointer even for empty files. */
+  void *p = malloc(sz ? (size_t)sz : 1);
+  if (!p) {
+    Loge("cannot allocate %ld bytes for %s", sz, path);
+    fclose(fp);
+    return false;
+  }
 
   if (sz > 0 && fread(p, 1, (size_t)sz, fp) != (size_t)sz) {
     fclose(fp);
@@ -49,6 +55,7 @@ bool host_read_file(const char *path, void **buf, size_t *size) {
 int host_stdin_read(uint8_t *bytes, unsigned capacity) {
   if (!capacity)
     return 0;
+  Assert(bytes != NULL, "host_stdin_read: missing input buffer");
   struct pollfd fd = {.fd = STDIN_FILENO, .events = POLLIN};
   int ready = poll(&fd, 1, 0);
   if (ready < 0)

@@ -36,6 +36,7 @@ static unsigned interrupt_id(const Uart16550 *uart) {
 }
 
 bool uart16550_irq_pending(const Uart16550 *uart) {
+  Assert(uart != NULL, "null UART");
   /* Zero means modem status; one means no pending interrupt. */
   return interrupt_id(uart) != 1;
 }
@@ -141,7 +142,7 @@ static bool uart_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
     dst[0] = uart->scr;
     return true;
   default:
-    return false;
+    panic("unknown decoded UART register %d", reg);
   }
 }
 

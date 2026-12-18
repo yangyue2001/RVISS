@@ -20,8 +20,9 @@ static unsigned select_irq(const Plic *plic, unsigned context) {
 }
 
 bool plic_irq_level(const Plic *plic, unsigned context) {
+  Assert(plic != NULL, "null PLIC");
   if (context >= PLIC_NR_CONTEXTS)
-    return false;
+    panic("invalid PLIC context %u", context);
   const unsigned id = select_irq(plic, context);
   return id != 0 && plic->priority[id] > plic->threshold[context];
 }
@@ -98,7 +99,7 @@ static bool plic_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
       plic->pending &= ~(UINT32_C(1) << data);
     break;
   default:
-    return false;
+    panic("unknown decoded PLIC register %#x", (unsigned)access.reg);
   }
   store_le_word(dst, len, data);
   return true;
@@ -157,7 +158,7 @@ MemObject plic_init(Plic *plic) {
 void plic_set_source(Plic *plic, unsigned source) {
   Assert(plic != NULL, "null PLIC");
   if (source == 0 || source >= PLIC_NR_SOURCES)
-    return;
+    panic("invalid PLIC source %u", source);
   const uint32_t bit = UINT32_C(1) << source;
   if (plic->busy & bit)
     return;

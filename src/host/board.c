@@ -165,6 +165,7 @@ static const char *read_board(const cJSON *root, MachineConfig *cfg) {
 }
 
 bool host_load_board(const char *path, MachineConfig *cfg) {
+  Assert(cfg != NULL, "host_load_board: missing configuration output");
   void *data;
   size_t size;
   if (!host_read_file(path, &data, &size)) {

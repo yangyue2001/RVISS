@@ -17,12 +17,21 @@ typedef struct {
   size_t len;
 } MemTarget;
 
-static inline bool mem_target_writable(const MemTarget *target) {
-  return target->region->object.write != NULL;
+static inline const MemObject *mem_target_object(const MemTarget *target) {
+  Assert(target != NULL && target->region != NULL,
+         "missing prepared memory target");
+  return &target->region->object;
 }
 
-/* Physical address lookup and RAM/MMIO callbacks; no RISC-V policy here. */
+static inline bool mem_target_writable(const MemTarget *target) {
+  return mem_target_object(target)->write != NULL;
+}
+
+/* Physical lookup requires an output target. An unmapped span returns false. */
 bool paddr_prepare(paddr_t addr, size_t len, MemTarget *target);
+
+/* Require a prepared target and a buffer. A missing or rejecting callback
+ * returns false. */
 bool mem_target_read(const MemTarget *target, uint8_t *dst);
 bool mem_target_peek(const MemTarget *target, uint8_t *dst);
 bool mem_target_write(const MemTarget *target, const uint8_t *src);

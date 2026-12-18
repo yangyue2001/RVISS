@@ -91,6 +91,7 @@ static const CsrDesc *csr_lookup(Priv privilege, word_t addr, bool write) {
 }
 
 static const CsrDesc *csr_match(CpuState *hart, word_t addr, bool write) {
+  Assert(hart != NULL, "csr_match: missing hart");
   const CsrDesc *csr = csr_lookup(hart->priv, addr, write);
   if (csr && csr->check && !csr->check(hart, csr, write))
     return NULL;
@@ -102,6 +103,7 @@ bool csr_accessible(Priv privilege, word_t addr, bool write) {
 }
 
 bool csr_read(CpuState *hart, word_t addr, word_t *val) {
+  Assert(val != NULL, "csr_read: missing value output");
   const CsrDesc *csr = csr_match(hart, addr, false);
   if (!csr)
     return false;
