@@ -12,10 +12,6 @@
 #include "i.def"
 #undef INSTR
 
-static inline word_t sign_extend_word32(uint32_t value) {
-  return (word_t)(sword_t)(int32_t)value;
-}
-
 /* Keep arithmetic right shifts independent of the host signed-shift rule. */
 static inline word_t arithmetic_shift_right64(word_t value, unsigned shamt) {
   if (shamt == 0)
@@ -220,7 +216,7 @@ ExecResult exec_andi(ExecContext *ctx, const IOperands *op) {
 /* RV64: ADDIW follows ADDI. */
 ExecResult exec_addiw(ExecContext *ctx, const IOperands *op) {
   uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) + (uint32_t)op->imm;
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
@@ -244,20 +240,20 @@ ExecResult exec_srai(ExecContext *ctx, const ShiftOperands *op) {
 /* RV64 word shifts use a 5-bit immediate. */
 ExecResult exec_slliw(ExecContext *ctx, const ShiftOperands *op) {
   const uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) << op->shamt;
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
 ExecResult exec_srliw(ExecContext *ctx, const ShiftOperands *op) {
   const uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) >> op->shamt;
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
 ExecResult exec_sraiw(ExecContext *ctx, const ShiftOperands *op) {
   const uint32_t result = arithmetic_shift_right32(
       (uint32_t)gpr_read(ctx->hart, op->rs1), op->shamt);
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
@@ -329,28 +325,28 @@ ExecResult exec_and(ExecContext *ctx, const ROperands *op) {
 ExecResult exec_addw(ExecContext *ctx, const ROperands *op) {
   uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) +
                     (uint32_t)gpr_read(ctx->hart, op->rs2);
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
 ExecResult exec_subw(ExecContext *ctx, const ROperands *op) {
   const uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) -
                           (uint32_t)gpr_read(ctx->hart, op->rs2);
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
 ExecResult exec_sllw(ExecContext *ctx, const ROperands *op) {
   const unsigned shamt = (unsigned)gpr_read(ctx->hart, op->rs2) & 0x1fU;
   const uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) << shamt;
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
 ExecResult exec_srlw(ExecContext *ctx, const ROperands *op) {
   const unsigned shamt = (unsigned)gpr_read(ctx->hart, op->rs2) & 0x1fU;
   const uint32_t result = (uint32_t)gpr_read(ctx->hart, op->rs1) >> shamt;
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 
@@ -358,7 +354,7 @@ ExecResult exec_sraw(ExecContext *ctx, const ROperands *op) {
   const unsigned shamt = (unsigned)gpr_read(ctx->hart, op->rs2) & 0x1fU;
   const uint32_t result =
       arithmetic_shift_right32((uint32_t)gpr_read(ctx->hart, op->rs1), shamt);
-  gpr_write(ctx->hart, op->rd, sign_extend_word32(result));
+  gpr_write(ctx->hart, op->rd, ext_s32(result));
   return exec_ok();
 }
 

@@ -44,7 +44,7 @@ static ExecResult amocas(ExecContext *ctx, const ROperands *op, int len) {
     if (!riscv_store_target(ctx->hart, &target, bytes))
       return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   }
-  gpr_write(ctx->hart, rd, len == 4 ? ext_s32(low) : low);
+  gpr_write(ctx->hart, rd, amo_sext(low, len));
   if (pair && rd)
     gpr_write(ctx->hart, rd + 1, high);
   return exec_ok();

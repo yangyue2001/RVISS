@@ -6,6 +6,7 @@
 
 #include "instr/exec.h"
 #include "access.h"
+#include "encoding.h"
 
 #define INSTR DECLARE_EXEC
 #include "zaamo.def"
@@ -23,12 +24,6 @@ enum {
   AMO_MINU = 24,
   AMO_MAXU = 28
 };
-
-static inline word_t amo_sext(word_t value, int len) {
-  if (len == 4)
-    return (word_t)(sword_t)(int32_t)value;
-  return value;
-}
 
 static word_t amo_value(unsigned op, int len, word_t old, word_t src) {
   const sword_t signed_old = (sword_t)amo_sext(old, len);

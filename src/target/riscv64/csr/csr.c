@@ -13,7 +13,9 @@
 #include "priv-m/priv-m.h"
 #include "priv-s/priv-s.h"
 #include "priv-u/priv-u.h"
+#ifdef CONFIG_RV_ZICNTR
 #include "zicntr/zicntr.h"
+#endif
 
 /*
  * One row per CSR. Without callbacks, reads apply read_mask to the

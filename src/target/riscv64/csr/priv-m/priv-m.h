@@ -52,8 +52,11 @@ void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value);
 void csr_init_mstatus(CpuState *hart, const CsrDesc *csr);
 void csr_write_mcause(CpuState *hart, const CsrDesc *csr, word_t value);
 word_t csr_read_mip(CpuState *hart, const CsrDesc *csr);
+word_t csr_read_misa(CpuState *hart, const CsrDesc *csr);
+
+#ifdef CONFIG_RV_PMP
 word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr);
 void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value);
-word_t csr_read_misa(CpuState *hart, const CsrDesc *csr);
+#endif
 
 #endif

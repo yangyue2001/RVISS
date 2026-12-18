@@ -13,7 +13,6 @@ riscv.add(files(
   'priv-m/exec.c',
   'priv-s/exec.c',
   'zicsr/exec.c',
-  'zifencei/exec.c',
 ))
 
 riscv.add(when: 'CONFIG_RV_SVINVAL', if_true: files('svinval/exec.c'))

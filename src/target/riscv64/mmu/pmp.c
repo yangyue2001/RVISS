@@ -29,15 +29,11 @@ static unsigned pmp_permission(MemAccessType type) {
 
 bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
                      MemAccessType type, Priv privilege) {
-#ifdef CONFIG_RV_PMP
   Assert(pmp != NULL, "riscv_pmp_check: missing PMP state");
-#endif
-  const uint64_t addr_bits = paddr_bits(addr);
-  if (len == 0 || addr_bits > UINT64_MAX - len)
+  if (!pmp_span_valid(addr, len))
     return false;
-#ifndef CONFIG_RV_PMP
-  return true;
-#endif
+
+  const uint64_t addr_bits = paddr_bits(addr);
   const uint64_t end = addr_bits + len;
   for (unsigned i = 0; i < CPU_PMP_ENTRIES; i++) {
     uint8_t cfg = pmp->pmpcfg[i];

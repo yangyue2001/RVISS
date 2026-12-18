@@ -5,6 +5,7 @@
  */
 
 #include "instr/exec.h"
+#include "encoding.h"
 
 #define INSTR DECLARE_EXEC
 #include "m.def"
@@ -56,58 +57,53 @@ static word_t word_divu(word_t a, word_t b) {
   const uint32_t lhs = (uint32_t)a;
   const uint32_t rhs = (uint32_t)b;
   const uint32_t result = rhs == 0 ? UINT32_MAX : lhs / rhs;
-  return (word_t)(sword_t)(int32_t)result;
+  return ext_s32(result);
 }
 
 static word_t word_remu(word_t a, word_t b) {
   const uint32_t lhs = (uint32_t)a;
   const uint32_t rhs = (uint32_t)b;
   const uint32_t result = rhs == 0 ? lhs : lhs % rhs;
-  return (word_t)(sword_t)(int32_t)result;
-}
-
-static inline ExecResult exec_int(ExecContext *ctx, uint8_t rd, word_t value) {
-  gpr_write(ctx->hart, rd, value);
-  return exec_ok();
+  return ext_s32(result);
 }
 
 ExecResult exec_div(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       div_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_divu(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       div_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_rem(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       rem_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_remu(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       rem_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_divw(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       word_div(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_divuw(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       word_divu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_remw(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       word_rem(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }
 ExecResult exec_remuw(ExecContext *ctx, const ROperands *op) {
-  return exec_int(
+  return exec_write_gpr(
       ctx, op->rd,
       word_remu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
 }

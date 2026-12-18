@@ -8,4 +8,4 @@ config RV_ZICNTR
 	  Expose read-only cycle, time and instret. Otherwise these accesses
 	  raise illegal-instruction exceptions and counteren.CY/TM/IR read zero.
 	  Machine counters, their control CSRs and CLINT time remain available.
-	  The engine tracks budgets and retirements separately. Zihpm is independent.
+	  The engine tracks budgets and retirements separately.

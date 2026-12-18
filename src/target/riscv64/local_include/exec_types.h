@@ -43,6 +43,12 @@ static inline ExecResult exec_ok(void) {
   };
 }
 
+static inline ExecResult exec_write_gpr(ExecContext *ctx, uint8_t rd,
+                                        word_t value) {
+  gpr_write(ctx->hart, rd, value);
+  return exec_ok();
+}
+
 static inline ExecResult exec_trap(Exception cause, word_t tval) {
   return (ExecResult){
       .exception = true,

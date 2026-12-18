@@ -34,7 +34,7 @@
                      (BITS(i, 20, 20) << 11) | (BITS(i, 30, 21) << 1),         \
                  21))
 
-/* Load result extension is defined by the ISA. */
+/* Extend subword results to XLEN. */
 static inline word_t ext_s8(word_t v) { return (word_t)(sword_t)(int8_t)v; }
 static inline word_t ext_s16(word_t v) { return (word_t)(sword_t)(int16_t)v; }
 static inline word_t ext_s32(word_t v) { return (word_t)(sword_t)(int32_t)v; }
@@ -42,5 +42,10 @@ static inline word_t ext_u8(word_t v) { return (word_t)(uint8_t)v; }
 static inline word_t ext_u16(word_t v) { return (word_t)(uint16_t)v; }
 static inline word_t ext_u32(word_t v) { return (word_t)(uint32_t)v; }
 static inline word_t ext_none(word_t v) { return v; }
+
+/* LR, AMO and CAS sign-extend the old word on RV64. */
+static inline word_t amo_sext(word_t value, int len) {
+  return len == 4 ? ext_s32(value) : value;
+}
 
 #endif /* RVISS_RISCV64_ENCODING_H */
