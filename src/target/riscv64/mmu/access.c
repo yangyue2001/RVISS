@@ -88,14 +88,14 @@ MemResult riscv_amo_prepare(CpuState *hart, vaddr_t addr, size_t len,
   return prepare_atomic(hart, addr, len, kMemWrite, true, target);
 }
 
-static MemResult transfer(const MemTarget *target, vaddr_t addr,
+static MemResult transfer(CpuState *hart, const MemTarget *target, vaddr_t addr,
                           MemAccessType type, word_t data) {
   uint8_t bytes[sizeof(word_t)];
   if (!target->len || target->len > sizeof(bytes))
     panic("transfer: invalid scalar span length %zu", target->len);
   if (type == kMemWrite) {
     store_le_word(bytes, target->len, data);
-    if (mem_target_write(target, bytes))
+    if (riscv_store_target(hart, target, bytes))
       return mem_result_ok();
   } else if (mem_target_read(target, bytes)) {
     return mem_result_data(load_le_word(bytes, target->len));
@@ -104,8 +104,8 @@ static MemResult transfer(const MemTarget *target, vaddr_t addr,
 }
 
 /* Pages may be noncontiguous. Check both before writing either. */
-static MemResult access_cross_page(MmuRequest req, size_t len, word_t data,
-                                   size_t first_len) {
+static MemResult access_cross_page(CpuState *hart, MmuRequest req, size_t len,
+                                   word_t data, size_t first_len) {
   const vaddr_t addr = req.vaddr;
   MemTarget first, second;
   MmuResult check = prepare_span(&req, first_len, false, &first);
@@ -117,10 +117,11 @@ static MemResult access_cross_page(MmuRequest req, size_t len, word_t data,
     return mem_result_fault(check.cause, check.tval);
 
   const unsigned shift = first_len * 8;
-  const MemResult low = transfer(&first, addr, req.type, data);
+  const MemResult low = transfer(hart, &first, addr, req.type, data);
   if (low.exception)
     return low;
-  const MemResult high = transfer(&second, req.vaddr, req.type, data >> shift);
+  const MemResult high =
+      transfer(hart, &second, req.vaddr, req.type, data >> shift);
   if (high.exception || req.type == kMemWrite)
     return high;
   return mem_result_data(low.data | (high.data << shift));
@@ -141,7 +142,7 @@ MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
     const size_t remaining =
         RISCV_PAGE_SIZE - (vaddr_bits(addr) & (RISCV_PAGE_SIZE - 1));
     if (len > remaining && mmu_paging_levels(&req) > 0)
-      return access_cross_page(req, len, write_data, remaining);
+      return access_cross_page(hart, req, len, write_data, remaining);
   }
 
   MemTarget target;
@@ -149,5 +150,5 @@ MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
   const MmuResult check = prepare_span(&req, len, allow_mmio, &target);
   if (check.exception)
     return mem_result_fault(check.cause, check.tval);
-  return transfer(&target, addr, type, write_data);
+  return transfer(hart, &target, addr, type, write_data);
 }

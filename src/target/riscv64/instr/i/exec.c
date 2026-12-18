@@ -135,7 +135,6 @@ static ExecResult exec_load(ExecContext *ctx, const IOperands *op, int len,
 
 static ExecResult exec_store(ExecContext *ctx, const SOperands *op, int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1) + op->imm);
-  ctx->hart->reservation_valid = false;
   const MemResult mem =
       riscv_store(ctx->hart, addr, (size_t)len, gpr_read(ctx->hart, op->rs2));
   if (mem.exception)

@@ -37,9 +37,8 @@ static ExecResult amocas(ExecContext *ctx, const ROperands *op, int len) {
       const word_t swap_high = rs2 ? gpr_read(ctx->hart, rs2 + 1) : 0;
       store_le_word(bytes + low_len, sizeof(word_t), swap_high);
     }
-    if (!mem_target_write(&target, bytes))
+    if (!riscv_store_target(ctx->hart, &target, bytes))
       return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
-    reservation_clear(ctx->hart);
   }
   gpr_write(ctx->hart, rd, len == 4 ? ext_s32(low) : low);
   if (pair && rd)

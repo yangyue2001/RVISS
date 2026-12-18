@@ -13,19 +13,6 @@ static inline word_t amo_sext(word_t value, int len) {
   return value;
 }
 
-static inline void reservation_set(CpuState *hart, vaddr_t addr, int len) {
-  hart->reservation_valid = true;
-  hart->reservation_addr = addr;
-  hart->reservation_len = (uint8_t)len;
-}
-
-static inline bool reservation_match(const CpuState *hart, vaddr_t addr,
-                                     int len) {
-  /* A different VA alias is allowed to fail its SC in the current model. */
-  return hart->reservation_valid && vaddr_equal(hart->reservation_addr, addr) &&
-         hart->reservation_len == (uint8_t)len;
-}
-
 static inline ExecResult amo_lr(ExecContext *ctx, const UnaryOperands *op,
                                 int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
@@ -45,21 +32,20 @@ static inline ExecResult amo_lr(ExecContext *ctx, const UnaryOperands *op,
 static inline ExecResult amo_sc(ExecContext *ctx, const ROperands *op,
                                 int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
-  if (!vaddr_aligned(addr, (uint64_t)len)) {
-    return exec_trap(EXCP_STORE_AMO_ADDR_MIS, vaddr_bits(addr));
-  }
-  const bool reserved = reservation_match(ctx->hart, addr, len);
-  reservation_clear(ctx->hart);
   MemTarget target;
   MemResult check =
       riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemWrite, &target);
   if (check.exception)
     return exec_trap(check.cause, check.tval);
+  const bool reserved = reservation_match(ctx->hart, addr, len);
   if (reserved) {
     uint8_t bytes[sizeof(word_t)];
     store_le_word(bytes, len, gpr_read(ctx->hart, op->rs2));
-    if (!mem_target_write(&target, bytes))
+    if (!riscv_store_target(ctx->hart, &target, bytes))
       return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
+  } else {
+    /* A completed SC consumes the reservation even when it returns failure. */
+    reservation_clear(ctx->hart);
   }
   gpr_write(ctx->hart, op->rd, reserved ? 0 : 1);
   return exec_ok();

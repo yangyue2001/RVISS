@@ -8,6 +8,7 @@
 #define RVISS_RISCV64_ACCESS_H
 
 #include "mmu.h"
+#include "reservation.h"
 #include <common.h>
 #include <cpu/cpu.h>
 #include <memory/paddr.h>
@@ -34,6 +35,16 @@ MemResult riscv_atomic_prepare(CpuState *hart, vaddr_t addr, size_t len,
                                MemAccessType type, MemTarget *target);
 MemResult riscv_amo_prepare(CpuState *hart, vaddr_t addr, size_t len,
                             MemTarget *target);
+
+/* RVISS invalidates on each completed explicit store, including the first
+ * span of a split store. A fault before any write preserves the reservation. */
+static inline bool riscv_store_target(CpuState *hart, const MemTarget *target,
+                                      const uint8_t *bytes) {
+  if (!mem_target_write(target, bytes))
+    return false;
+  reservation_clear(hart);
+  return true;
+}
 
 static inline MemResult riscv_ifetch(CpuState *hart, vaddr_t addr, size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemIFetch, 0);

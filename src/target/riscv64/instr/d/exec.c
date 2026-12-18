@@ -99,7 +99,6 @@ ExecResult exec_fsd(ExecContext *ctx, const FpStoreOperands *op) {
   if (!fp_enabled(ctx->hart))
     return fp_illegal(ctx);
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1) + op->imm);
-  ctx->hart->reservation_valid = false;
   const MemResult mem =
       riscv_store(ctx->hart, addr, 8, ctx->hart->fpr[op->fs2]);
   if (mem.exception)

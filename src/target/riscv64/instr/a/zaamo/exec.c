@@ -57,7 +57,6 @@ static ExecResult amo_operate(ExecContext *ctx, const ROperands *op, int len,
                               unsigned operation) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
-  reservation_clear(ctx->hart);
   MemResult check = riscv_amo_prepare(ctx->hart, addr, (size_t)len, &target);
   if (check.exception)
     return exec_trap(check.cause, check.tval);
@@ -69,7 +68,7 @@ static ExecResult amo_operate(ExecContext *ctx, const ROperands *op, int len,
   const word_t src = len == 4 ? (uint32_t)gpr_read(ctx->hart, op->rs2)
                               : gpr_read(ctx->hart, op->rs2);
   store_le_word(bytes, len, amo_value(operation, len, old, src));
-  if (!mem_target_write(&target, bytes))
+  if (!riscv_store_target(ctx->hart, &target, bytes))
     return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   gpr_write(ctx->hart, op->rd, amo_sext(old, len));
   return exec_ok();
