@@ -7,7 +7,7 @@
 #ifndef RVISS_RISCV64_CSR_PRIV_U_H
 #define RVISS_RISCV64_CSR_PRIV_U_H
 
-#include "csr.h"
+#include "csr/internal.h"
 #include "encoding.h"
 
 #define FFLAGS_READ_MASK FCSR_FFLAGS

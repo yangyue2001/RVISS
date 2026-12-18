@@ -10,7 +10,6 @@
 #include <common/log.h>
 #include <cpu/cpu.h>
 
-#include "csr.h"
 #include "csr/priv-m/encoding.h"
 
 /* The ISA selects the trap target. Devices never read private CPU CSRs. */

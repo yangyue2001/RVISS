@@ -8,7 +8,7 @@
 #define RVISS_RISCV64_CSR_PRIV_S_H
 
 #include "../priv-m/priv-m.h"
-#include "csr.h"
+#include "csr/internal.h"
 #include "encoding.h"
 
 #define SSTATUS_WRITE_MASK MSTATUS_S_WRITE_MASK

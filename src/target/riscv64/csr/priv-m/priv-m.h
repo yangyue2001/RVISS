@@ -7,7 +7,7 @@
 #ifndef RVISS_RISCV64_CSR_PRIV_M_H
 #define RVISS_RISCV64_CSR_PRIV_M_H
 
-#include "csr.h"
+#include "csr/internal.h"
 #include "encoding.h"
 #include "trap.h"
 #include <autoconf.h>

@@ -8,6 +8,7 @@
 
 #include <cpu/csr_list.h>
 
+#include "internal.h"
 #include "priv-m/priv-m.h"
 #include "priv-s/priv-s.h"
 #include "priv-u/priv-u.h"
@@ -57,7 +58,9 @@ void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
   *csr_slot(hart, csr) = (interrupt ? MCAUSE_INTERRUPT : 0) | code;
 }
 
-#define CSR_REG(name, ...) CSR(name, offsetof(CSR, name), __VA_ARGS__)
+#define CSR_REG(name, ...) CSR_ALIAS(name, name, __VA_ARGS__)
+#define CSR_ALIAS(name, field, ...)                                            \
+  CSR(name, offsetof(CsrState, field), __VA_ARGS__)
 #define CSR(name, field, rmask, wmask, check, read, write, init)               \
   static const CsrDesc csr_desc_##name = {                                     \
       #name, CSR_##name, field, rmask, wmask, check, read, write, init};
@@ -70,6 +73,7 @@ static const CsrDesc *const csr_map[4096] = {
 #include "all.def"
 };
 #undef CSR
+#undef CSR_ALIAS
 #undef CSR_REG
 
 void csr_init(CpuState *hart) {

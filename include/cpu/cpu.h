@@ -27,7 +27,7 @@ typedef struct {
   freg_t fpr[32];
   vaddr_t pc;
   Priv priv;
-  CSR csr;
+  CsrState csr;
 
   HartInputs inputs;
   vaddr_t reservation_addr;

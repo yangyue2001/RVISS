@@ -385,6 +385,9 @@
 #define MINSTRETCFG_MINH (1ull << 62)  /* inhibit M-mode counting */
 #define MINSTRETCFG_OF (1ull << 63)    /* read-only 0 */
 
+/* With C enabled, mepc and sepc always have bit 0 clear. */
+#define CSR_EPC_MASK (~1ull)
+
 /* ---- mcause (0x342) ---- */
 #define MCAUSE_INTERRUPT                                                       \
   (1ull << 63) /* 1 = interrupt, 0 = exception; RV32: bit 31 */

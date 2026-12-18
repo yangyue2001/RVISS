@@ -7,7 +7,7 @@
 #ifndef RVISS_RISCV64_CSR_ZICNTR_H
 #define RVISS_RISCV64_CSR_ZICNTR_H
 
-#include "csr.h"
+#include "csr/internal.h"
 #include "encoding.h"
 #include <autoconf.h>
 

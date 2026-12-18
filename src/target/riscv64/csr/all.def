@@ -1,5 +1,5 @@
-/* CSR_REG(name, read_mask, write_mask, check, read, write, init) uses a field of the same name.
- * CSR(name, offset, ...) covers aliases, callbacks and read-as-zero entries. */
+/* CSR_REG uses the same-named CsrState field. CSR_ALIAS names a shared
+ * field. Computed values and registers with no storage use CSR_NO_FIELD. */
 #include "priv-m/priv-m.def"
 #include "priv-s/priv-s.def"
 #include "priv-u/priv-u.def"
