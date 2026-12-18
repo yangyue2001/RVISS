@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "shared.def"
+#undef INSTR
+
 ExecResult exec_andn(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) & ~gpr_read(ctx->hart, op->rs2));

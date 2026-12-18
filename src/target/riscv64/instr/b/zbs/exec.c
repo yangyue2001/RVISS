@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "Zbs.def"
+#undef INSTR
+
 static word_t bit_mask(word_t index) { return UINT64_C(1) << (index & 63); }
 
 ExecResult exec_bclr(ExecContext *ctx, const ROperands *op) {

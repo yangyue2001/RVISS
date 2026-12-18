@@ -9,6 +9,10 @@
 
 #include "encoding.h"
 
+#define INSTR DECLARE_EXEC
+#include "zacas.def"
+#undef INSTR
+
 static ExecResult amocas(ExecContext *ctx, const ROperands *op, int len) {
   const uint8_t rd = op->rd, rs2 = op->rs2;
   const bool pair = len == 16;

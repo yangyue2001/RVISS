@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "zbc.def"
+#undef INSTR
+
 /* Keep the full GF(2) product so each instruction can select its 64 bits. */
 static ExecResult carryless_multiply(ExecContext *ctx, const ROperands *op,
                                      unsigned shift) {

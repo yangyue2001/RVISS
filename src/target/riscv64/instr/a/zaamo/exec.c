@@ -7,6 +7,10 @@
 #include "instr/exec.h"
 #include "access.h"
 
+#define INSTR DECLARE_EXEC
+#include "zaamo.def"
+#undef INSTR
+
 /* Instruction bits 31:27 select the AMO operation. */
 enum {
   AMO_ADD = 0,

@@ -11,16 +11,14 @@
 #include "operand_types.h"
 #include <autoconf.h>
 
-/* Shared prototypes require compatible signatures for encodings that reuse an
- * exec. */
 typedef ExecResult Exec_NONE(ExecContext *);
 #define FORMAT(d, type, field)                                                 \
   typedef ExecResult Exec_##d(ExecContext *, const type *);
 #include "formats.def"
 #undef FORMAT
 
-#define INSTR(n, p, d, e) Exec_##d exec_##e;
-#include "all.def"
-#undef INSTR
+/* Each implementation declares its own list before defining handlers.
+ * The decoder declares all lists together to check shared signatures. */
+#define DECLARE_EXEC(n, p, d, e) Exec_##d exec_##e;
 
 #endif /* RVISS_RISCV64_INSTR_EXEC_H */

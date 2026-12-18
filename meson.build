@@ -77,6 +77,8 @@ target_includes = include_directories('src/target/riscv64', 'src/target/riscv64/
 
 # Keep the board and CLI outside the core.
 core = static_library('rviss_core', common_sources, memory_sources, riscv_sources,
+  # Catch handlers whose implementation omitted its local instruction list.
+  c_args: cc.get_supported_arguments('-Wmissing-prototypes'),
   include_directories: [includes, target_includes], dependencies: core_deps)
 
 board = meson.project_source_root() / 'src/machine/boards/minimal.json'

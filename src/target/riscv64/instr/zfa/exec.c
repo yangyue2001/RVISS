@@ -6,6 +6,10 @@
 
 #include "../fp/exec_common.h"
 
+#define INSTR DECLARE_EXEC
+#include "zfa.def"
+#undef INSTR
+
 /* FLI uses rs1 as a table index. Only the high 16 bits of either format
  * are nonzero; index 1 denotes the minimum normal of the selected format. */
 static const struct {

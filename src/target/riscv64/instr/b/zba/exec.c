@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "Zba.def"
+#undef INSTR
+
 ExecResult exec_sh1add(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             (gpr_read(ctx->hart, op->rs1) << 1) + gpr_read(ctx->hart, op->rs2));

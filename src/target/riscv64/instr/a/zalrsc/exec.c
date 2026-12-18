@@ -7,6 +7,10 @@
 #include "instr/exec.h"
 #include "access.h"
 
+#define INSTR DECLARE_EXEC
+#include "zalrsc.def"
+#undef INSTR
+
 static inline word_t amo_sext(word_t value, int len) {
   if (len == 4)
     return (word_t)(sword_t)(int32_t)value;

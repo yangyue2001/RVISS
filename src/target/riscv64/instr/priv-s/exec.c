@@ -8,6 +8,10 @@
 
 #include "csr/priv-m/encoding.h"
 
+#define INSTR DECLARE_EXEC
+#include "priv-s.def"
+#undef INSTR
+
 ExecResult exec_sret(ExecContext *ctx) {
   CpuState *hart = ctx->hart;
   if (hart->priv < PRV_S ||

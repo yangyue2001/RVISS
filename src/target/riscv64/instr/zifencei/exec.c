@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "zifencei.def"
+#undef INSTR
+
 ExecResult exec_fence_i(ExecContext *ctx) {
   (void)ctx;
   return exec_ok();

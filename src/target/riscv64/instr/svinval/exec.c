@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "svinval.def"
+#undef INSTR
+
 /* Memory accesses run in order. Svinval ordering instructions only check
  * privilege. */
 ExecResult exec_svinval_order(ExecContext *ctx) {

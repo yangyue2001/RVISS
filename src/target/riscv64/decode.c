@@ -12,6 +12,10 @@
 #include "instr/fp/operands.h"
 #include "instr/operands.h"
 
+#define INSTR DECLARE_EXEC
+#include "instr/all.def"
+#undef INSTR
+
 /* A false result marks a reserved encoding. Do not try other entries. */
 typedef bool (*DHelper)(uint32_t instr, ExecOperands *operands);
 

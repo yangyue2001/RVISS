@@ -7,6 +7,10 @@
 #include "../fp/exec_common.h"
 #include "access.h"
 
+#define INSTR DECLARE_EXEC
+#include "f.def"
+#undef INSTR
+
 static word_t fp32_classify(word_t value) {
   return fp_classify_bits(value, FP32_MANT_BITS, FP32_EXP_BITS);
 }

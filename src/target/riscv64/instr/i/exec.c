@@ -8,6 +8,10 @@
 #include "access.h"
 #include "encoding.h"
 
+#define INSTR DECLARE_EXEC
+#include "i.def"
+#undef INSTR
+
 static inline word_t sign_extend_word32(uint32_t value) {
   return (word_t)(sword_t)(int32_t)value;
 }

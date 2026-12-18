@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "Zbb.def"
+#undef INSTR
+
 ExecResult exec_clzw(ExecContext *ctx, const UnaryOperands *op) {
   const uint32_t value = gpr_read(ctx->hart, op->rs1);
   gpr_write(ctx->hart, op->rd, value ? __builtin_clz(value) : 32);

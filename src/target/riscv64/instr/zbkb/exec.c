@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "zbkb.def"
+#undef INSTR
+
 ExecResult exec_brev8(ExecContext *ctx, const UnaryOperands *op) {
   word_t value = gpr_read(ctx->hart, op->rs1);
   /* Swap adjacent groups of 1, 2 and 4 bits within each byte. */

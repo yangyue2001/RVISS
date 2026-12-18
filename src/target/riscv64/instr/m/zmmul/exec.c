@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "zmmul.def"
+#undef INSTR
+
 static word_t mulh(word_t a, word_t b) {
   const __int128 product = (__int128)(sword_t)a * (__int128)(sword_t)b;
   return (word_t)((unsigned __int128)product >> 64);

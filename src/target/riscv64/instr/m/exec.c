@@ -6,6 +6,10 @@
 
 #include "instr/exec.h"
 
+#define INSTR DECLARE_EXEC
+#include "m.def"
+#undef INSTR
+
 static word_t div_signed(word_t a, word_t b) {
   if (b == 0)
     return UINT64_MAX;

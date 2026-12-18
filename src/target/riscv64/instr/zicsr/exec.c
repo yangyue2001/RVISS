@@ -8,6 +8,10 @@
 
 #include "csr.h"
 
+#define INSTR DECLARE_EXEC
+#include "zicsr.def"
+#undef INSTR
+
 static ExecResult execute_csr(ExecContext *ctx, uint16_t addr, uint8_t rd,
                               CsrOp op, word_t src) {
   word_t old;
