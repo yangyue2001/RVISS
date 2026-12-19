@@ -41,7 +41,7 @@ static ExecResult cbo(ExecContext *ctx, const BaseOperands *op, word_t enable) {
   }
   if (zero) {
     static const uint8_t zeros[CPU_CACHE_BLOCK_BYTES] = {0};
-    if (!riscv_store_target(hart, &target, zeros))
+    if (!mem_target_write(&target, zeros))
       return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   }
   return exec_ok();

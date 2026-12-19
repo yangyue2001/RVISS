@@ -68,7 +68,7 @@ static ExecResult amo_operate(ExecContext *ctx, const ROperands *op, int len,
   const word_t src = len == 4 ? (uint32_t)gpr_read(ctx->hart, op->rs2)
                               : gpr_read(ctx->hart, op->rs2);
   store_le_word(bytes, len, amo_value(operation, len, old, src));
-  if (!riscv_store_target(ctx->hart, &target, bytes))
+  if (!mem_target_write(&target, bytes))
     return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   gpr_write(ctx->hart, op->rd, amo_sext(old, len));
   return exec_ok();

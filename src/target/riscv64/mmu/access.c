@@ -109,14 +109,14 @@ MemResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
   return mem_result_ok();
 }
 
-static MemResult transfer(CpuState *hart, const MemTarget *target, vaddr_t addr,
+static MemResult transfer(const MemTarget *target, vaddr_t addr,
                           MemAccessType type, word_t data) {
   uint8_t bytes[sizeof(word_t)];
   if (!target->len || target->len > sizeof(bytes))
     panic("transfer: invalid scalar span length %zu", target->len);
   if (type == kMemWrite) {
     store_le_word(bytes, target->len, data);
-    if (riscv_store_target(hart, target, bytes))
+    if (mem_target_write(target, bytes))
       return mem_result_ok();
   } else if (mem_target_read(target, bytes)) {
     return mem_result_data(load_le_word(bytes, target->len));
@@ -125,8 +125,8 @@ static MemResult transfer(CpuState *hart, const MemTarget *target, vaddr_t addr,
 }
 
 /* Pages may be noncontiguous. Check both before writing either. */
-static MemResult access_cross_page(CpuState *hart, vaddr_t addr, size_t len,
-                                   MemAccessType type, word_t data,
+static MemResult access_cross_page(const CpuState *hart, vaddr_t addr,
+                                   size_t len, MemAccessType type, word_t data,
                                    size_t first_len) {
   const vaddr_t next = vaddr_add(addr, first_len);
   MemTarget first, second;
@@ -140,16 +140,16 @@ static MemResult access_cross_page(CpuState *hart, vaddr_t addr, size_t len,
     return check;
 
   const unsigned shift = first_len * 8;
-  const MemResult low = transfer(hart, &first, addr, type, data);
+  const MemResult low = transfer(&first, addr, type, data);
   if (low.exception)
     return low;
-  const MemResult high = transfer(hart, &second, next, type, data >> shift);
+  const MemResult high = transfer(&second, next, type, data >> shift);
   if (high.exception || type == kMemWrite)
     return high;
   return mem_result_data(low.data | (high.data << shift));
 }
 
-MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
+MemResult riscv_vaddr_access(const CpuState *hart, vaddr_t addr, size_t len,
                              MemAccessType type, word_t write_data) {
   Assert(hart != NULL, "riscv_vaddr_access: missing hart");
   Assert(guest_len_ok(len), "riscv_vaddr_access: length must be 1, 2, 4 or 8");
@@ -171,5 +171,5 @@ MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
       riscv_access_prepare(hart, addr, len, type, policy, &target);
   if (check.exception)
     return check;
-  return transfer(hart, &target, addr, type, write_data);
+  return transfer(&target, addr, type, write_data);
 }

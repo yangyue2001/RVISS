@@ -17,7 +17,7 @@
 ExecResult exec_wrs_nto(ExecContext *ctx) {
   const CpuState *hart = ctx->hart;
   if (hart->priv != PRV_M && (hart->csr.mstatus & MSTATUS_TW) &&
-      hart->reservation_valid && !riscv_wait_resume(hart))
+      hart->reservation.valid && !riscv_wait_resume(hart))
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
   return exec_ok();
 }

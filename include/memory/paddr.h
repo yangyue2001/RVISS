@@ -17,6 +17,12 @@ typedef struct {
   size_t len;
 } MemTarget;
 
+static inline paddr_t mem_target_paddr(const MemTarget *target) {
+  Assert(target != NULL && target->region != NULL,
+         "missing prepared memory target");
+  return paddr_add(target->region->base, target->offset);
+}
+
 static inline const MemObject *mem_target_object(const MemTarget *target) {
   Assert(target != NULL && target->region != NULL,
          "missing prepared memory target");

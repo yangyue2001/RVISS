@@ -78,6 +78,8 @@ BUILD_DIR=build/sv48 just smoke
 并在允许非对齐读写时验证 RAM 访问。RVB23 还覆盖条件置零、MOP、WRS、缓存块、
 性能计数器溢出、定时器、Svnapot 与 Svpbmt 组合映射及委托后的 `stval`。
 访存检查包括 NC 和 IO 的 AMO 限制、IO 非对齐读异常，以及跨入 IO 页时写入不会部分生效。
+LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚拟别名执行 SC，
+确认首次 SC 写入成功，第二次 SC 失败且未改写内存。
 只有模拟器正常退出且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
 `smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。
 

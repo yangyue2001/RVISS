@@ -23,6 +23,12 @@ typedef struct {
 typedef enum { PRV_U = 0, PRV_S = 1, PRV_M = 3 } Priv;
 
 typedef struct {
+  paddr_t addr;
+  uint8_t len;
+  bool valid;
+} Reservation;
+
+typedef struct {
   reg_t gpr[32];
   freg_t fpr[32];
   vaddr_t pc;
@@ -30,9 +36,7 @@ typedef struct {
   CsrState csr;
 
   HartInputs inputs;
-  vaddr_t reservation_addr;
-  uint8_t reservation_len;
-  bool reservation_valid;
+  Reservation reservation;
   /* After WFI retires, wait for an individually enabled interrupt. */
   bool wfi_sleep;
 } CpuState;

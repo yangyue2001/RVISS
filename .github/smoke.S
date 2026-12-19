@@ -126,6 +126,7 @@ _start:
     li t5, 0x20000000000000c7  /* NC, D, A, W, R, V */
     or t6, t3, t5
     sd t6, 128(t2)
+    sd t6, 144(t2) /* VA 0x12000 aliases 0x10000. */
     addi t3, t3, 1024
     li t5, 0x40000000000000c7  /* IO, D, A, W, R, V */
     or t6, t3, t5
@@ -146,6 +147,18 @@ _start:
     ld t3, 9(t1)
     bne t2, t3, stop
     sd t2, 0(t5)
+    /* RVISS matches physical reservations across aliases. A local store
+     * leaves the reservation intact, but a completed SC consumes it. */
+    li a4, 0x10000
+    li a5, 0x12000
+    lr.d t3, (a4)
+    sd zero, 8(a4)
+    sc.d t3, t2, (a5)
+    bnez t3, stop
+    sc.d t3, zero, (a4)
+    beqz t3, stop
+    ld t3, 0(a4)
+    bne t3, t2, stop
     li t3, 0
     expect_pbmt_fault 7, t1, amoadd.d t3, t2, (t1)
     expect_pbmt_fault 7, t5, amoadd.d t3, t2, (t5)

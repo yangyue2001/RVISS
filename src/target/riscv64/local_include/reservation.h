@@ -9,21 +9,17 @@
 
 #include <cpu/cpu.h>
 
-static inline void reservation_set(CpuState *hart, vaddr_t addr, int len) {
-  hart->reservation_valid = true;
-  hart->reservation_addr = addr;
-  hart->reservation_len = (uint8_t)len;
+static inline void reservation_set(Reservation *res, paddr_t addr,
+                                   uint8_t len) {
+  *res = (Reservation){.addr = addr, .len = len, .valid = true};
 }
 
-static inline bool reservation_match(const CpuState *hart, vaddr_t addr,
-                                     int len) {
-  /* A different VA alias is allowed to fail its SC in the current model. */
-  return hart->reservation_valid && vaddr_equal(hart->reservation_addr, addr) &&
-         hart->reservation_len == (uint8_t)len;
+static inline bool reservation_match(const Reservation *res, paddr_t addr,
+                                     uint8_t len) {
+  return res->valid && paddr_bits(res->addr) == paddr_bits(addr) &&
+         res->len == len;
 }
 
-static inline void reservation_clear(CpuState *hart) {
-  hart->reservation_valid = false;
-}
+static inline void reservation_clear(Reservation *res) { res->valid = false; }
 
 #endif /* RVISS_RISCV64_RESERVATION_H */

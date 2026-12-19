@@ -42,7 +42,7 @@ static ExecResult amocas(ExecContext *ctx, const ROperands *op, int len) {
       const word_t swap_high = rs2 ? gpr_read(ctx->hart, rs2 + 1) : 0;
       store_le_word(bytes + low_len, sizeof(word_t), swap_high);
     }
-    if (!riscv_store_target(ctx->hart, &target, bytes))
+    if (!mem_target_write(&target, bytes))
       return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   }
   gpr_write(ctx->hart, rd, amo_sext(low, len));

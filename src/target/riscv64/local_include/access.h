@@ -8,7 +8,6 @@
 #define RVISS_RISCV64_ACCESS_H
 
 #include "mmu.h"
-#include "reservation.h"
 #include <common.h>
 #include <cpu/cpu.h>
 #include <memory/paddr.h>
@@ -28,8 +27,9 @@ static inline MemResult mem_result_fault(Exception cause, word_t tval) {
   return (MemResult){.exception = true, .tval = tval, .cause = cause};
 }
 
-MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
+MemResult riscv_vaddr_access(const CpuState *hart, vaddr_t addr, size_t len,
                              MemAccessType type, word_t write_data);
+
 typedef enum {
   kRamOnly,
   kAllowMmio,
@@ -45,24 +45,16 @@ MemResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
                                MemAccessType type, AccessPolicy policy,
                                MemTarget *target);
 
-/* RVISS invalidates on each completed explicit store, including the first
- * span of a split store. A fault before any write preserves the reservation. */
-static inline bool riscv_store_target(CpuState *hart, const MemTarget *target,
-                                      const uint8_t *bytes) {
-  if (!mem_target_write(target, bytes))
-    return false;
-  reservation_clear(hart);
-  return true;
-}
-
-static inline MemResult riscv_ifetch(CpuState *hart, vaddr_t addr, size_t len) {
+static inline MemResult riscv_ifetch(const CpuState *hart, vaddr_t addr,
+                                     size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemIFetch, 0);
 }
-static inline MemResult riscv_load(CpuState *hart, vaddr_t addr, size_t len) {
+static inline MemResult riscv_load(const CpuState *hart, vaddr_t addr,
+                                   size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemRead, 0);
 }
-static inline MemResult riscv_store(CpuState *hart, vaddr_t addr, size_t len,
-                                    word_t data) {
+static inline MemResult riscv_store(const CpuState *hart, vaddr_t addr,
+                                    size_t len, word_t data) {
   return riscv_vaddr_access(hart, addr, len, kMemWrite, data);
 }
 
