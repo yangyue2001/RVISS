@@ -7,6 +7,7 @@
 #include <common.h>
 #include <common/log.h>
 #include <memory/region.h>
+#include <stdio.h>
 
 /*
  * Physical regions for RAM and devices.

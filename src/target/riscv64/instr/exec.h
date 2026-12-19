@@ -7,8 +7,8 @@
 #ifndef RVISS_RISCV64_INSTR_EXEC_H
 #define RVISS_RISCV64_INSTR_EXEC_H
 
-#include "exec_types.h"
-#include "operand_types.h"
+#include "exec_types.h"    // IWYU pragma: export
+#include "operand_types.h" // IWYU pragma: export
 #include <autoconf.h>
 
 typedef ExecResult Exec_NONE(ExecContext *);

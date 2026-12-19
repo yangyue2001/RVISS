@@ -7,10 +7,12 @@
 #include "decode.h"
 #include <common/log.h>
 
-#include "instr/c/operands.h"
 #include "instr/exec.h"
-#include "instr/fp/operands.h"
-#include "instr/operands.h"
+
+/* formats.def calls decode_##d from the generated unpack helpers. */
+#include "instr/c/operands.h"  // IWYU pragma: keep
+#include "instr/fp/operands.h" // IWYU pragma: keep
+#include "instr/operands.h"    // IWYU pragma: keep
 
 #define INSTR DECLARE_EXEC
 #include "instr/all.def"

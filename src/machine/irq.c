@@ -8,6 +8,7 @@
 #include <cpu/cpu.h>
 #include <device/intc/plic.h>
 #include <device/timer/clint.h>
+#include <stdio.h>
 
 #include "machine.h"
 

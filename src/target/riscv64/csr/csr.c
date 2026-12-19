@@ -10,11 +10,13 @@
 
 #include "addr.h"
 #include "internal.h"
-#include "priv-m/priv-m.h"
-#include "priv-s/priv-s.h"
-#include "priv-u/priv-u.h"
+
+/* all.def uses these masks and callbacks to initialize csr_map. */
+#include "priv-m/priv-m.h" // IWYU pragma: keep
+#include "priv-s/priv-s.h" // IWYU pragma: keep
+#include "priv-u/priv-u.h" // IWYU pragma: keep
 #ifdef CONFIG_RV_ZICNTR
-#include "zicntr/zicntr.h"
+#include "zicntr/zicntr.h" // IWYU pragma: keep
 #endif
 
 /*

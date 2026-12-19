@@ -5,6 +5,7 @@
  */
 
 #include <device/char/uart16550.h>
+#include <string.h>
 
 static unsigned trigger(const Uart16550 *uart) {
   static const unsigned levels[] = {1, 4, 8, 14};

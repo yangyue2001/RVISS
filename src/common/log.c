@@ -7,6 +7,7 @@
 #include <common.h>
 #include <common/log.h>
 #include <stdarg.h>
+#include <stdio.h>
 
 static FILE *log_fp;
 static LogLevel min_level = LOG_INFO;

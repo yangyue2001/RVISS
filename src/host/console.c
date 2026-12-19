@@ -7,6 +7,7 @@
 #include <common/log.h>
 #include <device/char/uart16550.h>
 #include <host/host.h>
+#include <stdio.h>
 
 #include "../machine/machine.h"
 

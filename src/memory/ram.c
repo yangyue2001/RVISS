@@ -6,6 +6,7 @@
 
 #include <common/mapping.h>
 #include <memory/ram.h>
+#include <string.h>
 
 bool ram_init(Ram *ram, size_t size) {
   Assert(ram != NULL, "ram_init: missing RAM");

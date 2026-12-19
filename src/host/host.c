@@ -9,6 +9,7 @@
 #include <host/host.h>
 #include <host/image.h>
 #include <host/monitor.h>
+#include <stdio.h>
 
 #include "../machine/machine.h"
 

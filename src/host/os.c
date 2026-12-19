@@ -10,6 +10,7 @@
 #include <host/host.h>
 #include <poll.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <unistd.h>
 
 bool host_read_file(const char *path, void **buf, size_t *size) {

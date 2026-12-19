@@ -9,6 +9,8 @@
 #include <elf.h>
 #include <host/host.h>
 #include <host/image.h>
+#include <stdlib.h>
+#include <string.h>
 #include <zstd.h>
 
 #include "../machine/machine.h"

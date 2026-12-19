@@ -9,6 +9,8 @@
 #include <errno.h>
 #include <getopt.h>
 #include <host/config.h>
+#include <stdio.h>
+#include <stdlib.h>
 
 RuntimeConfig rt_cfg;
 

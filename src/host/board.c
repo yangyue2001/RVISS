@@ -8,6 +8,9 @@
 #include <errno.h>
 #include <host/host.h>
 #include <limits.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
 
 #include "../machine/machine.h"
 #include "cJSON.h"

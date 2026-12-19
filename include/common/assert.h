@@ -8,8 +8,6 @@
 #define RVISS_COMMON_ASSERT_H
 
 #include <autoconf.h>
-#include <stdio.h>
-#include <stdlib.h>
 
 /*
  * Report an unrecoverable internal error.

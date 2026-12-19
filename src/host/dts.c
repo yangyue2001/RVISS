@@ -9,6 +9,8 @@
 #include <device/intc/plic.h>
 #include <host/host.h>
 #include <inttypes.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "../machine/machine.h"
 

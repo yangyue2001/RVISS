@@ -11,6 +11,8 @@
 #include <cpu/step.h>
 #include <memory/paddr.h>
 #include <memory/ram.h>
+#include <stdio.h>
+#include <string.h>
 
 #include "machine.h"
 

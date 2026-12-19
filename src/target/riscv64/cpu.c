@@ -9,9 +9,11 @@
 #include <common.h>
 #include <common/log.h>
 #include <cpu/cpu.h>
+#include <string.h>
 
 #include "csr.h"
 #include "mmu.h"
+#include "mmu/encoding.h"
 
 CpuFeatures cpu_features(void) {
   CpuFeatures features = {0};

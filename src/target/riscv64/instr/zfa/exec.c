@@ -4,7 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include "../fp/exec_common.h"
+#include "instr/exec.h"
+#include "instr/fp/exec_common.h"
 
 #define INSTR DECLARE_EXEC
 #include "zfa.def"
