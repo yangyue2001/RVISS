@@ -29,17 +29,17 @@ static ExecResult execute_one(CpuState *hart, vaddr_t pc) {
     return exec_trap(lo.cause, lo.tval);
   }
 
-  /* Fetch a second halfword only for 32-bit instructions. Keep the bits for
-   * decoding and traps. */
+  /* Sstvala needs min(instruction length, ILEN) bits even for an
+   * unsupported length. Fetch faults on the second half take priority. */
   uint32_t instr = (uint16_t)lo.data;
   const unsigned ilen = (instr & 3) == 3 ? 4 : 2;
   if (ilen == 4) {
-    if ((instr & 0x1f) == 0x1f)
-      return exec_trap(EXCP_ILLEGAL_INST, instr);
     const MemResult hi = riscv_ifetch(hart, vaddr_add(pc, 2), 2);
     if (hi.exception)
       return exec_trap(hi.cause, hi.tval);
     instr |= (uint32_t)hi.data << 16;
+    if ((instr & 0x1f) == 0x1f)
+      return exec_trap(EXCP_ILLEGAL_INST, instr);
   }
 
   Decode decoded;
