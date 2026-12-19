@@ -6,6 +6,7 @@
 
 #ifndef RVISS_RISCV64_MMU_ENCODING_H
 #define RVISS_RISCV64_MMU_ENCODING_H
+#include <autoconf.h>
 #include <common.h>
 
 /* Sv39/Sv48: 4 KiB pages, 9 bits per level, 8-byte PTEs, PPN at bit 10. */
@@ -31,8 +32,27 @@
 #define PTE_D (UINT64_C(1) << 7)
 #define PTE_RSW (UINT64_C(3) << 8)
 #define PTE_PPN (((UINT64_C(1) << RISCV_PPN_BITS) - 1) << RISCV_PTE_PPN_SHIFT)
-#define PTE_RESERVED (((UINT64_C(1) << 7) - 1) << 54)
-#define PTE_PBMT (UINT64_C(3) << 61)
+#define PTE_PBMT_SHIFT 61
+#define PTE_PBMT (UINT64_C(3) << PTE_PBMT_SHIFT)
 #define PTE_N (UINT64_C(1) << 63)
+
+/* Enabled extensions move bits from the common check to the leaf format. */
+#ifdef CONFIG_RV_SVPBMT
+#define PTE_SVPBMT_MASK PTE_PBMT
+#else
+#define PTE_SVPBMT_MASK UINT64_C(0)
+#endif
+#ifdef CONFIG_RV_SVNAPOT
+#define PTE_SVNAPOT_MASK PTE_N
+#else
+#define PTE_SVNAPOT_MASK UINT64_C(0)
+#endif
+
+#define PTE_LEAF_EXT_MASK (PTE_SVPBMT_MASK | PTE_SVNAPOT_MASK)
+#define PTE_RESERVED ((UINT64_C(0x3ff) << 54) & ~PTE_LEAF_EXT_MASK)
+#define PTE_NONLEAF_RESERVED_MASK (PTE_U | PTE_A | PTE_D | PTE_LEAF_EXT_MASK)
+
+#define NAPOT_64K_MASK UINT64_C(0xf)
+#define NAPOT_64K_PPN UINT64_C(0x8)
 
 #endif /* RVISS_RISCV64_MMU_ENCODING_H */

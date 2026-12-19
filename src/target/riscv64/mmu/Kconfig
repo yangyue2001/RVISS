@@ -16,6 +16,17 @@ config RV_SV48
 	help
 	  Use satp.MODE=9 for four-level paging. Bare and Sv39 remain available.
 
+config RV_SVNAPOT
+	bool "Svnapot: naturally aligned 64 KiB leaf mappings"
+	select RV_SV39
+
+config RV_SVPBMT
+	bool "Svpbmt: page-based memory types and menvcfg.PBMTE"
+	select RV_SV39
+	help
+	  NC and IO mappings reject AMOs, including AMOCAS. IO mappings
+	  also reject misaligned loads and stores. LR/SC rules are unchanged.
+
 config RV_PMP
 	bool "PMP: physical memory protection"
 	help

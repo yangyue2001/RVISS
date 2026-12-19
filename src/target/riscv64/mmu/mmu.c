@@ -5,7 +5,9 @@
  */
 
 #include "mmu.h"
+#include <autoconf.h>
 
+#include "encoding.h"
 #include "pmp.h"
 #include <memory/paddr.h>
 
@@ -50,6 +52,12 @@ MmuResult riscv_mmu_translate(const MmuRequest *req) {
   if (bits != (uint64_t)SEXT(bits, va_bits))
     return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
 
+  word_t reserved_mask = PTE_RESERVED;
+#ifdef CONFIG_RV_SVPBMT
+  if (!req->pbmte)
+    reserved_mask |= PTE_PBMT;
+#endif
+
   const word_t ppn_mask = (UINT64_C(1) << RISCV_PPN_BITS) - 1;
   const word_t vpn_mask = (UINT64_C(1) << RISCV_VPN_BITS) - 1;
   paddr_t table = paddr_from_bits((req->satp & ppn_mask) << RISCV_PAGE_SHIFT);
@@ -63,23 +71,37 @@ MmuResult riscv_mmu_translate(const MmuRequest *req) {
       return mmu_result_fault(mem_access_fault(req->type), req->vaddr);
     }
 
-    bool reserved = (pte & PTE_V) == 0 ||
-                    ((pte & PTE_R) == 0 && (pte & PTE_W) != 0) ||
-                    (pte & (PTE_RESERVED | PTE_PBMT | PTE_N)) != 0;
-    if (reserved)
+    if ((pte & PTE_V) == 0 || (pte & (PTE_R | PTE_W)) == PTE_W ||
+        (pte & reserved_mask) != 0)
       return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
 
     word_t ppn = pte_ppn(pte);
     // Check non-leaf PTEs before descending to the next level.
     if ((pte & (PTE_R | PTE_X)) == 0) {
-      if (level == 0 || (pte & (PTE_U | PTE_A | PTE_D)) != 0) {
+      if (level == 0 || (pte & PTE_NONLEAF_RESERVED_MASK) != 0) {
         return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
       }
       table = paddr_from_bits(ppn << RISCV_PAGE_SHIFT);
     } else {
+      MmuResult result = {0};
+#ifdef CONFIG_RV_SVPBMT
+      result.pbmt = (Pbmt)((pte & PTE_PBMT) >> PTE_PBMT_SHIFT);
+      if (result.pbmt == kPbmtReserved)
+        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
+#endif
+#ifdef CONFIG_RV_SVNAPOT
+      if (pte & PTE_N) {
+        /* Only a level-0 64 KiB run is defined. Check the selected PTE's
+         * own A/D bits below; never fetch or modify adjacent PTEs. */
+        if (level != 0 || (ppn & NAPOT_64K_MASK) != NAPOT_64K_PPN)
+          return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
+        ppn = (ppn & ~NAPOT_64K_MASK) | (vpn & NAPOT_64K_MASK);
+      }
+#endif
+
+      bool user_page = (pte & PTE_U) != 0;
       // U-mode can only access user pages. S-mode cannot fetch from them.
       // SUM controls S-mode loads and stores to user pages.
-      bool user_page = (pte & PTE_U) != 0;
       if (req->privilege == PRV_U) {
         if (!user_page)
           return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
@@ -114,11 +136,11 @@ MmuResult riscv_mmu_translate(const MmuRequest *req) {
       }
 
       word_t page_off = bits & (RISCV_PAGE_SIZE - 1);
-      paddr_t translated =
+      result.paddr =
           paddr_from_bits(((ppn | ((bits >> RISCV_PAGE_SHIFT) & low_mask))
                            << RISCV_PAGE_SHIFT) |
                           page_off);
-      return mmu_result_paddr(translated);
+      return result;
     }
   }
   return mmu_result_fault(mem_page_fault(req->type), req->vaddr);

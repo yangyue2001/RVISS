@@ -30,11 +30,20 @@ static inline MemResult mem_result_fault(Exception cause, word_t tval) {
 
 MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
                              MemAccessType type, word_t write_data);
-/* LR and SC request read and write respectively. AMO and CAS need both. */
-MemResult riscv_atomic_prepare(CpuState *hart, vaddr_t addr, size_t len,
-                               MemAccessType type, MemTarget *target);
-MemResult riscv_amo_prepare(CpuState *hart, vaddr_t addr, size_t len,
-                            MemTarget *target);
+typedef enum {
+  kRamOnly,
+  kAllowMmio,
+  kMisalignedScalar, /* A whole misaligned load/store or either fragment. */
+  kAmo, /* A write that also requires read permission and AMO support. */
+} AccessPolicy;
+
+/* Resolve one span without transferring target data. Page walks may read PTEs.
+ * Only kMisalignedScalar allows arbitrary byte lengths and alignment; the
+ * caller splits paged accesses first. Only success publishes a target, valid
+ * for the current instruction. */
+MemResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
+                               MemAccessType type, AccessPolicy policy,
+                               MemTarget *target);
 
 /* RVISS invalidates on each completed explicit store, including the first
  * span of a split store. A fault before any write preserves the reservation. */

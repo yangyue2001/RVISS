@@ -63,6 +63,18 @@ Meson 调用 Kconfiglib 的 `genconfig`，在每个构建目录生成两份配�
 自然对齐普通读写，禁止取指、页表遍历和原子访问。LR/SC、AMO、AMOCAS
 在 RAM 中也要求自然对齐。
 
+启用 Svpbmt 并设置 `menvcfg.PBMTE=1` 后，RVISS 对 RAM 映射采用以下策略：
+
+| 叶子 PTE 的 PBMT | 普通非对齐读写 | AMO（含 AMOCAS） |
+| --- | --- | --- |
+| `00`（PMA） | 按配置 | 允许 |
+| `01`（NC） | 按配置 | 禁止 |
+| `10`（IO） | 禁止 | 禁止 |
+
+这些限制不改变 LR/SC 的规则。配置为非对齐陷阱时，地址非对齐异常优先。
+否则，违反上述策略会触发访问错误；跨页写入会先检查两页。
+未启用 Svpbmt 或 `PBMTE=0` 时使用非零 PBMT，以及使用保留编码 `11`，都会触发页错误。
+
 保存后执行 `just compile` 即可同步配置。
 各构建目录的 `compile_commands.json` 也相互独立。
 优化、调试信息和 LTO 由 Meson 控制。默认是 `debugoptimized`，RVISS 代码的警告视为错误。

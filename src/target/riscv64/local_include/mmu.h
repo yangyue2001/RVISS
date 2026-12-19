@@ -8,10 +8,13 @@
 #define RVISS_RISCV64_MMU_H
 
 #include "csr/priv-s/encoding.h"
-#include "mmu/encoding.h"
 #include <autoconf.h>
 #include <cpu/cpu.h>
 #include <trap.h>
+
+#if defined(CONFIG_RV_SV39) || defined(CONFIG_RV_SV48)
+#include "mmu/encoding.h"
+#endif
 
 typedef enum { kMemIFetch, kMemRead, kMemWrite } MemAccessType;
 
@@ -24,13 +27,28 @@ typedef struct {
   reg_t satp;
   bool mxr;
   bool sum;
+#ifdef CONFIG_RV_SVPBMT
+  bool pbmte;
+#endif
   const PmpState *pmp;
 } MmuRequest;
+
+#ifdef CONFIG_RV_SVPBMT
+typedef enum {
+  kPbmtPma = 0, /* No override, including Bare. */
+  kPbmtNc = 1,
+  kPbmtIo = 2,
+  kPbmtReserved = 3,
+} Pbmt;
+#endif
 
 typedef struct {
   bool exception;
   word_t tval;
   Exception cause;
+#ifdef CONFIG_RV_SVPBMT
+  Pbmt pbmt;
+#endif
   paddr_t paddr;
 } MmuResult;
 

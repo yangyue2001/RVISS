@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include "instr/exec.h"
 #include "access.h"
 #include "encoding.h"
+#include "instr/exec.h"
 
 #define INSTR DECLARE_EXEC
 #include "zalrsc.def"
@@ -16,8 +16,8 @@ static inline ExecResult amo_lr(ExecContext *ctx, const UnaryOperands *op,
                                 int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
-  MemResult check =
-      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemRead, &target);
+  const MemResult check = riscv_access_prepare(ctx->hart, addr, (size_t)len,
+                                               kMemRead, kRamOnly, &target);
   if (check.exception)
     return exec_trap(check.cause, check.tval);
   uint8_t bytes[sizeof(word_t)];
@@ -32,8 +32,8 @@ static inline ExecResult amo_sc(ExecContext *ctx, const ROperands *op,
                                 int len) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
-  MemResult check =
-      riscv_atomic_prepare(ctx->hart, addr, (size_t)len, kMemWrite, &target);
+  const MemResult check = riscv_access_prepare(ctx->hart, addr, (size_t)len,
+                                               kMemWrite, kRamOnly, &target);
   if (check.exception)
     return exec_trap(check.cause, check.tval);
   const bool reserved = reservation_match(ctx->hart, addr, len);
