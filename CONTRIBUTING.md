@@ -51,16 +51,16 @@ just smoke
 推送分支、提交 PR 或手动触发时，可以分别查看两条工作流：
 
 - [Checks](.github/workflows/ci.yml) 检查提交信息、Git 空白、CJK 字符、C 格式和 REUSE。
-  GCC 和 Clang 各自编译默认、扩展（Sv39）和 Sv48 三组配置。检查配置片段是否生效、
-  默认关闭分页、Sv48 包含 Sv39，以及 Zba/Zbb/Zbs 组合推导出 B。此流程不运行 RVISS。
-- [Functional](.github/workflows/functional.yml) 在三组配置下运行[冒烟程序](.github/smoke.S)
-  并检查 `--help`。扩展组用 Clang 编译并启用 ASan 和 UBSan，运行时发现错误即失败。
+  GCC 和 Clang 各自编译默认、扩展（Sv39）、Sv48 和 RVB23 四组配置。
+  检查配置片段、分页依赖、B 组合及 RVB23 预设的必选项与可选项。此流程不运行 RVISS。
+- [Functional](.github/workflows/functional.yml) 在四组配置下运行[冒烟程序](.github/smoke.S)
+  并检查 `--help`。扩展和 RVB23 组用 Clang 编译并启用 ASan 和 UBSan。
 
 [通用源码检查](.github/actions/source-checks/action.yml) 可以由其他仓库单独调用。
 调用方先用 `fetch-depth: 0` 检出完整历史，提供 `python3`、`gitlint` 和 `reuse` 命令。
 检查使用调用仓库的 `.gitlint` 和 REUSE 声明，输出 `base` 供该仓库的增量格式检查使用。
 
-在独立的构建目录中复现功能检查的两组可选配置：
+在独立的构建目录中复现功能检查，例如：
 
 ```sh
 CC=clang BUILD_DIR=build/clang-extended just configure -Dconfig=.github/extended.config -Db_sanitize=address,undefined
@@ -70,13 +70,15 @@ BUILD_DIR=build/sv48 just configure -Dconfig=.github/sv48.config
 BUILD_DIR=build/sv48 just smoke
 ```
 
-`just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 96 步。
+`just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 320 步。
 程序检查压缩指令、浮点运算的规范 NaN 和无效操作标志，以及 `misa.B`、
 `satp` 和 `menvcfg` 的读回值。启用 Zba 或 Zicntr 时分别执行 `sh1add` 或
 `rdcycle`。对只读的 `mhartid`，检查零立即数只读、值为零的非零源寄存器仍请求写入，
 并确认非法写入不会修改目的寄存器。还会验证非对齐写 UART 的异常原因、地址和寄存器原值，
-并在允许非对齐读写时验证 RAM 访问。只有模拟器正常退出
-且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
+并在允许非对齐读写时验证 RAM 访问。RVB23 还覆盖条件置零、MOP、WRS、缓存块、
+性能计数器溢出、定时器、Svnapot 与 Svpbmt 组合映射及委托后的 `stval`。
+访存检查包括 NC 和 IO 的 AMO 限制、IO 非对齐读异常，以及跨入 IO 页时写入不会部分生效。
+只有模拟器正常退出且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
 `smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。
 
 ## 代码边界
@@ -103,9 +105,11 @@ BUILD_DIR=build/sv48 just smoke
 - [RAM](src/memory/ram.c) 只负责分配、释放和按偏移读写，不保存客户机物理基址。
   Machine 把 RAM 映射为 `PMA_MEMORY`，把外设寄存器映射为 `PMA_MMIO`，释放前先解除映射。
   [镜像装载器](src/host/image.c) 通过 `machine_ram_ptr(addr, len)` 校验整段地址属于板上 RAM。
-  [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。由 [RV64 访存路径](src/target/riscv64/mmu/access.c)
-  在回调前检查 PMP 和 PMA。普通访存整段检查；分页时跨 4 KiB 边界才分段，
-  两段检查均通过后才读写。MMIO 按原指令的对齐状态判定。
+  [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
+  [`riscv_vaddr_access()`](src/target/riscv64/mmu/access.c) 负责取指和普通读写，
+  每段调用一次 `riscv_access_prepare()` 做地址翻译和 PBMT、PMP、PMA 检查。
+  只有分页时跨 4 KiB 边界的非对齐读写才分成两段，两段检查均通过后才传输数据。
+  两段都按原指令的非对齐属性检查，即使某一段本身对齐。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
   [StepResult](include/cpu/step.h) 只区分退休、同步异常、WFI 等待和唤醒后直接进入中断。
   退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
@@ -125,13 +129,25 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
   `RV_B` 是快捷选择；`RV_HAS_B` 由 Zba、Zbb、Zbs 推导，供 `misa.B` 使用。
 - [csr/Kconfig](src/target/riscv64/csr/Kconfig)：以 CSR 为主的扩展，包括只涉及
   特权 CSR 的能力。Zicntr 是非特权扩展，仍影响 `mcounteren` 和 `scounteren`。
-- [目标 Kconfig](src/target/riscv64/Kconfig) 的“特权扩展”：特权指令和跨模块的
-  特权能力，例如 Svinval。固定的 M/S/U 特权级无需开关。
+- [目标 Kconfig](src/target/riscv64/Kconfig)：RVB23 预设、指令和 CSR 共享的开关、
+  Svinval 等特权能力。预设只选择扩展，执行路径不判断预设名称。
 - [mmu/Kconfig](src/target/riscv64/mmu/Kconfig)：分页、PMP 和非对齐策略。
   例如 `satp` 写入和页表遍历共用 [模式判定](src/target/riscv64/local_include/mmu.h)。
 
 各模块共享构建目录的 `autoconf.h`。Host 导出设备树时通过
-[`cpu_features()`](include/cpu/cpu.h) 查询 CPU 能力。平台预设放在根 [Kconfig](Kconfig)。
+[`cpu_features()`](include/cpu/cpu.h) 查询 CPU 能力。需要公布的扩展在
+[cpu.c](src/target/riscv64/cpu.c) 登记。平台预设放在根 [Kconfig](Kconfig)。
+
+例如 `RV_ZICBOZ` 同时启用 [CBO 译码](src/target/riscv64/instr/cbo/cbo.def)
+和 [envcfg 的 CBZE 位](src/target/riscv64/csr/priv-m/priv-m.h)。
+CSR 层处理字段的读写约束。[CBO 执行层](src/target/riscv64/instr/cbo/exec.c)
+检查指令权限、计算块首地址、转换异常，并在检查通过后执行清零。
+CBO、LR/SC、AMO 和 AMOCAS 直接调用与普通访存相同的
+[`riscv_access_prepare()`](src/target/riscv64/local_include/access.h) 准备一个自然对齐的目标。
+该接口成功时填入仅供本条指令使用的
+`MemTarget`；页表遍历可以读取 PTE，准备阶段不读写目标数据。
+`RV_HAS_CBO` 和 `RV_HAS_SENVCFG` 只控制共享实现及状态的编译，不代表另一项扩展。
+Zihpm 的事件选择器必须通过 `csr_access` 写入，写回调会同步更新各特权级的计数掩码。
 
 新增 CSR 时，先在 [addr.h](src/target/riscv64/csr/addr.h) 核对固定编号，位定义放入对应的
 `encoding.h`。在 [all.def](src/target/riscv64/csr/all.def) 汇总的扩展清单中注册访问行为：

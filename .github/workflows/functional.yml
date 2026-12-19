@@ -20,7 +20,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        profile: [default, extended, sv48]
+        profile: [default, extended, sv48, rvb23]
     env:
       BUILD_DIR: build/${{ matrix.profile }}
       UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
@@ -35,8 +35,8 @@ jobs:
         run: |
           case "${{ matrix.profile }}" in
             default)  just configure ;;
-            extended) CC=clang just configure -Dconfig=.github/extended.config -Db_sanitize=address,undefined ;;
-            sv48)     just configure -Dconfig=.github/sv48.config ;;
+            extended|rvb23) CC=clang just configure -Dconfig=.github/${{ matrix.profile }}.config -Db_sanitize=address,undefined ;;
+            *)        just configure -Dconfig=.github/${{ matrix.profile }}.config ;;
           esac
       - name: Run RV64 ELF and verify UART output
         run: just smoke
