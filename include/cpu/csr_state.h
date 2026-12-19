@@ -18,6 +18,16 @@ typedef struct {
   word_t pmpaddr[CPU_PMP_ENTRIES];
 } PmpState;
 
+#ifdef CONFIG_RV_ZIHPM
+enum { CPU_HPM_FIRST = 3, CPU_HPM_COUNT = 32 - CPU_HPM_FIRST };
+typedef struct {
+  reg_t counter[CPU_HPM_COUNT];
+  reg_t event[CPU_HPM_COUNT];
+  /* Derived when a selector changes, indexed by privilege encoding. */
+  uint32_t active[4];
+} HpmState;
+#endif
+
 /* Per-hart storage only. Aliases and computed values live in the CSR table. */
 typedef struct {
   /* Machine */
@@ -37,10 +47,19 @@ typedef struct {
   reg_t mcountinhibit;
   reg_t mcycle;
   reg_t minstret;
+#ifdef CONFIG_RV_ZIHPM
+  HpmState hpm;
+#endif
 
   /* Supervisor */
   reg_t stvec;
   reg_t scounteren;
+#ifdef CONFIG_RV_HAS_SENVCFG
+  reg_t senvcfg;
+#endif
+#ifdef CONFIG_RV_SSTC
+  reg_t stimecmp;
+#endif
   reg_t sscratch;
   reg_t sepc;
   reg_t scause;

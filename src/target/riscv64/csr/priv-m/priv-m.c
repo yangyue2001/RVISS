@@ -62,6 +62,21 @@ word_t csr_read_mip(CpuState *hart, const CsrDesc *csr) {
   return cpu_read_mip(hart) & MIP_READ_MASK;
 }
 
+void csr_write_mip(CpuState *hart, const CsrDesc *csr, word_t value) {
+#ifdef CONFIG_RV_SSTC
+  if (hart->csr.menvcfg & MENVCFG_STCE)
+    value = (value & ~MIP_STIP) | (hart->csr.mip & MIP_STIP);
+#endif
+  csr_default_write(hart, csr, value);
+}
+
+void csr_write_envcfg(CpuState *hart, const CsrDesc *csr, word_t value) {
+  /* CBIE=10 is reserved. Map it to the trapping encoding. */
+  if ((value & ENVCFG_CBIE) == ENVCFG_CBIE_RESERVED)
+    value &= ~ENVCFG_CBIE;
+  csr_default_write(hart, csr, value);
+}
+
 word_t csr_read_misa(CpuState *hart, const CsrDesc *csr) {
   (void)hart;
   (void)csr;

@@ -5,6 +5,7 @@
  */
 
 #include "priv-s.h"
+#include <autoconf.h>
 
 #include "mmu.h"
 #include <cpu/interrupt.h>
@@ -18,27 +19,32 @@ void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value) {
 
 /* mideleg further restricts the bits allowed by the static mask. */
 word_t csr_read_sie(CpuState *hart, const CsrDesc *csr) {
-  (void)csr;
-  return hart->csr.mie & hart->csr.mideleg & SIE_MASK;
+  return hart->csr.mie & hart->csr.mideleg & csr->read_mask;
 }
 
-/* sie exposes mie. Update only delegated SSIE, STIE and SEIE bits. */
+/* sie exposes only the delegated bits of mie. */
 void csr_write_sie(CpuState *hart, const CsrDesc *csr, word_t value) {
-  (void)csr;
-  const word_t mask = hart->csr.mideleg & SIE_MASK;
+  const word_t mask = hart->csr.mideleg & csr->write_mask;
   hart->csr.mie = (hart->csr.mie & ~mask) | (value & mask);
 }
 
 /* Show only delegated interrupts, including the effective SEIP value. */
 word_t csr_read_sip(CpuState *hart, const CsrDesc *csr) {
-  (void)csr;
-  return cpu_read_mip(hart) & hart->csr.mideleg & SIE_MASK;
+  return cpu_read_mip(hart) & hart->csr.mideleg & csr->read_mask;
 }
 
 void csr_write_sip(CpuState *hart, const CsrDesc *csr, word_t value) {
-  const word_t mask = hart->csr.mideleg & MIP_SSIP;
+  const word_t mask = hart->csr.mideleg & csr->write_mask;
   hart->csr.mip = (hart->csr.mip & ~mask) | (value & mask);
 }
+
+#ifdef CONFIG_RV_SSTC
+bool csr_check_stimecmp(const CpuState *hart, const CsrDesc *csr) {
+  (void)csr;
+  return hart->priv == PRV_M || ((hart->csr.menvcfg & MENVCFG_STCE) &&
+                                 (hart->csr.mcounteren & MCOUNTEREN_TM));
+}
+#endif
 
 bool csr_check_satp(const CpuState *hart, const CsrDesc *csr) {
   (void)csr;

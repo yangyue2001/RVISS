@@ -9,3 +9,18 @@ config RV_ZICNTR
 	  raise illegal-instruction exceptions and counteren.CY/TM/IR read zero.
 	  Machine counters, their control CSRs and CLINT time remain available.
 	  The engine tracks budgets and retirements separately.
+
+config RV_ZIHPM
+	bool "Zihpm: hardware performance counters"
+	select RV_ZICNTR
+	help
+	  Provide counters 3 through 31. Event 1 counts retired instructions;
+	  event 0 and unsupported selectors count nothing.
+
+config RV_SSCOFPMF
+	bool "Sscofpmf: counter overflow interrupts and privilege filters"
+	select RV_ZIHPM
+
+config RV_SSTC
+	bool "Sstc: supervisor timer compare"
+	select RV_ZICNTR

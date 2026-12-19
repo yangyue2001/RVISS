@@ -11,14 +11,14 @@ CSR_MASKED(mideleg, MIDELEG_MASK)
 CSR_MASKED(mie, MIE_MASK)
 CSR_REG(mtvec, ~0ull, ~0ull, NULL, NULL, csr_write_tvec, NULL)
 CSR_MASKED(mcounteren, MCOUNTEREN_MASK)
-CSR_MASKED(menvcfg, MENVCFG_MASK)
+CSR_REG(menvcfg, MENVCFG_MASK, MENVCFG_MASK, NULL, NULL, csr_write_envcfg, NULL)
 
 CSR_RW(mscratch)
 CSR_MASKED(mepc, CSR_EPC_MASK)
 CSR_REG(mcause, ~0ull, ~0ull, NULL, NULL, csr_write_mcause, NULL)
 CSR_RW(mtval)
 /* Store software-pending bits only. csr_read_mip merges hardware inputs. */
-CSR_REG(mip, MIP_READ_MASK, MIP_WRITE_MASK, NULL, csr_read_mip, NULL, NULL)
+CSR_REG(mip, MIP_READ_MASK, MIP_WRITE_MASK, NULL, csr_read_mip, csr_write_mip, NULL)
 
 CSR_MASKED(mcountinhibit, MCOUNTINHIBIT_MASK)
 CSR_RW(mcycle)

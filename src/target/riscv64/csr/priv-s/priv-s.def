@@ -10,8 +10,13 @@ CSR_RW(stval)
 CSR_ALIAS(sip, mip, SIP_READ_MASK, SIP_WRITE_MASK, NULL, csr_read_sip, csr_write_sip, NULL)
 CSR_REG(satp, ~0ull, ~0ull, csr_check_satp, NULL, csr_write_satp, NULL)
 
-/* Firmware compatibility: accessible even without backing state. */
+#ifdef CONFIG_RV_HAS_SENVCFG
+CSR_REG(senvcfg, SENVCFG_MASK, SENVCFG_MASK, NULL, NULL, csr_write_envcfg, NULL)
+#else
 CSR_RAZ_WI(senvcfg)
+#endif
+
+/* Firmware compatibility: accessible even without backing state. */
 CSR_RAZ_WI(sstateen0)
 CSR_RAZ_WI(sstateen1)
 CSR_RAZ_WI(sstateen2)

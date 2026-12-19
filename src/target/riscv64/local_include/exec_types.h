@@ -20,6 +20,7 @@ typedef struct {
   vaddr_t pc;      /* address of this instruction */
   vaddr_t next_pc; /* sequential by default; committed only after success */
   uint32_t raw_instr;
+  uint32_t count_mask; /* Pre-instruction enables, minus explicit writes. */
 } ExecContext;
 
 typedef struct {

@@ -5,6 +5,11 @@
  */
 
 #include "access.h"
+#include "csr/priv-m/encoding.h"
+#include <autoconf.h>
+#ifdef CONFIG_RV_ZIHPM
+#include "csr.h"
+#endif
 #include "decode.h"
 #include <cpu/cpu.h>
 #include <cpu/step.h>
@@ -16,11 +21,24 @@ static inline void take_trap(CpuState *hart, word_t cause, vaddr_t epc,
   hart->pc = riscv_raise_trap(hart, cause, epc, tval);
 }
 
-static void retire_counters(CpuState *hart) {
-  if ((hart->csr.mcountinhibit & 1) == 0)
+static uint32_t counter_mask(const CpuState *hart) {
+  uint32_t mask = MCOUNTINHIBIT_CY | MCOUNTINHIBIT_IR;
+#ifdef CONFIG_RV_ZIHPM
+  mask |= hart->csr.hpm.active[hart->priv];
+#endif
+  return mask & ~(uint32_t)hart->csr.mcountinhibit;
+}
+
+static void retire_counters(CpuState *hart, uint32_t mask) {
+  if (mask & MCOUNTINHIBIT_CY)
     hart->csr.mcycle++;
-  if ((hart->csr.mcountinhibit & 4) == 0)
+  if (mask & MCOUNTINHIBIT_IR)
     hart->csr.minstret++;
+#ifdef CONFIG_RV_ZIHPM
+  const uint32_t hpm = mask & ~((1u << CPU_HPM_FIRST) - 1);
+  if (hpm)
+    csr_count_hpm(hart, hpm);
+#endif
 }
 
 static ExecResult execute_one(CpuState *hart, vaddr_t pc) {
@@ -51,11 +69,12 @@ static ExecResult execute_one(CpuState *hart, vaddr_t pc) {
       .pc = pc,
       .next_pc = vaddr_add(pc, ilen),
       .raw_instr = instr,
+      .count_mask = counter_mask(hart),
   };
   const ExecResult result = decoded.exec(&ctx, &decoded.operands);
   if (!result.exception) {
     hart->pc = ctx.next_pc;
-    retire_counters(hart);
+    retire_counters(hart, ctx.count_mask);
   }
   return result;
 }

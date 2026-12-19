@@ -59,6 +59,7 @@
 #define MIP_MTIP (1ull << 7)  /* M-mode timer interrupt pending */
 #define MIP_SEIP (1ull << 9)  /* S-mode external interrupt pending */
 #define MIP_MEIP (1ull << 11) /* M-mode external interrupt pending */
+#define MIP_LCOFIP (1ull << 13)
 
 /* mcounteren (0x306) and mcountinhibit (0x320) */
 #define MCOUNTEREN_CY (1ull << 0)    /* cycle (Zicntr) */
@@ -76,6 +77,12 @@
 
 /* menvcfg (0x30A) */
 #define MENVCFG_FIOM (1ull << 0)
+#define ENVCFG_CBIE (3ull << 4)
+#define ENVCFG_CBIE_RESERVED (2ull << 4)
+#define ENVCFG_CBCFE (1ull << 6)
+#define ENVCFG_CBZE (1ull << 7)
+#define MENVCFG_PBMTE (1ull << 62)
+#define MENVCFG_STCE (1ull << 63)
 
 /* pmpaddr0-63 */
 #define PMPADDR_ADDR_RV64 ((1ull << 54) - 1) /* paddr[55:2], bits 53:0 */

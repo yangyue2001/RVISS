@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include <autoconf.h>
 #include <common.h>
 #include <cpu/cpu.h>
 #include <cpu/interrupt.h>
@@ -13,6 +14,13 @@
 
 word_t cpu_read_mip(const CpuState *hart) {
   word_t mip = hart->csr.mip;
+#ifdef CONFIG_RV_SSTC
+  if (hart->csr.menvcfg & MENVCFG_STCE) {
+    mip &= ~MIP_STIP;
+    if (hart->inputs.time >= hart->csr.stimecmp)
+      mip |= MIP_STIP;
+  }
+#endif
   if (hart->inputs.msip)
     mip |= MIP_MSIP;
   if (hart->inputs.mtip)
@@ -26,7 +34,10 @@ word_t cpu_read_mip(const CpuState *hart) {
 
 /* Check all M-mode targets before applying priorities to S-mode targets. */
 static const int intr_priority[] = {
-    INT_MEI, INT_MSI, INT_MTI, INT_SEI, INT_SSI, INT_STI,
+    INT_MEI,   INT_MSI, INT_MTI, INT_SEI, INT_SSI, INT_STI,
+#ifdef CONFIG_RV_SSCOFPMF
+    INT_LCOFI,
+#endif
 };
 
 word_t riscv_query_intr(const CpuState *hart) {

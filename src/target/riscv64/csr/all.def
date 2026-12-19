@@ -5,8 +5,15 @@
 #include "priv-s/priv-s.def"
 #include "priv-u/priv-u.def"
 
+#ifdef CONFIG_RV_SSTC
+CSR_REG(stimecmp, ~0ull, ~0ull, csr_check_stimecmp, NULL, NULL, NULL)
+#endif
+
 #ifdef CONFIG_RV_ZICNTR
 #include "zicntr/zicntr.def"
+#endif
+#ifdef CONFIG_RV_ZIHPM
+#include "zihpm/zihpm.def"
 #endif
 
 /* Firmware can probe PMP even when no entries are implemented. */

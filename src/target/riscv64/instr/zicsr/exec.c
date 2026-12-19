@@ -7,6 +7,7 @@
 #include "instr/exec.h"
 
 #include "csr.h"
+#include "csr/addr.h"
 
 #define INSTR DECLARE_EXEC
 #include "zicsr.def"
@@ -17,6 +18,9 @@ static ExecResult execute_csr(ExecContext *ctx, uint16_t addr, uint8_t rd,
   word_t old;
   if (!csr_access(ctx->hart, addr, op, src, &old))
     return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
+  /* Explicit CSR writes replace the retiring instruction's increment. */
+  if (op != kCsrRead && addr >= CSR_mcycle && addr <= CSR_mhpmcounter31)
+    ctx->count_mask &= ~(UINT32_C(1) << (addr - CSR_mcycle));
   if (op != kCsrWrite)
     gpr_write(ctx->hart, rd, old);
   return exec_ok();

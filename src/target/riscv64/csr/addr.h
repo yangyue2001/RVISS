@@ -86,6 +86,7 @@ enum {
   CSR_scause = 0x142,
   CSR_stval = 0x143,
   CSR_sip = 0x144,
+  CSR_stimecmp = 0x14D,
   CSR_scountovf = 0xDA0,
 
   /* Supervisor protection and address translation */

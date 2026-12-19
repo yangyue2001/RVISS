@@ -18,6 +18,9 @@
 #ifdef CONFIG_RV_ZICNTR
 #include "zicntr/zicntr.h" // IWYU pragma: keep
 #endif
+#ifdef CONFIG_RV_ZIHPM
+#include "zihpm/zihpm.h" // IWYU pragma: keep
+#endif
 
 /*
  * One row per CSR. Without callbacks, reads apply read_mask to the

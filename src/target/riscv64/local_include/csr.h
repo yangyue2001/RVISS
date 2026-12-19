@@ -7,6 +7,7 @@
 #ifndef RVISS_RISCV64_CSR_H
 #define RVISS_RISCV64_CSR_H
 
+#include <autoconf.h>
 #include <common.h>
 #include <cpu/cpu.h>
 
@@ -25,5 +26,9 @@ bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
 
 /* Initialize implemented CSRs that have an init callback. */
 void csr_init(CpuState *hart);
+
+#ifdef CONFIG_RV_ZIHPM
+void csr_count_hpm(CpuState *hart, uint32_t active);
+#endif
 
 #endif /* RVISS_RISCV64_CSR_H */

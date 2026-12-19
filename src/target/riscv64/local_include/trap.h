@@ -37,6 +37,7 @@ enum {
   INT_MTI = 7,
   INT_SEI = 9,
   INT_MEI = 11,
+  INT_LCOFI = 13,
 };
 
 /* trap/trap.c: enter a trap and return the handler address. */
