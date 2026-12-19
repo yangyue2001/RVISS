@@ -43,6 +43,8 @@ enum { CPU_CACHE_BLOCK_BYTES = 64 };
 typedef struct {
   unsigned max_paging_bits; /* Zero for Bare only */
   bool zicntr;
+  const char *const *extensions; /* Static multi-letter ISA names. */
+  size_t extension_count;
 } CpuFeatures;
 
 /* Implemented in src/target/riscv64/cpu.c. */

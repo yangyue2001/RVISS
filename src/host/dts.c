@@ -33,16 +33,23 @@ static void print_cpu(uint32_t timebase_hz) {
          "      reg = <0>;\n"
          "      status = \"okay\";\n",
          timebase_hz);
-  /* Advertise a fixed RV64GC baseline so optional extensions do not affect
-   * Linux boot. */
   puts("      riscv,isa-base = \"rv64i\";");
-  fputs(
-      "      riscv,isa-extensions = \"i\", \"m\", \"a\", \"f\", \"d\", \"c\", "
-      "\"zicsr\", \"zifencei\"",
-      stdout);
-  puts(features.zicntr ? ", \"zicntr\";" : ";");
-  printf("      riscv,isa = \"rv64imafdc%s_zicsr_zifencei\";\n",
-         features.zicntr ? "_zicntr" : "");
+  fputs("      riscv,isa-extensions = \"i\", \"m\", \"a\", \"f\", \"d\", \"c\"",
+        stdout);
+  for (size_t i = 0; i < features.extension_count; i++)
+    printf(", \"%s\"", features.extensions[i]);
+  puts(";");
+  fputs("      riscv,isa = \"rv64imafdc", stdout);
+  for (size_t i = 0; i < features.extension_count; i++)
+    printf("_%s", features.extensions[i]);
+  puts("\";");
+  for (size_t i = 0; i < features.extension_count; i++) {
+    const char *ext = features.extensions[i];
+    if (strcmp(ext, "zicbom") == 0 || strcmp(ext, "zicboz") == 0 ||
+        strcmp(ext, "zicbop") == 0)
+      printf("      riscv,%s-block-size = <%u>;\n", ext + 2,
+             CPU_CACHE_BLOCK_BYTES);
+  }
   if (features.max_paging_bits)
     printf("      mmu-type = \"riscv,sv%u\";\n", features.max_paging_bits);
   puts("      cpu_intc: interrupt-controller {\n"

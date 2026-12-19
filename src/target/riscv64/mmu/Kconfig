@@ -36,6 +36,7 @@ config RV_PMP
 
 choice
 	prompt "Misaligned RV64 data accesses"
+	default RV_MISALIGNED_NATIVE if RVB23
 	default RV_MISALIGNED_TRAP
 	help
 	  Only ordinary integer and floating-point loads and stores are affected.
@@ -43,6 +44,7 @@ choice
 
 config RV_MISALIGNED_TRAP
 	bool "Trap on misaligned accesses (Linux can emulate them)"
+	depends on !RVB23
 	help
 	  Raise a load or store address misaligned exception on scalar accesses.
 	  With RISCV_PROBE_UNALIGNED_ACCESS, Linux can emulate the access

@@ -99,6 +99,44 @@ BUILD_DIR=build/extended just compile
 `-Dconfig` 的构建目录，执行 `KCONFIG_ALLCONFIG=.config just defconfig` 一次，再执行 `just compile`。
 仓库根目录的旧 `.config` 和 `include/generated/` 不会被自动读取或覆盖。
 
+## RVB23 功能配置
+
+默认仍是 RV64GC。在 `just menuconfig` 的 RISC-V 菜单中勾选 `RVB23`
+（`CONFIG_RVB23=y`），即可同时启用 RVB23S64 的用户态和监管态功能。
+也可以只勾选需要的独立扩展。使用[预设片段](.github/rvb23.config)构建：
+
+```sh
+BUILD_DIR=build/rvb23 just configure -Dconfig=.github/rvb23.config
+BUILD_DIR=build/rvb23 just smoke
+```
+
+相对默认配置的增量如下，表中开关省略共同前缀 `CONFIG_RV_`：
+
+| 开关 | 功能 |
+| --- | --- |
+| `B`（`ZBA`、`ZBB`、`ZBS`）、`ZCB`、`ZFA` | 位操作、额外压缩指令与浮点指令；完整 B 反映到 `misa.B` |
+| `ZICOND`、`ZIMOP`、`ZCMOP`、`ZAWRS` | 条件置零、MOP、压缩 MOP、等待 LR 保留集 |
+| `ZIHINTPAUSE`、`ZIHINTNTL`、`ZICBOP` | 暂停、非时间局部性及预取提示，不触发实际预取 |
+| `ZICBOM`、`ZICBOZ` | 64 字节块管理和清零；分别控制 `menvcfg/senvcfg` 的 CBIE、CBCFE 和 CBZE |
+| `ZICNTR`、`ZIHPM` | 基础计数器和 3–31 号性能计数器；事件 1 统计退休指令，其他选择值不计数 |
+| `MISALIGNED_NATIVE` | RAM 支持普通非对齐读写（Zicclsm），不放宽 MMIO 或原子操作的限制 |
+| `SV39`、`SVINVAL`、`SVNAPOT`、`SVPBMT` | 分页、细粒度失效、64 KiB 连续页和受 `menvcfg.PBMTE` 控制的页内存类型 |
+| `SSTC`、`SSCOFPMF` | `stimecmp` 与 STIP；计数特权过滤、`scountovf` 和 13 号溢出中断 |
+
+部分要求由模型直接保证，无单独开关。单 hart 串行执行时，默认属性的 RAM 支持取指、
+LR/SC 和 AMO（Ziccif、Ziccrse、Ziccamoa），LR 保留范围是对齐的 4 或 8 字节
+（Za64rs）。缓存块大小固定为 64 字节（Zic64b）。管理操作检查访问权限，
+不模拟缓存；`cbo.zero` 实际写入 RAM。WRS 可立即返回，不模拟等待周期。
+
+RVB23 复用 Zifencei、Bare、硬件页表读取和缺 A/D 位时报页故障的策略
+（Svbare、Ssccptr、Svade），以及 Direct 陷阱入口、异常信息、计数器授权和
+固定的 64 位 UXL（Sstvecd、Sstvala、Sscounterenw、Ssu64xl）。
+固件仍须设置 `medeleg`（U 态 ECALL 委托给 S，S 态 ECALL 交给 M）、
+`counteren` 和 `envcfg` 等运行权限。预设不自动选中 Linux、PMP、Sv48 或 Zacas。
+
+模型按步推进逻辑时间，普通指令的客体计时不依赖操作数。未验证宿主执行耗时的
+数据无关性，不在设备树中声明 Zkt，也未做完整的 RVB23 合规认证。
+
 ## 运行自己的程序
 
 [默认板](src/machine/boards/minimal.json) 在 `0x80000000` 映射 256 MiB RAM，
@@ -161,7 +199,8 @@ Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和�
 ## 导出设备树
 
 `--dump-dts` 复用启动时的映射和接线检查，将设备树源码写到标准输出后退出。
-CPU 节点以 RV64GC 为基线，按配置声明 Zicntr。`mmu-type` 报告构建支持的
+CPU 节点以 RV64GC 为基线，按构建配置列出指令与 CSR 扩展，并为启用的
+Zicbom、Zicbop、Zicboz 分别声明块大小。`mmu-type` 报告构建支持的
 最高分页模式（Sv39 或 Sv48），只支持 Bare 时省略该属性。
 例如，导出默认板卡的 DTS：
 

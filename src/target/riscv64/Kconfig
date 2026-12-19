@@ -6,6 +6,33 @@ menu "RISC-V (RV64GC + M/S/U)"
 
 comment "Baseline: I, M, A, F, D, C, Zicsr, Zifencei and M/S/U privilege modes"
 
+config RVB23
+	bool "RVB23"
+	select RV_B
+	select RV_ZCB
+	select RV_ZFA
+	select RV_ZICOND
+	select RV_ZIMOP
+	select RV_ZCMOP
+	select RV_ZAWRS
+	select RV_ZIHINTPAUSE
+	select RV_ZIHINTNTL
+	select RV_ZICBOP
+	select RV_ZICBOM
+	select RV_ZICBOZ
+	select RV_ZICNTR
+	select RV_ZIHPM
+	select RV_SV39
+	select RV_SVINVAL
+	select RV_SVNAPOT
+	select RV_SVPBMT
+	select RV_SSTC
+	select RV_SSCOFPMF
+	help
+	  Select the RVB23S64 user and supervisor features, including native
+	  misaligned RAM accesses. Firmware must grant counter and cache-block
+	  permissions. Board and optional ISA extensions are selected separately.
+
 menu "Extensions shared by instructions and CSRs"
 
 config RV_ZICBOM
