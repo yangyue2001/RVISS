@@ -10,6 +10,16 @@
 #include "encoding.h"
 #include "operand_types.h"
 
+static inline bool decode_RD_ONLY(uint32_t i, RdOperands *op) {
+  op->rd = RD(i);
+  return true;
+}
+
+static inline bool decode_BASE(uint32_t i, BaseOperands *op) {
+  op->rs1 = RS1(i);
+  return true;
+}
+
 static inline bool decode_R(uint32_t i, ROperands *op) {
   *op = (ROperands){.rd = RD(i), .rs1 = RS1(i), .rs2 = RS2(i)};
   return true;

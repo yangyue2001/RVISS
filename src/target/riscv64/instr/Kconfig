@@ -13,6 +13,28 @@ config RV_ZCB
 config RV_ZFA
 	bool "Zfa: additional single- and double-precision floating-point instructions"
 
+config RV_ZICOND
+	bool "Zicond: integer conditional zero"
+
+config RV_ZIMOP
+	bool "Zimop: may-be-operations"
+
+config RV_ZCMOP
+	bool "Zcmop: compressed may-be-operations"
+	select RV_ZIMOP
+
+config RV_ZAWRS
+	bool "Zawrs: wait on reservation set"
+
+config RV_ZIHINTPAUSE
+	bool "Zihintpause: pause hint"
+
+config RV_ZIHINTNTL
+	bool "Zihintntl: non-temporal locality hints"
+
+config RV_ZICBOP
+	bool "Zicbop: instruction and data prefetch hints"
+
 comment "Optional bit-manipulation extensions"
 
 config RV_B

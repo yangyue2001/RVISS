@@ -358,8 +358,8 @@ ExecResult exec_sraw(ExecContext *ctx, const ROperands *op) {
   return exec_ok();
 }
 
-/* ================= Memory ordering ================= */
-ExecResult exec_fence(ExecContext *ctx) {
+/* Hints and fences need no additional work in the serial interpreter. */
+ExecResult exec_nop(ExecContext *ctx) {
   (void)ctx;
   return exec_ok();
 }

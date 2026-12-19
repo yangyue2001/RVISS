@@ -11,6 +11,14 @@
 
 /* Registers are indices. Immediates and offsets are extended to XLEN. */
 typedef struct {
+  uint8_t rd;
+} RdOperands;
+
+typedef struct {
+  uint8_t rs1;
+} BaseOperands;
+
+typedef struct {
   uint8_t rd, rs1, rs2;
 } ROperands;
 

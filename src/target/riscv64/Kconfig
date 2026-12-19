@@ -6,6 +6,22 @@ menu "RISC-V (RV64GC + M/S/U)"
 
 comment "Baseline: I, M, A, F, D, C, Zicsr, Zifencei and M/S/U privilege modes"
 
+menu "Extensions shared by instructions and CSRs"
+
+config RV_ZICBOM
+	bool "Zicbom: cache block management and envcfg controls"
+
+config RV_ZICBOZ
+	bool "Zicboz: cache block zero and envcfg controls"
+
+config RV_HAS_CBO
+	def_bool RV_ZICBOM || RV_ZICBOZ
+
+config RV_HAS_SENVCFG
+	def_bool RV_HAS_CBO || RV_SV39
+
+endmenu
+
 menu "Unprivileged instruction extensions"
 source "src/target/riscv64/instr/Kconfig"
 endmenu

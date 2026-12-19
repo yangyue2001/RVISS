@@ -1,0 +1,19 @@
+/* Match before FENCE, ADD, C.ADD and ORI. Disabled hints retain base semantics. */
+#ifdef CONFIG_RV_ZIHINTPAUSE
+INSTR(pause, "000000010000 00000 000 00000 0001111", NONE, nop)
+#endif
+#ifdef CONFIG_RV_ZIHINTNTL
+INSTR(ntl_p1,      "0000000 00010 00000 000 00000 0110011", NONE, nop)
+INSTR(ntl_pall,    "0000000 00011 00000 000 00000 0110011", NONE, nop)
+INSTR(ntl_s1,      "0000000 00100 00000 000 00000 0110011", NONE, nop)
+INSTR(ntl_all,     "0000000 00101 00000 000 00000 0110011", NONE, nop)
+INSTR(c_ntl_p1,    "100 1 00000 00010 10", NONE, nop)
+INSTR(c_ntl_pall,  "100 1 00000 00011 10", NONE, nop)
+INSTR(c_ntl_s1,    "100 1 00000 00100 10", NONE, nop)
+INSTR(c_ntl_all,   "100 1 00000 00101 10", NONE, nop)
+#endif
+#ifdef CONFIG_RV_ZICBOP
+INSTR(prefetch_i, "??????? 00000 ????? 110 00000 0010011", NONE, nop)
+INSTR(prefetch_r, "??????? 00001 ????? 110 00000 0010011", NONE, nop)
+INSTR(prefetch_w, "??????? 00011 ????? 110 00000 0010011", NONE, nop)
+#endif

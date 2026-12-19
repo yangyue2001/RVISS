@@ -1,4 +1,10 @@
 /* FORMAT(decoder suffix, output type, ExecOperands member). Encodings can share a type. */
+#ifdef CONFIG_RV_ZIMOP
+FORMAT(RD_ONLY,   RdOperands,       rd_only)
+#endif
+#ifdef CONFIG_RV_HAS_CBO
+FORMAT(BASE,      BaseOperands,     base)
+#endif
 FORMAT(R,         ROperands,        r)
 FORMAT(I,         IOperands,        i)
 FORMAT(S,         SOperands,        s)

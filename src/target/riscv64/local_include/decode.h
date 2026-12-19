@@ -12,6 +12,8 @@
 
 /* Decode and dispatch share the union. Each handler gets its own member. */
 typedef union {
+  RdOperands rd_only;
+  BaseOperands base;
   ROperands r;
   IOperands i;
   SOperands s;

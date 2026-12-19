@@ -1,0 +1,8 @@
+#ifdef CONFIG_RV_ZICBOM
+INSTR(cbo_inval, "000000000000 ????? 010 00000 0001111", BASE, cbo_inval)
+INSTR(cbo_clean, "000000000001 ????? 010 00000 0001111", BASE, cbo_clean_flush)
+INSTR(cbo_flush, "000000000010 ????? 010 00000 0001111", BASE, cbo_clean_flush)
+#endif
+#ifdef CONFIG_RV_ZICBOZ
+INSTR(cbo_zero,  "000000000100 ????? 010 00000 0001111", BASE, cbo_zero)
+#endif

@@ -38,6 +38,8 @@ typedef struct {
 } CpuState;
 
 /* Build capabilities, independent of hart state such as satp and counteren. */
+enum { CPU_CACHE_BLOCK_BYTES = 64 };
+
 typedef struct {
   unsigned max_paging_bits; /* Zero for Bare only */
   bool zicntr;

@@ -1,6 +1,11 @@
 /* INSTR(name, pattern, decode, exec): match in order, specific cases first.
  * Use suffixes for decode_ and exec_. NONE skips operand extraction.
  * Each .def file enables optional instructions according to the build configuration. */
+#include "i/hints.def"
+#include "cbo/cbo.def"
+#include "zimop/zimop.def"
+#include "zicond/zicond.def"
+#include "zawrs/zawrs.def"
 #include "a/zaamo/zaamo.def"
 #include "a/zalrsc/zalrsc.def"
 #include "b/zba/Zba.def"
