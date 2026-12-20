@@ -11,6 +11,16 @@
 #include "trap.h" // IWYU pragma: keep (EXCP_* in MEDELEG_MASK)
 #include <autoconf.h>
 
+/* misa is fixed for the build. Only the full Zba/Zbb/Zbs set reports B. */
+#ifdef CONFIG_RV_HAS_B
+#define MISA_B_MASK MISA_B
+#else
+#define MISA_B_MASK 0
+#endif
+#define MISA_VALUE                                                             \
+  (MISA_MXL_64 | MISA_I | MISA_M | MISA_A | MISA_F | MISA_D | MISA_C |         \
+   MISA_S | MISA_U | MISA_B_MASK)
+
 /* Bits of mstatus writable through sstatus. */
 #define MSTATUS_S_WRITE_MASK                                                   \
   (MSTATUS_SIE | MSTATUS_SPIE | MSTATUS_SPP | MSTATUS_FS | MSTATUS_SUM |       \

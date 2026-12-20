@@ -11,10 +11,6 @@
 #include <autoconf.h>
 #include <cpu/interrupt.h>
 
-#define MISA_INIT                                                              \
-  MISA_MXL_64 | MISA_I | MISA_M | MISA_A | MISA_F | MISA_D | MISA_C | MISA_S | \
-      MISA_U
-
 /* SD is derived, not stored. It is set if FS, VS or XS is Dirty. */
 static void mstatus_update_sd(word_t *status) {
   const bool dirty = (*status & MSTATUS_FS) == MSTATUS_FS_DIRTY ||
@@ -77,9 +73,5 @@ void csr_write_envcfg(CpuState *hart, const CsrDesc *csr, word_t value) {
 word_t csr_read_misa(CpuState *hart, const CsrDesc *csr) {
   (void)hart;
   (void)csr;
-  word_t value = MISA_INIT;
-#ifdef CONFIG_RV_HAS_B
-  value |= MISA_B;
-#endif
-  return value;
+  return MISA_VALUE;
 }
