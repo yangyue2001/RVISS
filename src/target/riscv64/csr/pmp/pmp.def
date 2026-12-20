@@ -1,4 +1,12 @@
-/* RV64 has only even pmpcfg CSRs. Use the same addresses for registration. */
+/* Firmware can probe PMP even when no entries are implemented. */
+#ifdef CONFIG_RV_PMP
+#define PMP_CSR(name, addr) \
+  CSR(name, addr, CSR_NO_FIELD, ~0ull, ~0ull, .read = csr_read_pmp, .write = csr_write_pmp)
+#else
+#define PMP_CSR(name, addr) CSR_RAZ_WI(name, addr)
+#endif
+
+/* RV64 has only even pmpcfg CSRs. */
 PMP_CSR(pmpcfg0, 0x3A0)
 PMP_CSR(pmpcfg2, 0x3A2)
 PMP_CSR(pmpcfg4, 0x3A4)
@@ -72,3 +80,5 @@ PMP_CSR(pmpaddr60, 0x3EC)
 PMP_CSR(pmpaddr61, 0x3ED)
 PMP_CSR(pmpaddr62, 0x3EE)
 PMP_CSR(pmpaddr63, 0x3EF)
+
+#undef PMP_CSR

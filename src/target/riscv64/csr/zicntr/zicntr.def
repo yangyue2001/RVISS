@@ -1,3 +1,3 @@
-CSR_ALIAS(cycle, mcycle, ~0ull, 0, csr_check_counter, NULL, NULL, NULL)
-CSR(time, CSR_NO_FIELD, ~0ull, 0, csr_check_counter, csr_read_time, NULL, NULL)
-CSR_ALIAS(instret, minstret, ~0ull, 0, csr_check_counter, NULL, NULL, NULL)
+CSR_ALIAS(cycle, 0xC00, mcycle, ~0ull, 0, .check = csr_check_counter)
+CSR(time, 0xC01, CSR_NO_FIELD, ~0ull, 0, .check = csr_check_counter, .read = csr_read_time)
+CSR_ALIAS(instret, 0xC02, minstret, ~0ull, 0, .check = csr_check_counter)

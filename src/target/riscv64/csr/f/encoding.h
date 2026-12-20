@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_RISCV64_PRIV_U_ENCODING_H
-#define RVISS_RISCV64_PRIV_U_ENCODING_H
+#ifndef RVISS_RISCV64_CSR_F_ENCODING_H
+#define RVISS_RISCV64_CSR_F_ENCODING_H
 
 /* fcsr (0x003) = frm << FCSR_FRM_SHIFT | fflags */
 #define FCSR_NX (1ull << 0)
@@ -17,4 +17,4 @@
 #define FCSR_FRM_SHIFT 5
 #define FCSR_FRM (7ull << FCSR_FRM_SHIFT)
 
-#endif /* RVISS_RISCV64_PRIV_U_ENCODING_H */
+#endif /* RVISS_RISCV64_CSR_F_ENCODING_H */

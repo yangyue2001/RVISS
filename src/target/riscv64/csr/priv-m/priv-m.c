@@ -6,12 +6,10 @@
 
 #include "priv-m.h"
 
+#include "encoding.h"
+#include "masks.h"
 #include <autoconf.h>
 #include <cpu/interrupt.h>
-
-/* M-mode ECALL cannot be delegated. Interrupt numbers match mip bit indices. */
-#define MCAUSE_EXC_MASK (MEDELEG_MASK | (1ull << EXCP_M_ECALL))
-#define MCAUSE_INTR_MASK MIE_MASK
 
 #define MISA_INIT                                                              \
   MISA_MXL_64 | MISA_I | MISA_M | MISA_A | MISA_F | MISA_D | MISA_C | MISA_S | \
@@ -58,8 +56,7 @@ void csr_write_mcause(CpuState *hart, const CsrDesc *csr, word_t value) {
 }
 
 word_t csr_read_mip(CpuState *hart, const CsrDesc *csr) {
-  (void)csr;
-  return cpu_read_mip(hart) & MIP_READ_MASK;
+  return cpu_read_mip(hart) & csr->read_mask;
 }
 
 void csr_write_mip(CpuState *hart, const CsrDesc *csr, word_t value) {

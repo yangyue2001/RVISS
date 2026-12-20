@@ -4,10 +4,10 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include "priv-m.h"
+#include "pmp.h"
 
 #include "csr/addr.h"
-#include "pmp.h"
+#include "encoding.h"
 
 enum { BITS_PER_BYTE = 8, PMP_CFG_BYTES = 8 };
 

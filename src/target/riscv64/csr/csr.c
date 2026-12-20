@@ -8,13 +8,23 @@
 
 #include <autoconf.h>
 
-#include "addr.h"
 #include "internal.h"
 
 /* all.def uses these masks and callbacks to initialize csr_map. */
+#include "f/f.h"           // IWYU pragma: keep
+#include "priv-m/masks.h"  // IWYU pragma: keep
 #include "priv-m/priv-m.h" // IWYU pragma: keep
+#include "priv-s/masks.h"  // IWYU pragma: keep
 #include "priv-s/priv-s.h" // IWYU pragma: keep
-#include "priv-u/priv-u.h" // IWYU pragma: keep
+#ifdef CONFIG_RV_PMP
+#include "pmp/pmp.h" // IWYU pragma: keep
+#endif
+#ifdef CONFIG_RV_SSCOFPMF
+#include "sscofpmf/sscofpmf.h" // IWYU pragma: keep
+#endif
+#ifdef CONFIG_RV_SSTC
+#include "sstc/sstc.h" // IWYU pragma: keep
+#endif
 #ifdef CONFIG_RV_ZICNTR
 #include "zicntr/zicntr.h" // IWYU pragma: keep
 #endif
@@ -66,34 +76,18 @@ void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
   *csr_slot(hart, csr) = (interrupt ? MCAUSE_INTERRUPT : 0) | code;
 }
 
-#define CSR_RW(name) CSR_MASKED(name, ~0ull)
-#define CSR_MASKED(name, mask) CSR_REG(name, mask, mask, NULL, NULL, NULL, NULL)
-#define CSR_REG(name, ...) CSR_ALIAS(name, name, __VA_ARGS__)
-#define CSR_ALIAS(name, field, ...)                                            \
-  CSR(name, offsetof(CsrState, field), __VA_ARGS__)
-#define CSR_RAZ_WI(name) CSR(name, CSR_NO_FIELD, 0, 0, NULL, NULL, NULL, NULL)
-#define CSR(id, field, rmask, wmask, check_fn, read_fn, write_fn, init_fn)     \
-  [CSR_##id] = &(const CsrDesc){                                               \
-      .name = #id,                                                             \
-      .addr = CSR_##id,                                                        \
-      .offset = field,                                                         \
-      .read_mask = rmask,                                                      \
-      .write_mask = wmask,                                                     \
-      .check = check_fn,                                                       \
-      .read = read_fn,                                                         \
-      .write = write_fn,                                                       \
-      .init = init_fn,                                                         \
-  },
+#define CSR(id, number, field, rmask, wmask, ...)                              \
+  [number] = &(const CsrDesc){.name = #id,                                     \
+                              .addr = number,                                  \
+                              .offset = field,                                 \
+                              .read_mask = rmask,                              \
+                              .write_mask = wmask,                             \
+                              __VA_ARGS__},
 
 static const CsrDesc *const csr_map[4096] = {
 #include "all.def"
 };
 #undef CSR
-#undef CSR_RAZ_WI
-#undef CSR_ALIAS
-#undef CSR_REG
-#undef CSR_MASKED
-#undef CSR_RW
 
 void csr_init(CpuState *hart) {
   Assert(hart != NULL, "csr_init: missing hart");
@@ -134,8 +128,7 @@ bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
     if (op == kCsrRead)
       return true;
     if (op == kCsrSet || op == kCsrClear) {
-      /* External SEIP is visible to rd but never latched by a set/clear. */
-      const word_t base = addr == CSR_mip ? hart->csr.mip : *old;
+      const word_t base = csr->rmw_from_storage ? *csr_slot(hart, csr) : *old;
       value = op == kCsrSet ? base | src : base & ~src;
     }
   }

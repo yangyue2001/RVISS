@@ -1,19 +1,21 @@
-CSR_ALIAS(sstatus, mstatus, SSTATUS_READ_MASK, SSTATUS_WRITE_MASK, NULL, csr_read_mstatus, csr_write_mstatus, NULL)
-CSR_ALIAS(sie, mie, SIE_READ_MASK, SIE_WRITE_MASK, NULL, csr_read_sie, csr_write_sie, NULL)
-CSR_REG(stvec, ~0ull, ~0ull, NULL, NULL, csr_write_tvec, NULL)
-CSR_MASKED(scounteren, SCOUNTEREN_MASK)
+CSR_ALIAS(sstatus, 0x100, mstatus, SSTATUS_READ_MASK, SSTATUS_WRITE_MASK,
+        .read = csr_read_mstatus, .write = csr_write_mstatus)
+CSR_ALIAS(sie, 0x104, mie, SIE_READ_MASK, SIE_WRITE_MASK,
+        .read = csr_read_sie, .write = csr_write_sie)
+CSR_REG(stvec, 0x105, ~0ull, ~0ull, .write = csr_write_tvec)
+CSR_MASKED(scounteren, 0x106, SCOUNTEREN_MASK)
+CSR_REG(senvcfg, 0x10A, SENVCFG_MASK, SENVCFG_MASK, .write = csr_write_envcfg)
 
-CSR_RW(sscratch)
-CSR_MASKED(sepc, CSR_EPC_MASK)
-CSR_REG(scause, ~0ull, ~0ull, NULL, NULL, csr_write_scause, NULL)
-CSR_RW(stval)
-CSR_ALIAS(sip, mip, SIP_READ_MASK, SIP_WRITE_MASK, NULL, csr_read_sip, csr_write_sip, NULL)
-CSR_REG(satp, ~0ull, ~0ull, csr_check_satp, NULL, csr_write_satp, NULL)
-
-CSR_REG(senvcfg, SENVCFG_MASK, SENVCFG_MASK, NULL, NULL, csr_write_envcfg, NULL)
+CSR_RW(sscratch, 0x140)
+CSR_MASKED(sepc, 0x141, CSR_EPC_MASK)
+CSR_REG(scause, 0x142, ~0ull, ~0ull, .write = csr_write_scause)
+CSR_RW(stval, 0x143)
+CSR_ALIAS(sip, 0x144, mip, SIP_READ_MASK, SIP_WRITE_MASK,
+        .read = csr_read_sip, .write = csr_write_sip)
+CSR_REG(satp, 0x180, ~0ull, ~0ull, .check = csr_check_satp, .write = csr_write_satp)
 
 /* Firmware compatibility: accessible even without backing state. */
-CSR_RAZ_WI(sstateen0)
-CSR_RAZ_WI(sstateen1)
-CSR_RAZ_WI(sstateen2)
-CSR_RAZ_WI(sstateen3)
+CSR_RAZ_WI(sstateen0, 0x10C)
+CSR_RAZ_WI(sstateen1, 0x10D)
+CSR_RAZ_WI(sstateen2, 0x10E)
+CSR_RAZ_WI(sstateen3, 0x10F)

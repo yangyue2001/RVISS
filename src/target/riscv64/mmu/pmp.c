@@ -5,7 +5,7 @@
  */
 
 #include "pmp.h"
-#include "csr/priv-m/encoding.h"
+#include "csr/pmp/encoding.h"
 
 /*
  * 16 entries, 4-byte granularity, OFF/TOR/NA4/NAPOT.

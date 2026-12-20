@@ -5,13 +5,11 @@
  */
 
 #include "priv-s.h"
-#include <autoconf.h>
 
+#include "csr/priv-m/encoding.h"
+#include "masks.h"
 #include "mmu.h"
 #include <cpu/interrupt.h>
-
-#define SCAUSE_EXC_MASK MEDELEG_MASK
-#define SCAUSE_INTR_MASK MIDELEG_MASK
 
 void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value) {
   csr_write_cause(hart, csr, value, SCAUSE_EXC_MASK, SCAUSE_INTR_MASK);
@@ -37,14 +35,6 @@ void csr_write_sip(CpuState *hart, const CsrDesc *csr, word_t value) {
   const word_t mask = hart->csr.mideleg & csr->write_mask;
   hart->csr.mip = (hart->csr.mip & ~mask) | (value & mask);
 }
-
-#ifdef CONFIG_RV_SSTC
-bool csr_check_stimecmp(const CpuState *hart, const CsrDesc *csr) {
-  (void)csr;
-  return hart->priv == PRV_M || ((hart->csr.menvcfg & MENVCFG_STCE) &&
-                                 (hart->csr.mcounteren & MCOUNTEREN_TM));
-}
-#endif
 
 bool csr_check_satp(const CpuState *hart, const CsrDesc *csr) {
   (void)csr;

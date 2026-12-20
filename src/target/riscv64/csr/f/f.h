@@ -4,8 +4,8 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_RISCV64_CSR_PRIV_U_H
-#define RVISS_RISCV64_CSR_PRIV_U_H
+#ifndef RVISS_RISCV64_CSR_F_H
+#define RVISS_RISCV64_CSR_F_H
 
 #include "csr/internal.h"
 #include "encoding.h"

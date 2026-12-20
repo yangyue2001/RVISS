@@ -143,7 +143,7 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
 [cpu.c](src/target/riscv64/cpu.c) 登记。平台预设放在根 [Kconfig](Kconfig)。
 
 例如 `RV_ZICBOZ` 同时启用 [CBO 译码](src/target/riscv64/instr/cbo/cbo.def)
-和 [envcfg 的 CBZE 位](src/target/riscv64/csr/priv-m/priv-m.h)。
+和 [envcfg 的 CBZE 位](src/target/riscv64/csr/priv-m/masks.h)。
 CSR 层处理字段的读写约束。[CBO 执行层](src/target/riscv64/instr/cbo/exec.c)
 检查指令权限、计算块首地址、转换异常，并在检查通过后执行清零。
 CBO、LR/SC、AMO 和 AMOCAS 直接调用与普通访存相同的
@@ -153,20 +153,43 @@ CBO、LR/SC、AMO 和 AMOCAS 直接调用与普通访存相同的
 `RV_HAS_CBO` 只控制共享指令实现的编译。`senvcfg` 固定存在，字段由各自的扩展控制。
 Zihpm 的事件选择器必须通过 `csr_access` 写入，写回调会同步更新各特权级的计数掩码。
 
-新增 CSR 时，先在 [addr.h](src/target/riscv64/csr/addr.h) 核对固定编号，位定义放入对应的
-`encoding.h`。在 [all.def](src/target/riscv64/csr/all.def) 汇总的扩展清单中注册访问行为：
+### 添加 CSR
 
-- 在 [CsrState](include/cpu/csr_state.h) 中声明独立字段。全位可读写用 `CSR_RW`，
-  读写掩码相同用 `CSR_MASKED`。掩码不同或需要回调时用 `CSR_REG`。
-  共享字段用 `CSR_ALIAS`，如 `sstatus` 复用 `mstatus`。
-- 在 `all.def` 里用扩展开关控制整组注册，在 Meson 里用同一开关选择实现文件。
+基线的机器态和监管态寄存器分别归入 `csr/priv-m/` 和 `csr/priv-s/`。
+扩展新增的寄存器归入 `csr/<扩展名>/`。例如 `stimecmp` 虽然是 S 态寄存器，
+其定义和访问条件都在 [sstc/](src/target/riscv64/csr/sstc/)。
+扩展仅增加字段时，位编码放在原寄存器的 `encoding.h`，由对应的 `masks.h` 组合掩码。
+例如 [M 态掩码](src/target/riscv64/csr/priv-m/masks.h) 控制 `menvcfg.STCE`，
+[S 态掩码](src/target/riscv64/csr/priv-s/masks.h) 复用 `mstatus` 的共享字段。
+
+在所属目录的 `.def` 中同时写编号和访问规则。例如：
+
+```c
+CSR_RW(mscratch, 0x340)
+CSR_MASKED(medeleg, 0x302, MEDELEG_MASK)
+CSR_REG(stimecmp, 0x14D, ~0ull, ~0ull, .check = csr_check_stimecmp)
+```
+
+[all.def](src/target/riscv64/csr/all.def) 由两处展开：[addr.h](src/target/riscv64/csr/addr.h)
+定义全部编号常量，`csr.c` 只注册当前配置支持的访问行为。若该编号曾在 `addr.h`
+中作为未实现项列出，移到清单时删除原枚举项。
+
+- 只有独立存储才在 [CsrState](include/cpu/csr_state.h) 中声明字段。全位可读写用
+  `CSR_RW`，读写掩码相同用 `CSR_MASKED`，掩码不同或需要回调时用 `CSR_REG`。
+  共享字段用 `CSR_ALIAS`，如 `sstatus` 复用 `mstatus`。按需指定 `.check`、`.read`、
+  `.write` 和 `.init`。例如 `mip` 还指定 `.rmw_from_storage = true`，使外部中断
+  信号对读取可见，但不会因 CSRRS 或 CSRRC 写回软件状态。
+- 在 `all.def` 里用 `#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_XXX)`
+  包含可选扩展清单。需要回调时，在
+  [csr.c](src/target/riscv64/csr/csr.c) 引入声明，在
+  [csr/meson.build](src/target/riscv64/csr/meson.build) 里用同一开关选择实现文件。
   例如 Zicntr 的 `cycle`、`instret` 复用机器计数器，`time` 来自 hart 输入，
   这三个编号都无需新增存储。关闭 Zicntr 时，机器计数器仍可用。
 - 仅扩展独占的状态按组编译。例如 `CONFIG_RV_PMP` 控制整个 `PmpState pmp`
   成员和对应的 CSR 回调。关闭时保留读零、写忽略的注册项。由于 `CpuState`
   布局随配置变化，使用该类型的代码须与核心库使用同一份 `autoconf.h`。
-- 由回调计算的值（如 `time`）使用 `CSR_NO_FIELD`。PMP 编号和注册共用
-  [pmp.def](src/target/riscv64/csr/priv-m/pmp.def)。
+- 由回调计算的值（如 `time`）使用 `CSR_NO_FIELD`。PMP 的两种配置共用
+  [pmp.def](src/target/riscv64/csr/pmp/pmp.def) 中的编号。
 - 未注册的编号触发非法指令。仅在明确需要读零、忽略写入的占位行为时使用
   `CSR_RAZ_WI`，仍会检查特权级和只读编码。
 

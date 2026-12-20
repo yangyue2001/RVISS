@@ -1,27 +1,32 @@
-/* CSR_RW and CSR_MASKED use a same-named field without callbacks.
- * Use CSR_REG for custom access and CSR_ALIAS for shared storage.
- * CSR_RAZ_WI reads zero and ignores writes after access checks. */
+/* Each CSR supplies id, number, offset and masks. Optional named fields
+ * override the default behavior. addr.h only needs the first two arguments. */
+#define CSR_RW(id, number) CSR_MASKED(id, number, ~0ull)
+#define CSR_MASKED(id, number, mask) CSR_REG(id, number, mask, mask)
+#define CSR_REG(id, number, ...) CSR_ALIAS(id, number, id, __VA_ARGS__)
+#define CSR_ALIAS(id, number, field, ...) \
+  CSR(id, number, offsetof(CsrState, field), __VA_ARGS__)
+#define CSR_RAZ_WI(id, number) CSR(id, number, CSR_NO_FIELD, 0, 0)
+
 #include "priv-m/priv-m.def"
 #include "priv-s/priv-s.def"
-#include "priv-u/priv-u.def"
+#include "f/f.def"
+#include "pmp/pmp.def"
 
-#ifdef CONFIG_RV_SSTC
-CSR_REG(stimecmp, ~0ull, ~0ull, csr_check_stimecmp, NULL, NULL, NULL)
+#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_SSCOFPMF)
+#include "sscofpmf/sscofpmf.def"
 #endif
-
-#ifdef CONFIG_RV_ZICNTR
+#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_SSTC)
+#include "sstc/sstc.def"
+#endif
+#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_ZICNTR)
 #include "zicntr/zicntr.def"
 #endif
-#ifdef CONFIG_RV_ZIHPM
+#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_ZIHPM)
 #include "zihpm/zihpm.def"
 #endif
 
-/* Firmware can probe PMP even when no entries are implemented. */
-#ifdef CONFIG_RV_PMP
-#define PMP_CSR(name, addr) \
-  CSR(name, CSR_NO_FIELD, ~0ull, ~0ull, NULL, csr_read_pmp, csr_write_pmp, NULL)
-#else
-#define PMP_CSR(name, addr) CSR_RAZ_WI(name)
-#endif
-#include "priv-m/pmp.def"
-#undef PMP_CSR
+#undef CSR_RAZ_WI
+#undef CSR_ALIAS
+#undef CSR_REG
+#undef CSR_MASKED
+#undef CSR_RW

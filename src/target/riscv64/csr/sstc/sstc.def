@@ -1,0 +1,1 @@
+CSR_REG(stimecmp, 0x14D, ~0ull, ~0ull, .check = csr_check_stimecmp)

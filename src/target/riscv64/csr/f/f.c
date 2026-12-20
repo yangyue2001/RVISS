@@ -4,7 +4,7 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include "priv-u.h"
+#include "f.h"
 
 #include "fp_state.h"
 

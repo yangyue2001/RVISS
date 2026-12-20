@@ -30,7 +30,7 @@ typedef struct {
 
 /* Per-hart storage only. Aliases and computed values live in the CSR table. */
 typedef struct {
-  /* Machine */
+  /* Machine registers, including the backing fields for sstatus/sie/sip. */
   reg_t mhartid;
   reg_t mstatus;
   reg_t medeleg;
@@ -44,6 +44,8 @@ typedef struct {
   reg_t mcause;
   reg_t mtval;
   reg_t mip; /* Software-pending bits only. */
+
+  /* Machine counters. Zicntr exposes aliases; Zihpm adds counters 3-31. */
   reg_t mcountinhibit;
   reg_t mcycle;
   reg_t minstret;
@@ -51,12 +53,12 @@ typedef struct {
   HpmState hpm;
 #endif
 
-  /* Supervisor */
+  /* Supervisor registers with their own storage. */
   reg_t stvec;
   reg_t scounteren;
   reg_t senvcfg;
 #ifdef CONFIG_RV_SSTC
-  reg_t stimecmp;
+  reg_t stimecmp; /* Sstc */
 #endif
   reg_t sscratch;
   reg_t sepc;
@@ -64,7 +66,7 @@ typedef struct {
   reg_t stval;
   reg_t satp;
 
-  /* Floating-point */
+  /* F: fflags and frm share this field. */
   reg_t fcsr;
 
 #ifdef CONFIG_RV_PMP

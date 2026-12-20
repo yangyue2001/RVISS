@@ -7,7 +7,7 @@
 #ifndef RVISS_RISCV64_FP_EXEC_COMMON_H
 #define RVISS_RISCV64_FP_EXEC_COMMON_H
 
-#include "csr/priv-u/encoding.h"
+#include "csr/f/encoding.h"
 #include "exec_types.h"
 #include "fp_state.h"
 #include "operand_types.h"

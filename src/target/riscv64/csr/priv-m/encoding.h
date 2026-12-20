@@ -84,7 +84,4 @@
 #define MENVCFG_PBMTE (1ull << 62)
 #define MENVCFG_STCE (1ull << 63)
 
-/* pmpaddr0-63 */
-#define PMPADDR_ADDR_RV64 ((1ull << 54) - 1) /* paddr[55:2], bits 53:0 */
-
 #endif /* RVISS_RISCV64_PRIV_M_ENCODING_H */

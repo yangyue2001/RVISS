@@ -7,8 +7,8 @@
 #ifndef RVISS_RISCV64_FP_STATE_H
 #define RVISS_RISCV64_FP_STATE_H
 
+#include "csr/f/encoding.h"
 #include "csr/priv-m/encoding.h"
-#include "csr/priv-u/encoding.h"
 #include <cpu/cpu.h>
 
 /* Architectural state shared by FP instructions and CSR accesses. */

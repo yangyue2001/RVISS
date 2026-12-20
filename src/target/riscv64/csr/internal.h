@@ -27,6 +27,7 @@ typedef void (*CsrInitFn)(CpuState *hart, const CsrDesc *csr);
 struct CsrDesc {
   const char *name;
   uint16_t addr;
+  bool rmw_from_storage; /* Set/clear the stored bits, not the read view. */
   size_t offset;
   word_t read_mask;
   word_t write_mask;

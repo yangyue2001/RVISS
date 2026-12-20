@@ -1,8 +1,10 @@
 /* Counter, read-only view and selector share one architectural index. */
 #define HPM(n) \
-  CSR_ALIAS(mhpmcounter##n, hpm.counter[n - CPU_HPM_FIRST], ~0ull, ~0ull, NULL, NULL, NULL, NULL) \
-  CSR_ALIAS(hpmcounter##n, hpm.counter[n - CPU_HPM_FIRST], ~0ull, 0, csr_check_counter, NULL, NULL, NULL) \
-  CSR_ALIAS(mhpmevent##n, hpm.event[n - CPU_HPM_FIRST], HPM_EVENT_MASK, HPM_EVENT_MASK, NULL, NULL, csr_write_hpmevent, NULL)
+  CSR_ALIAS(mhpmcounter##n, 0xB00 + n, hpm.counter[n - CPU_HPM_FIRST], ~0ull, ~0ull) \
+  CSR_ALIAS(hpmcounter##n, 0xC00 + n, hpm.counter[n - CPU_HPM_FIRST], ~0ull, 0, \
+      .check = csr_check_counter) \
+  CSR_ALIAS(mhpmevent##n, 0x320 + n, hpm.event[n - CPU_HPM_FIRST], HPM_EVENT_MASK, HPM_EVENT_MASK, \
+      .write = csr_write_hpmevent)
 HPM(3)
 HPM(4)
 HPM(5)
@@ -33,7 +35,3 @@ HPM(29)
 HPM(30)
 HPM(31)
 #undef HPM
-
-#ifdef CONFIG_RV_SSCOFPMF
-CSR(scountovf, CSR_NO_FIELD, HPM_MASK, 0, NULL, csr_read_scountovf, NULL, NULL)
-#endif
