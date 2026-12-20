@@ -54,9 +54,7 @@ typedef struct {
   /* Supervisor */
   reg_t stvec;
   reg_t scounteren;
-#ifdef CONFIG_RV_HAS_SENVCFG
   reg_t senvcfg;
-#endif
 #ifdef CONFIG_RV_SSTC
   reg_t stimecmp;
 #endif

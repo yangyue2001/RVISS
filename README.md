@@ -4,7 +4,7 @@ RVISS 是用 C 编写的单 hart RV64 指令集模拟器。它以解释方式运
 程序，建模寄存器、异常、地址翻译和内存映射设备。可以用它观察一条压缩指令
 如何执行，也可以让裸机程序通过 CLINT 触发中断，检查陷阱入口处的状态。
 
-默认配置包含 RV64GC、M/S/U 特权级和 Bare 地址访问。Sv39、Sv48、PMP、位操作及
+RVISS 固定支持 RV64GC、M/S/U 特权级、Bare 和 Sv39。Sv48、PMP、位操作及
 部分 Z 扩展可通过 Kconfig 启用。RVISS 关注指令的架构效果，不模拟流水线时序。
 
 ## 第一次运行
@@ -54,8 +54,8 @@ Meson 调用 Kconfiglib 的 `genconfig`，在每个构建目录生成两份配�
 
 用 `just menuconfig` 进入 [RISC-V 菜单](src/target/riscv64/Kconfig)，
 可分别选择非特权指令（如 Zba）、CSR（如 Zicntr）、特权扩展（如 Svinval）和访存能力。
-分页默认关闭。Linux 配置选择 Sv39；单独启用 Sv48 会自动包含 Sv39。
-客户机通过 `satp.MODE` 切换已编入的模式，写入不支持的模式会保留整个 `satp`。
+复位时 `satp.MODE=0`（Bare）。所有构建都支持 Sv39（`MODE=8`），无需选择 Linux 配置。
+启用 `CONFIG_RV_SV48` 可额外使用 Sv48（`MODE=9`）。写入不支持的模式会保留整个 `satp`。
 
 “地址翻译、内存保护与访存 → RV64 数据非对齐访问”默认选择抛出非对齐异常。
 选择“允许 RAM 非对齐读写”后，普通整数和浮点访存可在 RAM 中非对齐读写。
@@ -108,7 +108,7 @@ BUILD_DIR=build/extended just compile
 
 ## RVB23 功能配置
 
-默认仍是 RV64GC。在 `just menuconfig` 的 RISC-V 菜单中勾选 `RVB23`
+在 `just menuconfig` 的 RISC-V 菜单中勾选 `RVB23`
 （`CONFIG_RVB23=y`），即可同时启用 RVB23S64 的用户态和监管态功能。
 也可以只勾选需要的独立扩展。使用[预设片段](.github/rvb23.config)构建：
 
@@ -127,7 +127,7 @@ BUILD_DIR=build/rvb23 just smoke
 | `ZICBOM`、`ZICBOZ` | 64 字节块管理和清零；分别控制 `menvcfg/senvcfg` 的 CBIE、CBCFE 和 CBZE |
 | `ZICNTR`、`ZIHPM` | 基础计数器和 3–31 号性能计数器；事件 1 统计退休指令，其他选择值不计数 |
 | `MISALIGNED_NATIVE` | RAM 支持普通非对齐读写（Zicclsm），不放宽 MMIO 或原子操作的限制 |
-| `SV39`、`SVINVAL`、`SVNAPOT`、`SVPBMT` | 分页、细粒度失效、64 KiB 连续页和受 `menvcfg.PBMTE` 控制的页内存类型 |
+| `SVINVAL`、`SVNAPOT`、`SVPBMT` | 细粒度失效、64 KiB 连续页和受 `menvcfg.PBMTE` 控制的页内存类型 |
 | `SSTC`、`SSCOFPMF` | `stimecmp` 与 STIP；计数特权过滤、`scountovf` 和 13 号溢出中断 |
 
 部分要求由模型直接保证，无单独开关。单 hart 串行执行时，默认属性的 RAM 支持取指、
@@ -135,7 +135,7 @@ LR/SC 和 AMO（Ziccif、Ziccrse、Ziccamoa），LR 保留范围是对齐的 4 �
 （Za64rs）。缓存块大小固定为 64 字节（Zic64b）。管理操作检查访问权限，
 不模拟缓存；`cbo.zero` 实际写入 RAM。WRS 可立即返回，不模拟等待周期。
 
-RVB23 复用 Zifencei、Bare、硬件页表读取和缺 A/D 位时报页故障的策略
+RVB23 复用基线的 Zifencei、Bare、Sv39、硬件页表读取和缺 A/D 位时报页故障的策略
 （Svbare、Ssccptr、Svade），以及 Direct 陷阱入口、异常信息、计数器授权和
 固定的 64 位 UXL（Sstvecd、Sstvala、Sscounterenw、Ssu64xl）。
 固件仍须设置 `medeleg`（U 态 ECALL 委托给 S，S 态 ECALL 交给 M）、
@@ -208,7 +208,7 @@ Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和�
 `--dump-dts` 复用启动时的映射和接线检查，将设备树源码写到标准输出后退出。
 CPU 节点以 RV64GC 为基线，按构建配置列出指令与 CSR 扩展，并为启用的
 Zicbom、Zicbop、Zicboz 分别声明块大小。`mmu-type` 报告构建支持的
-最高分页模式（Sv39 或 Sv48），只支持 Bare 时省略该属性。
+最高分页模式（默认 Sv39，启用 Sv48 时为 Sv48），与当前 `satp.MODE` 无关。
 例如，导出默认板卡的 DTS：
 
 ```sh

@@ -43,12 +43,10 @@ config RV64_LINUX
 	select HAS_PLIC
 	select RV_ZICNTR
 	select RV_PMP
-	select RV_SV39
 	help
 	  Select the Linux 6.11.4 and OpenSBI generic RV64GC profile.
 	  Linux uses ARCH_RV64I, MMU, FPU, RISCV_ISA_C and SMP=n.
 	  OpenSBI uses UART8250, CLINT MTIMER/MSWI and PLIC.
-	  This profile selects Sv39. Enable Sv48 separately under address translation.
 	  The reference DTB and minimal.json both specify 256 MiB of RAM.
 
 endmenu

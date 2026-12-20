@@ -45,7 +45,7 @@ typedef struct {
 enum { CPU_CACHE_BLOCK_BYTES = 64 };
 
 typedef struct {
-  unsigned max_paging_bits; /* Zero for Bare only */
+  unsigned max_paging_bits; /* Highest supported VA width: 39 or 48. */
   bool zicntr;
   const char *const *extensions; /* Static multi-letter ISA names. */
   size_t extension_count;

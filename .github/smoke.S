@@ -32,13 +32,21 @@ _start:
     beqz t0, stop
 .endif
 
-    /* Unsupported MODE must preserve the previous ASID and PPN too. */
-    li t2, 0
-    li t0, 0x8000100000000123
-    csrw satp, t0
-.ifdef SV39
-    mv t2, t0
-.endif
+    /* Reset in Bare. SUM is writable through both views even in Bare. */
+    csrr t1, satp
+    bnez t1, stop
+    li t0, 1 << 18
+    csrs mstatus, t0
+    csrrc t1, sstatus, t0
+    and t1, t1, t0
+    bne t1, t0, stop
+    csrr t1, mstatus
+    and t1, t1, t0
+    bnez t1, stop
+
+    /* Sv39 is mandatory. Unsupported MODE must preserve ASID and PPN too. */
+    li t2, 0x8000100000000123
+    csrw satp, t2
     csrr t1, satp
     bne t1, t2, stop
     li t0, 0x9000200000000456

@@ -51,10 +51,11 @@ just smoke
 推送分支、提交 PR 或手动触发时，可以分别查看两条工作流：
 
 - [Checks](.github/workflows/ci.yml) 检查提交信息、Git 空白、CJK 字符、C 格式和 REUSE。
-  GCC 和 Clang 各自编译默认、扩展（Sv39）、Sv48 和 RVB23 四组配置。
-  检查配置片段、分页依赖、B 组合及 RVB23 预设的必选项与可选项。此流程不运行 RVISS。
+  GCC 和 Clang 各自编译默认、扩展、Sv48 和 RVB23 四组配置。
+  检查配置片段、Sv48 开关、B 组合及 RVB23 预设的必选项与可选项。此流程不运行 RVISS。
 - [Functional](.github/workflows/functional.yml) 在四组配置下运行[冒烟程序](.github/smoke.S)
-  并检查 `--help`。扩展和 RVB23 组用 Clang 编译并启用 ASan 和 UBSan。
+  并检查 `--help`。每组都检查 Bare 复位、Sv39 写入和不支持的 `satp.MODE` 写入。
+  扩展和 RVB23 组用 Clang 编译并启用 ASan 和 UBSan。
 
 [通用源码检查](.github/actions/source-checks/action.yml) 可以由其他仓库单独调用。
 调用方先用 `fetch-depth: 0` 检出完整历史，提供 `python3`、`gitlint` 和 `reuse` 命令。
@@ -133,8 +134,9 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
   特权 CSR 的能力。Zicntr 是非特权扩展，仍影响 `mcounteren` 和 `scounteren`。
 - [目标 Kconfig](src/target/riscv64/Kconfig)：RVB23 预设、指令和 CSR 共享的开关、
   Svinval 等特权能力。预设只选择扩展，执行路径不判断预设名称。
-- [mmu/Kconfig](src/target/riscv64/mmu/Kconfig)：分页、PMP 和非对齐策略。
-  例如 `satp` 写入和页表遍历共用 [模式判定](src/target/riscv64/local_include/mmu.h)。
+- [mmu/Kconfig](src/target/riscv64/mmu/Kconfig)：可选分页扩展、PMP 和非对齐策略。
+  Bare 和 Sv39 固定支持，Sv48 可选。`satp` 写入和页表遍历共用
+  [模式判定](src/target/riscv64/local_include/mmu.h)。
 
 各模块共享构建目录的 `autoconf.h`。Host 导出设备树时通过
 [`cpu_features()`](include/cpu/cpu.h) 查询 CPU 能力。需要公布的扩展在
@@ -148,7 +150,7 @@ CBO、LR/SC、AMO 和 AMOCAS 直接调用与普通访存相同的
 [`riscv_access_prepare()`](src/target/riscv64/local_include/access.h) 准备一个自然对齐的目标。
 该接口成功时填入仅供本条指令使用的
 `MemTarget`；页表遍历可以读取 PTE，准备阶段不读写目标数据。
-`RV_HAS_CBO` 和 `RV_HAS_SENVCFG` 只控制共享实现及状态的编译，不代表另一项扩展。
+`RV_HAS_CBO` 只控制共享指令实现的编译。`senvcfg` 固定存在，字段由各自的扩展控制。
 Zihpm 的事件选择器必须通过 `csr_access` 写入，写回调会同步更新各特权级的计数掩码。
 
 新增 CSR 时，先在 [addr.h](src/target/riscv64/csr/addr.h) 核对固定编号，位定义放入对应的

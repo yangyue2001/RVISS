@@ -50,8 +50,7 @@ static void print_cpu(uint32_t timebase_hz) {
       printf("      riscv,%s-block-size = <%u>;\n", ext + 2,
              CPU_CACHE_BLOCK_BYTES);
   }
-  if (features.max_paging_bits)
-    printf("      mmu-type = \"riscv,sv%u\";\n", features.max_paging_bits);
+  printf("      mmu-type = \"riscv,sv%u\";\n", features.max_paging_bits);
   puts("      cpu_intc: interrupt-controller {\n"
        "        compatible = \"riscv,cpu-intc\";\n"
        "        interrupt-controller;\n"

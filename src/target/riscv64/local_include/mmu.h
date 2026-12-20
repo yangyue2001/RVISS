@@ -8,13 +8,10 @@
 #define RVISS_RISCV64_MMU_H
 
 #include "csr/priv-s/encoding.h"
+#include "mmu/encoding.h"
 #include <autoconf.h>
 #include <cpu/cpu.h>
 #include <trap.h>
-
-#if defined(CONFIG_RV_SV39) || defined(CONFIG_RV_SV48)
-#include "mmu/encoding.h"
-#endif
 
 typedef enum { kMemIFetch, kMemRead, kMemWrite } MemAccessType;
 
@@ -87,10 +84,8 @@ static inline int satp_paging_levels(reg_t satp) {
   switch (satp & SATP64_MODE) {
   case SATP64_MODE_BARE:
     return 0;
-#ifdef CONFIG_RV_SV39
   case SATP64_MODE_SV39:
     return RISCV_SV39_LEVELS;
-#endif
 #ifdef CONFIG_RV_SV48
   case SATP64_MODE_SV48:
     return RISCV_SV48_LEVELS;

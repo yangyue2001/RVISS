@@ -2,9 +2,9 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-menu "RISC-V (RV64GC + M/S/U)"
+menu "RISC-V (RV64GC + M/S/U + Sv39)"
 
-comment "Baseline: I, M, A, F, D, C, Zicsr, Zifencei and M/S/U privilege modes"
+comment "Baseline: I, M, A, F, D, C, Zicsr, Zifencei, M/S/U, Bare and Sv39"
 
 config RVB23
 	bool "RVB23"
@@ -22,7 +22,6 @@ config RVB23
 	select RV_ZICBOZ
 	select RV_ZICNTR
 	select RV_ZIHPM
-	select RV_SV39
 	select RV_SVINVAL
 	select RV_SVNAPOT
 	select RV_SVPBMT
@@ -44,9 +43,6 @@ config RV_ZICBOZ
 config RV_HAS_CBO
 	def_bool RV_ZICBOM || RV_ZICBOZ
 
-config RV_HAS_SENVCFG
-	def_bool RV_HAS_CBO || RV_SV39
-
 endmenu
 
 menu "Unprivileged instruction extensions"
@@ -63,7 +59,6 @@ config RV_SVINVAL
 	bool "Svinval: address translation cache invalidation"
 	help
 	  Provide SINVAL.VMA, SFENCE.W.INVAL and SFENCE.INVAL.IR.
-	  Select paging modes separately under address translation.
 
 endmenu
 

@@ -4,25 +4,16 @@
 
 menu "Address translation, memory protection and access"
 
-config RV_SV39
-	bool "Sv39 paging"
-	help
-	  Bare is always available. Use satp.MODE=8 for three-level paging.
-	  Supports 4 KiB, 2 MiB and 1 GiB pages. Missing A/D bits cause page faults.
-
 config RV_SV48
-	bool "Sv48 paging (includes Sv39)"
-	select RV_SV39
+	bool "Sv48 paging"
 	help
 	  Use satp.MODE=9 for four-level paging. Bare and Sv39 remain available.
 
 config RV_SVNAPOT
 	bool "Svnapot: naturally aligned 64 KiB leaf mappings"
-	select RV_SV39
 
 config RV_SVPBMT
 	bool "Svpbmt: page-based memory types and menvcfg.PBMTE"
-	select RV_SV39
 	help
 	  NC and IO mappings reject AMOs, including AMOCAS. IO mappings
 	  also reject misaligned loads and stores. LR/SC rules are unchanged.

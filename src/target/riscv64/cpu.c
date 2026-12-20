@@ -103,7 +103,7 @@ CpuFeatures cpu_features(void) {
 #endif
   if (satp_paging_levels(SATP64_MODE_SV48) > 0)
     features.max_paging_bits = RISCV_SV48_VA_BITS;
-  else if (satp_paging_levels(SATP64_MODE_SV39) > 0)
+  else
     features.max_paging_bits = RISCV_SV39_VA_BITS;
   return features;
 }

@@ -20,7 +20,7 @@ fi
 if enabled ZICNTR; then
     set -- "$@" --defsym ZICNTR=1
 fi
-for ext in ZICBOZ ZICBOM SVPBMT SSTC ZIHPM SSCOFPMF ZICOND ZIMOP ZCMOP ZAWRS; do
+for ext in ZICBOZ ZICBOM SV48 SVPBMT SSTC ZIHPM SSCOFPMF ZICOND ZIMOP ZCMOP ZAWRS; do
     if enabled "$ext"; then
         set -- "$@" --defsym "$ext=1"
     fi
@@ -30,11 +30,6 @@ if grep -Fxq CONFIG_RVB23=y "$build/.config"; then
 fi
 if enabled MISALIGNED_NATIVE; then
     set -- "$@" --defsym MISALIGNED_NATIVE=1
-fi
-if enabled SV48; then
-    set -- "$@" --defsym SV39=1 --defsym SV48=1
-elif enabled SV39; then
-    set -- "$@" --defsym SV39=1
 fi
 riscv64-linux-gnu-as "$@" -o "$build/smoke.o" "$(dirname "$0")/smoke.S"
 # Keep ELF headers out of the load segment below the board's RAM base.
