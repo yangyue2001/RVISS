@@ -29,6 +29,20 @@ typedef enum {
   EXCP_STORE_AMO_PAGE_FAULT = 0x0f,
 } Exception;
 
+/* A synchronous exception to deliver at the instruction boundary. Reporting
+ * one does not enter the trap handler or modify any architectural state. */
+typedef struct {
+  bool exception;
+  Exception cause;
+  word_t tval;
+} TrapResult;
+
+static inline TrapResult trap_none(void) { return (TrapResult){0}; }
+
+static inline TrapResult trap_exception(Exception cause, word_t tval) {
+  return (TrapResult){.exception = true, .cause = cause, .tval = tval};
+}
+
 /* Enabled interrupt causes, indexed like the corresponding mip bits. */
 enum {
   INT_SSI = 1,
@@ -44,9 +58,13 @@ enum {
 vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
                          word_t tval);
 
-/* trap/intr.c: return the highest-priority eligible interrupt, or zero. */
-word_t riscv_query_intr(const CpuState *hart);
-/* WFI checks individual interrupt enables, ignoring global enables. */
-bool riscv_wait_resume(const CpuState *hart);
+/* WFI wakes on individually enabled interrupts, even with xIE clear. */
+static inline word_t riscv_pending_intr(const CpuState *hart) {
+  const word_t enabled = hart->csr.mie;
+  return enabled ? cpu_read_mip(hart) & enabled : 0;
+}
+
+/* Select the highest-priority eligible interrupt from a nonempty sample. */
+word_t riscv_query_intr(const CpuState *hart, word_t pending);
 
 #endif /* RVISS_RISCV64_TRAP_H */

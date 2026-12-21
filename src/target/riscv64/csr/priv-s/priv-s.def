@@ -1,7 +1,7 @@
 CSR_ALIAS(sstatus, 0x100, mstatus, SSTATUS_READ_MASK, SSTATUS_WRITE_MASK,
         .read = csr_read_mstatus, .write = csr_write_mstatus)
 CSR_ALIAS(sie, 0x104, mie, SIE_READ_MASK, SIE_WRITE_MASK,
-        .read = csr_read_sie, .write = csr_write_sie)
+        .read = csr_read_sie, .write = csr_write_delegated)
 CSR_REG(stvec, 0x105, ~0ull, ~0ull, .write = csr_write_tvec)
 CSR_MASKED(scounteren, 0x106, SCOUNTEREN_MASK)
 CSR_REG(senvcfg, 0x10A, SENVCFG_MASK, SENVCFG_MASK, .write = csr_write_envcfg)
@@ -11,7 +11,7 @@ CSR_MASKED(sepc, 0x141, CSR_EPC_MASK)
 CSR_REG(scause, 0x142, ~0ull, ~0ull, .write = csr_write_scause)
 CSR_RW(stval, 0x143)
 CSR_ALIAS(sip, 0x144, mip, SIP_READ_MASK, SIP_WRITE_MASK,
-        .read = csr_read_sip, .write = csr_write_sip)
+        .read = csr_read_sip, .write = csr_write_delegated)
 CSR_REG(satp, 0x180, ~0ull, ~0ull, .check = csr_check_satp, .write = csr_write_satp)
 
 /* Firmware compatibility: accessible even without backing state. */

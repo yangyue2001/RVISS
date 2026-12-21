@@ -67,43 +67,51 @@ static word_t word_remu(word_t a, word_t b) {
   return ext_s32(result);
 }
 
-ExecResult exec_div(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      div_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_div(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      div_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_divu(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      div_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_divu(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      div_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_rem(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      rem_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_rem(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      rem_signed(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_remu(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      rem_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_remu(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      rem_unsigned(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_divw(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      word_div(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_divw(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      word_div(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_divuw(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      word_divu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_divuw(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      word_divu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_remw(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      word_rem(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_remw(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      word_rem(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_remuw(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      word_remu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_remuw(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      word_remu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }

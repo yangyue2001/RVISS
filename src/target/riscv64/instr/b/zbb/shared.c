@@ -10,27 +10,27 @@
 #include "shared.def"
 #undef INSTR
 
-ExecResult exec_andn(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_andn(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) & ~gpr_read(ctx->hart, op->rs2));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_orn(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_orn(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) | ~gpr_read(ctx->hart, op->rs2));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_xnor(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_xnor(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             ~(gpr_read(ctx->hart, op->rs1) ^ gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_rev8(ExecContext *ctx, const UnaryOperands *op) {
+TrapResult exec_rev8(ExecContext *ctx, const UnaryOperands *op) {
   gpr_write(ctx->hart, op->rd, __builtin_bswap64(gpr_read(ctx->hart, op->rs1)));
-  return exec_ok();
+  return trap_none();
 }
 
 /* Reduce both counts modulo the width so a zero rotate shifts by zero twice. */
@@ -43,42 +43,42 @@ static word_t rotate_right_word(uint32_t value, unsigned count) {
   return SEXT(result, 32);
 }
 
-ExecResult exec_rol(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_rol(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             rotate_right64(gpr_read(ctx->hart, op->rs1),
                            -gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_ror(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_ror(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             rotate_right64(gpr_read(ctx->hart, op->rs1),
                            gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_rori(ExecContext *ctx, const ShiftOperands *op) {
+TrapResult exec_rori(ExecContext *ctx, const ShiftOperands *op) {
   gpr_write(ctx->hart, op->rd,
             rotate_right64(gpr_read(ctx->hart, op->rs1), op->shamt));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_rolw(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_rolw(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             rotate_right_word(gpr_read(ctx->hart, op->rs1),
                               -gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_rorw(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_rorw(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             rotate_right_word(gpr_read(ctx->hart, op->rs1),
                               gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_roriw(ExecContext *ctx, const ShiftOperands *op) {
+TrapResult exec_roriw(ExecContext *ctx, const ShiftOperands *op) {
   gpr_write(ctx->hart, op->rd,
             rotate_right_word(gpr_read(ctx->hart, op->rs1), op->shamt));
-  return exec_ok();
+  return trap_none();
 }

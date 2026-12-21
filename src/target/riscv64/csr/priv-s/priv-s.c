@@ -7,6 +7,7 @@
 #include "priv-s.h"
 
 #include "csr/priv-m/encoding.h"
+#include "csr/priv.h"
 #include "masks.h"
 #include "mmu.h"
 #include <cpu/interrupt.h>
@@ -15,15 +16,8 @@ void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value) {
   csr_write_cause(hart, csr, value, SCAUSE_EXC_MASK, SCAUSE_INTR_MASK);
 }
 
-/* mideleg further restricts the bits allowed by the static mask. */
 word_t csr_read_sie(CpuState *hart, const CsrDesc *csr) {
-  return hart->csr.mie & hart->csr.mideleg & csr->read_mask;
-}
-
-/* sie exposes only the delegated bits of mie. */
-void csr_write_sie(CpuState *hart, const CsrDesc *csr, word_t value) {
-  const word_t mask = hart->csr.mideleg & csr->write_mask;
-  hart->csr.mie = (hart->csr.mie & ~mask) | (value & mask);
+  return *csr_storage(hart, csr) & hart->csr.mideleg & csr->read_mask;
 }
 
 /* Show only delegated interrupts, including the effective SEIP value. */
@@ -31,9 +25,11 @@ word_t csr_read_sip(CpuState *hart, const CsrDesc *csr) {
   return cpu_read_mip(hart) & hart->csr.mideleg & csr->read_mask;
 }
 
-void csr_write_sip(CpuState *hart, const CsrDesc *csr, word_t value) {
+/* sie and sip can only change writable bits delegated to S-mode. */
+void csr_write_delegated(CpuState *hart, const CsrDesc *csr, word_t value) {
+  word_t *storage = csr_storage(hart, csr);
   const word_t mask = hart->csr.mideleg & csr->write_mask;
-  hart->csr.mip = (hart->csr.mip & ~mask) | (value & mask);
+  *storage = (*storage & ~mask) | (value & mask);
 }
 
 bool csr_check_satp(const CpuState *hart, const CsrDesc *csr) {

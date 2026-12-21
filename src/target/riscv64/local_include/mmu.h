@@ -7,13 +7,11 @@
 #ifndef RVISS_RISCV64_MMU_H
 #define RVISS_RISCV64_MMU_H
 
+#include "access_types.h" // IWYU pragma: export
 #include "csr/priv-s/encoding.h"
 #include "mmu/encoding.h"
 #include <autoconf.h>
 #include <cpu/cpu.h>
-#include <trap.h>
-
-typedef enum { kMemIFetch, kMemRead, kMemWrite } MemAccessType;
 
 /* The caller supplies effective privilege, including MPRV for data accesses.
  * PMP state is used only for the page-table walk. */
@@ -39,14 +37,20 @@ typedef enum {
 } Pbmt;
 #endif
 
+/* Success carries a physical address and its attributes. On failure only
+ * cause and tval are valid. */
 typedef struct {
   bool exception;
-  word_t tval;
-  Exception cause;
+  union {
 #ifdef CONFIG_RV_SVPBMT
-  Pbmt pbmt;
+    Pbmt pbmt;
 #endif
-  paddr_t paddr;
+    Exception cause;
+  };
+  union {
+    paddr_t paddr;
+    word_t tval;
+  };
 } MmuResult;
 
 static inline MmuResult mmu_result_paddr(paddr_t paddr) {
@@ -54,24 +58,7 @@ static inline MmuResult mmu_result_paddr(paddr_t paddr) {
 }
 static inline MmuResult mmu_result_fault(Exception cause, vaddr_t vaddr) {
   return (MmuResult){
-      .exception = true, .tval = vaddr_bits(vaddr), .cause = cause};
-}
-
-static inline Exception mem_misaligned_fault(MemAccessType type) {
-  if (type == kMemIFetch)
-    return EXCP_INST_ADDR_MIS;
-  return type == kMemWrite ? EXCP_STORE_AMO_ADDR_MIS : EXCP_LOAD_ADDR_MIS;
-}
-static inline Exception mem_access_fault(MemAccessType type) {
-  if (type == kMemIFetch)
-    return EXCP_INST_ACCESS_FAULT;
-  return type == kMemWrite ? EXCP_STORE_AMO_ACCESS_FAULT
-                           : EXCP_LOAD_ACCESS_FAULT;
-}
-static inline Exception mem_page_fault(MemAccessType type) {
-  if (type == kMemIFetch)
-    return EXCP_INST_PAGE_FAULT;
-  return type == kMemWrite ? EXCP_STORE_AMO_PAGE_FAULT : EXCP_LOAD_PAGE_FAULT;
+      .exception = true, .cause = cause, .tval = vaddr_bits(vaddr)};
 }
 
 /* Includes PMP/PMA checks for PTE reads. The returned target address still

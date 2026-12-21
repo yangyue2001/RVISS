@@ -1,7 +1,7 @@
 /* Firmware can probe PMP even when no entries are implemented. */
 #ifdef CONFIG_RV_PMP
 #define PMP_CSR(name, addr) \
-  CSR(name, addr, CSR_NO_FIELD, ~0ull, ~0ull, .read = csr_read_pmp, .write = csr_write_pmp)
+  CSR_CUSTOM(name, addr, csr_read_pmp, .write = csr_write_pmp)
 #else
 #define PMP_CSR(name, addr) CSR_RAZ_WI(name, addr)
 #endif

@@ -26,7 +26,7 @@ word_t csr_read_frm(CpuState *hart, const CsrDesc *csr) {
 
 void csr_write_frm(CpuState *hart, const CsrDesc *csr, word_t value) {
   (void)csr;
-  hart->csr.fcsr = (hart->csr.fcsr & FFLAGS_WRITE_MASK) |
-                   ((value & FRM_WRITE_MASK) << FCSR_FRM_SHIFT);
+  hart->csr.fcsr =
+      (hart->csr.fcsr & FCSR_FFLAGS) | ((value << FCSR_FRM_SHIFT) & FCSR_FRM);
   fp_mark_dirty(hart);
 }

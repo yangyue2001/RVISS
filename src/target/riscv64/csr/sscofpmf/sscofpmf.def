@@ -1,1 +1,1 @@
-CSR(scountovf, 0xDA0, CSR_NO_FIELD, HPM_MASK, 0, .read = csr_read_scountovf)
+CSR_CUSTOM(scountovf, 0xDA0, csr_read_scountovf)

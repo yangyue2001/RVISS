@@ -1,13 +1,13 @@
 /* Machine information is read-only by address encoding. */
-CSR(mvendorid, 0xF11, CSR_NO_FIELD, 0, 0)
-CSR(marchid, 0xF12, CSR_NO_FIELD, 0, 0)
-CSR(mimpid, 0xF13, CSR_NO_FIELD, 0, 0)
+CSR_RAZ_WI(mvendorid, 0xF11)
+CSR_RAZ_WI(marchid, 0xF12)
+CSR_RAZ_WI(mimpid, 0xF13)
 CSR_REG(mhartid, 0xF14, ~0ull, 0)
-CSR(mconfigptr, 0xF15, CSR_NO_FIELD, 0, 0)
+CSR_RAZ_WI(mconfigptr, 0xF15)
 
 CSR_REG(mstatus, 0x300, MSTATUS_READ_MASK, MSTATUS_WRITE_MASK,
-        .read = csr_read_mstatus, .write = csr_write_mstatus, .init = csr_init_mstatus)
-CSR(misa, 0x301, CSR_NO_FIELD, 0, 0, .read = csr_read_misa)
+        .read = csr_read_mstatus, .write = csr_write_mstatus)
+CSR_CUSTOM(misa, 0x301, csr_read_misa)
 CSR_MASKED(medeleg, 0x302, MEDELEG_MASK)
 CSR_MASKED(mideleg, 0x303, MIDELEG_MASK)
 CSR_MASKED(mie, 0x304, MIE_MASK)

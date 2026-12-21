@@ -52,79 +52,79 @@ static word_t amo_value(unsigned op, int len, word_t old, word_t src) {
   }
 }
 
-static ExecResult amo_operate(ExecContext *ctx, const ROperands *op, int len,
+static TrapResult amo_operate(ExecContext *ctx, const ROperands *op, int len,
                               unsigned operation) {
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
-  const MemResult check = riscv_access_prepare(ctx->hart, addr, (size_t)len,
-                                               kMemWrite, kAmo, &target);
+  const TrapResult check = riscv_access_prepare(ctx->hart, addr, (size_t)len,
+                                                kMemWrite, kAmo, &target);
   if (check.exception)
-    return exec_trap(check.cause, check.tval);
+    return check;
 
   uint8_t bytes[sizeof(word_t)];
   if (!mem_target_read(&target, bytes))
-    return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
+    return trap_exception(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   const word_t old = load_le_word(bytes, len);
   const word_t src = len == 4 ? (uint32_t)gpr_read(ctx->hart, op->rs2)
                               : gpr_read(ctx->hart, op->rs2);
   store_le_word(bytes, len, amo_value(operation, len, old, src));
   if (!mem_target_write(&target, bytes))
-    return exec_trap(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
+    return trap_exception(EXCP_STORE_AMO_ACCESS_FAULT, vaddr_bits(addr));
   gpr_write(ctx->hart, op->rd, amo_sext(old, len));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_amoadd_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoadd_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_ADD);
 }
-ExecResult exec_amoadd_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoadd_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_ADD);
 }
-ExecResult exec_amoswap_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoswap_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_SWAP);
 }
-ExecResult exec_amoswap_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoswap_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_SWAP);
 }
-ExecResult exec_amoxor_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoxor_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_XOR);
 }
-ExecResult exec_amoxor_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoxor_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_XOR);
 }
-ExecResult exec_amoor_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoor_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_OR);
 }
-ExecResult exec_amoor_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoor_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_OR);
 }
-ExecResult exec_amoand_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoand_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_AND);
 }
-ExecResult exec_amoand_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amoand_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_AND);
 }
-ExecResult exec_amomin_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amomin_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_MIN);
 }
-ExecResult exec_amomin_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amomin_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_MIN);
 }
-ExecResult exec_amomax_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amomax_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_MAX);
 }
-ExecResult exec_amomax_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amomax_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_MAX);
 }
-ExecResult exec_amominu_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amominu_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_MINU);
 }
-ExecResult exec_amominu_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amominu_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_MINU);
 }
-ExecResult exec_amomaxu_w(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amomaxu_w(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 4, AMO_MAXU);
 }
-ExecResult exec_amomaxu_d(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_amomaxu_d(ExecContext *ctx, const ROperands *op) {
   return amo_operate(ctx, op, 8, AMO_MAXU);
 }

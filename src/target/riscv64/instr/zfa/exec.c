@@ -51,34 +51,34 @@ static const struct {
     {0x7fc0, 0x7ff8}, /* canonical NaN */
 };
 
-ExecResult exec_fli_s(ExecContext *ctx, const FpImmOperands *op) {
+TrapResult exec_fli_s(ExecContext *ctx, const FpImmOperands *op) {
   if (!fp_enabled(ctx->hart))
     return fp_illegal(ctx);
   word_t bits = (word_t)fli_constants[op->index].single << 16;
   fp32_write(ctx->hart, op->fd, bits);
   fp_mark_dirty(ctx->hart);
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_fli_d(ExecContext *ctx, const FpImmOperands *op) {
+TrapResult exec_fli_d(ExecContext *ctx, const FpImmOperands *op) {
   if (!fp_enabled(ctx->hart))
     return fp_illegal(ctx);
   word_t bits = (word_t)fli_constants[op->index].double_precision << 48;
   fp64_write(ctx->hart, op->fd, bits);
   fp_mark_dirty(ctx->hart);
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_fminm_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fminm_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp32_minmax(ctx, op, FP_MINM);
 }
-ExecResult exec_fmaxm_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fmaxm_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp32_minmax(ctx, op, FP_MAXM);
 }
-ExecResult exec_fminm_d(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fminm_d(ExecContext *ctx, const FpPairOperands *op) {
   return fp64_minmax(ctx, op, FP_MINM);
 }
-ExecResult exec_fmaxm_d(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fmaxm_d(ExecContext *ctx, const FpPairOperands *op) {
   return fp64_minmax(ctx, op, FP_MAXM);
 }
 
@@ -90,19 +90,19 @@ static bool fp64_le_quiet(word_t lhs, word_t rhs) {
   return f64_le_quiet((float64_t){lhs}, (float64_t){rhs});
 }
 
-ExecResult exec_fleq_s(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_fleq_s(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp32_read, fp32_le_quiet);
 }
 
-ExecResult exec_fleq_d(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_fleq_d(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp64_read, fp64_le_quiet);
 }
 
-ExecResult exec_fltq_s(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_fltq_s(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp32_read, fp32_less);
 }
 
-ExecResult exec_fltq_d(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_fltq_d(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp64_read, fp64_less);
 }
 
@@ -126,19 +126,19 @@ static word_t roundnx_d(word_t bits) {
   return f64_roundToInt((float64_t){bits}, softfloat_roundingMode, true).v;
 }
 
-ExecResult exec_fround_s(ExecContext *ctx, const FpUnaryOperands *op) {
+TrapResult exec_fround_s(ExecContext *ctx, const FpUnaryOperands *op) {
   return fp_unary(ctx, op, fp32_read, fp32_write, round_s);
 }
 
-ExecResult exec_froundnx_s(ExecContext *ctx, const FpUnaryOperands *op) {
+TrapResult exec_froundnx_s(ExecContext *ctx, const FpUnaryOperands *op) {
   return fp_unary(ctx, op, fp32_read, fp32_write, roundnx_s);
 }
 
-ExecResult exec_fround_d(ExecContext *ctx, const FpUnaryOperands *op) {
+TrapResult exec_fround_d(ExecContext *ctx, const FpUnaryOperands *op) {
   return fp_unary(ctx, op, fp64_read, fp64_write, round_d);
 }
 
-ExecResult exec_froundnx_d(ExecContext *ctx, const FpUnaryOperands *op) {
+TrapResult exec_froundnx_d(ExecContext *ctx, const FpUnaryOperands *op) {
   return fp_unary(ctx, op, fp64_read, fp64_write, roundnx_d);
 }
 
@@ -158,7 +158,7 @@ static word_t fcvtmod_w_d(word_t bits, uint_fast8_t rm, bool exact) {
   return (bits & FP64_SIGN_BIT) ? (uint32_t)(0u - low) : low;
 }
 
-ExecResult exec_fcvtmod_w_d(ExecContext *ctx, const FpToGprOperands *op) {
+TrapResult exec_fcvtmod_w_d(ExecContext *ctx, const FpToGprOperands *op) {
   /* FCVTMOD.W.D always rounds toward zero (RTZ). */
   const FpToIntOperands conversion = {.rd = op->rd, .fs1 = op->fs1, .rm = kRtz};
   return fp_to_int(ctx, &conversion, fp64_read, fcvtmod_w_d, true);

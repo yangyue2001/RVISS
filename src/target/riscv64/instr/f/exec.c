@@ -5,7 +5,6 @@
  */
 
 #include "instr/exec.h"
-#include "access.h"
 #include "instr/fp/exec_common.h"
 
 #define INSTR DECLARE_EXEC
@@ -94,144 +93,129 @@ static word_t fp32_move_to_x(CpuState *hart, uint8_t rs) {
   return (word_t)(sword_t)(int32_t)(uint32_t)hart->fpr[rs];
 }
 
-ExecResult exec_flw(ExecContext *ctx, const FpLoadOperands *op) {
-  if (!fp_enabled(ctx->hart))
-    return fp_illegal(ctx);
-  const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1) + op->imm);
-  const MemResult mem = riscv_load(ctx->hart, addr, 4);
-  if (mem.exception)
-    return exec_trap(mem.cause, mem.tval);
-  fp32_write(ctx->hart, op->fd, mem.data);
-  fp_mark_dirty(ctx->hart);
-  return exec_ok();
+TrapResult exec_flw(ExecContext *ctx, const FpLoadOperands *op) {
+  return fp_load(ctx, op, 4, fp32_write);
 }
 
-ExecResult exec_fsw(ExecContext *ctx, const FpStoreOperands *op) {
-  if (!fp_enabled(ctx->hart))
-    return fp_illegal(ctx);
-  const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1) + op->imm);
-  const MemResult mem =
-      riscv_store(ctx->hart, addr, 4, (uint32_t)ctx->hart->fpr[op->fs2]);
-  if (mem.exception)
-    return exec_trap(mem.cause, mem.tval);
-  return exec_ok();
+TrapResult exec_fsw(ExecContext *ctx, const FpStoreOperands *op) {
+  return fp_store(ctx, op, 4);
 }
 
-ExecResult exec_fmadd_s(ExecContext *ctx, const FpFmaOperands *op) {
+TrapResult exec_fmadd_s(ExecContext *ctx, const FpFmaOperands *op) {
   return fp_fma(ctx, op, fp32_read, fp32_write, fp32_fma, FP32_SIGN_BIT, false,
                 false);
 }
 
-ExecResult exec_fmsub_s(ExecContext *ctx, const FpFmaOperands *op) {
+TrapResult exec_fmsub_s(ExecContext *ctx, const FpFmaOperands *op) {
   return fp_fma(ctx, op, fp32_read, fp32_write, fp32_fma, FP32_SIGN_BIT, false,
                 true);
 }
 
-ExecResult exec_fnmsub_s(ExecContext *ctx, const FpFmaOperands *op) {
+TrapResult exec_fnmsub_s(ExecContext *ctx, const FpFmaOperands *op) {
   return fp_fma(ctx, op, fp32_read, fp32_write, fp32_fma, FP32_SIGN_BIT, true,
                 false);
 }
 
-ExecResult exec_fnmadd_s(ExecContext *ctx, const FpFmaOperands *op) {
+TrapResult exec_fnmadd_s(ExecContext *ctx, const FpFmaOperands *op) {
   return fp_fma(ctx, op, fp32_read, fp32_write, fp32_fma, FP32_SIGN_BIT, true,
                 true);
 }
 
-ExecResult exec_fadd_s(ExecContext *ctx, const FpBinaryOperands *op) {
+TrapResult exec_fadd_s(ExecContext *ctx, const FpBinaryOperands *op) {
   return fp_binary(ctx, op, fp32_read, fp32_write, fp32_add);
 }
 
-ExecResult exec_fsub_s(ExecContext *ctx, const FpBinaryOperands *op) {
+TrapResult exec_fsub_s(ExecContext *ctx, const FpBinaryOperands *op) {
   return fp_binary(ctx, op, fp32_read, fp32_write, fp32_sub);
 }
 
-ExecResult exec_fmul_s(ExecContext *ctx, const FpBinaryOperands *op) {
+TrapResult exec_fmul_s(ExecContext *ctx, const FpBinaryOperands *op) {
   return fp_binary(ctx, op, fp32_read, fp32_write, fp32_mul);
 }
 
-ExecResult exec_fdiv_s(ExecContext *ctx, const FpBinaryOperands *op) {
+TrapResult exec_fdiv_s(ExecContext *ctx, const FpBinaryOperands *op) {
   return fp_binary(ctx, op, fp32_read, fp32_write, fp32_div);
 }
 
-ExecResult exec_fsqrt_s(ExecContext *ctx, const FpUnaryOperands *op) {
+TrapResult exec_fsqrt_s(ExecContext *ctx, const FpUnaryOperands *op) {
   return fp_unary(ctx, op, fp32_read, fp32_write, fp32_sqrt);
 }
 
-ExecResult exec_fclass_s(ExecContext *ctx, const FpToGprOperands *op) {
+TrapResult exec_fclass_s(ExecContext *ctx, const FpToGprOperands *op) {
   return fp_classify(ctx, op, fp32_read, fp32_classify);
 }
 
-ExecResult exec_fcvt_l_s(ExecContext *ctx, const FpToIntOperands *op) {
+TrapResult exec_fcvt_l_s(ExecContext *ctx, const FpToIntOperands *op) {
   return fp_to_int(ctx, op, fp32_read, fp32_to_i64, false);
 }
 
-ExecResult exec_fcvt_lu_s(ExecContext *ctx, const FpToIntOperands *op) {
+TrapResult exec_fcvt_lu_s(ExecContext *ctx, const FpToIntOperands *op) {
   return fp_to_int(ctx, op, fp32_read, fp32_to_ui64, false);
 }
 
-ExecResult exec_fcvt_s_l(ExecContext *ctx, const IntToFpOperands *op) {
+TrapResult exec_fcvt_s_l(ExecContext *ctx, const IntToFpOperands *op) {
   return fp_from_int(ctx, op, fp32_write, fp32_from_i64);
 }
 
-ExecResult exec_fcvt_s_lu(ExecContext *ctx, const IntToFpOperands *op) {
+TrapResult exec_fcvt_s_lu(ExecContext *ctx, const IntToFpOperands *op) {
   return fp_from_int(ctx, op, fp32_write, fp32_from_ui64);
 }
 
-ExecResult exec_fcvt_s_w(ExecContext *ctx, const IntToFpOperands *op) {
+TrapResult exec_fcvt_s_w(ExecContext *ctx, const IntToFpOperands *op) {
   return fp_from_int(ctx, op, fp32_write, fp32_from_i32);
 }
 
-ExecResult exec_fcvt_s_wu(ExecContext *ctx, const IntToFpOperands *op) {
+TrapResult exec_fcvt_s_wu(ExecContext *ctx, const IntToFpOperands *op) {
   return fp_from_int(ctx, op, fp32_write, fp32_from_ui32);
 }
 
-ExecResult exec_fcvt_w_s(ExecContext *ctx, const FpToIntOperands *op) {
+TrapResult exec_fcvt_w_s(ExecContext *ctx, const FpToIntOperands *op) {
   return fp_to_int(ctx, op, fp32_read, fp32_to_i32, true);
 }
 
-ExecResult exec_fcvt_wu_s(ExecContext *ctx, const FpToIntOperands *op) {
+TrapResult exec_fcvt_wu_s(ExecContext *ctx, const FpToIntOperands *op) {
   return fp_to_int(ctx, op, fp32_read, fp32_to_ui32, true);
 }
 
-ExecResult exec_feq_s(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_feq_s(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp32_read, fp32_eq);
 }
 
-ExecResult exec_fle_s(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_fle_s(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp32_read, fp32_le);
 }
 
-ExecResult exec_flt_s(ExecContext *ctx, const FpCompareOperands *op) {
+TrapResult exec_flt_s(ExecContext *ctx, const FpCompareOperands *op) {
   return fp_compare(ctx, op, fp32_read, fp32_lt);
 }
 
-ExecResult exec_fmax_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fmax_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp32_minmax(ctx, op, FP_MAX);
 }
 
-ExecResult exec_fmin_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fmin_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp32_minmax(ctx, op, FP_MIN);
 }
 
-ExecResult exec_fmv_w_x(ExecContext *ctx, const GprToFpOperands *op) {
+TrapResult exec_fmv_w_x(ExecContext *ctx, const GprToFpOperands *op) {
   return fp_fmv_from_gpr(ctx, op, fp32_write);
 }
 
-ExecResult exec_fmv_x_w(ExecContext *ctx, const FpToGprOperands *op) {
+TrapResult exec_fmv_x_w(ExecContext *ctx, const FpToGprOperands *op) {
   return fp_fmv_to_gpr(ctx, op, fp32_move_to_x);
 }
 
-ExecResult exec_fsgnj_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fsgnj_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp_sign_inject_exec(ctx, op, fp32_read, fp32_write, FP32_SIGN_BIT,
                              false, false);
 }
 
-ExecResult exec_fsgnjn_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fsgnjn_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp_sign_inject_exec(ctx, op, fp32_read, fp32_write, FP32_SIGN_BIT,
                              true, false);
 }
 
-ExecResult exec_fsgnjx_s(ExecContext *ctx, const FpPairOperands *op) {
+TrapResult exec_fsgnjx_s(ExecContext *ctx, const FpPairOperands *op) {
   return fp_sign_inject_exec(ctx, op, fp32_read, fp32_write, FP32_SIGN_BIT,
                              false, true);
 }

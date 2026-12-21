@@ -6,96 +6,19 @@
 
 #include "csr.h"
 
-#include <autoconf.h>
-
 #include "internal.h"
-
-/* all.def uses these masks and callbacks to initialize csr_map. */
-#include "f/f.h"           // IWYU pragma: keep
-#include "priv-m/masks.h"  // IWYU pragma: keep
-#include "priv-m/priv-m.h" // IWYU pragma: keep
-#include "priv-s/masks.h"  // IWYU pragma: keep
-#include "priv-s/priv-s.h" // IWYU pragma: keep
-#ifdef CONFIG_RV_PMP
-#include "pmp/pmp.h" // IWYU pragma: keep
-#endif
-#ifdef CONFIG_RV_SSCOFPMF
-#include "sscofpmf/sscofpmf.h" // IWYU pragma: keep
-#endif
-#ifdef CONFIG_RV_SSTC
-#include "sstc/sstc.h" // IWYU pragma: keep
-#endif
-#ifdef CONFIG_RV_ZICNTR
-#include "zicntr/zicntr.h" // IWYU pragma: keep
-#endif
-#ifdef CONFIG_RV_ZIHPM
-#include "zihpm/zihpm.h" // IWYU pragma: keep
-#endif
-
-/*
- * One row per CSR. Without callbacks, reads apply read_mask to the
- * stored value (zero if absent) and writes update only write_mask bits.
- * Use callbacks for WARL rules, aliases and side effects that masks cannot
- * express.
- */
-
-static word_t *csr_slot(CpuState *hart, const CsrDesc *csr) {
-  Assert(csr->offset != CSR_NO_FIELD, "CSR %s has no storage", csr->name);
-  return (word_t *)((unsigned char *)&hart->csr + csr->offset);
-}
 
 static inline word_t csr_default_read(CpuState *hart, const CsrDesc *csr) {
   if (csr->offset == CSR_NO_FIELD)
     return 0;
-  return *csr_slot(hart, csr) & csr->read_mask;
+  return *csr_storage(hart, csr) & csr->read_mask;
 }
 
 void csr_default_write(CpuState *hart, const CsrDesc *csr, word_t value) {
   if (csr->offset == CSR_NO_FIELD)
     return;
-  word_t *slot = csr_slot(hart, csr);
-  *slot = (*slot & ~csr->write_mask) | (value & csr->write_mask);
-}
-
-static void csr_write_tvec(CpuState *hart, const CsrDesc *csr, word_t value) {
-  word_t mode = value & 3;
-  if (mode > 1)
-    mode = *csr_slot(hart, csr) & 3;
-  *csr_slot(hart, csr) = (value & ~3ull) | mode;
-}
-
-/* The cause is an encoding, not a bit set. Invalid values preserve both fields
- * without trapping. */
-void csr_write_cause(CpuState *hart, const CsrDesc *csr, word_t value,
-                     word_t exc_mask, word_t intr_mask) {
-  const bool interrupt = (value & MCAUSE_INTERRUPT) != 0;
-  const word_t code = value & MCAUSE_CODE;
-  const word_t mask = interrupt ? intr_mask : exc_mask;
-  if (code >= 64 || ((mask >> code) & 1) == 0)
-    return;
-  *csr_slot(hart, csr) = (interrupt ? MCAUSE_INTERRUPT : 0) | code;
-}
-
-#define CSR(id, number, field, rmask, wmask, ...)                              \
-  [number] = &(const CsrDesc){.name = #id,                                     \
-                              .addr = number,                                  \
-                              .offset = field,                                 \
-                              .read_mask = rmask,                              \
-                              .write_mask = wmask,                             \
-                              __VA_ARGS__},
-
-static const CsrDesc *const csr_map[4096] = {
-#include "all.def"
-};
-#undef CSR
-
-void csr_init(CpuState *hart) {
-  Assert(hart != NULL, "csr_init: missing hart");
-  for (word_t addr = 0; addr < ARRLEN(csr_map); addr++) {
-    const CsrDesc *csr = csr_map[addr];
-    if (csr != NULL && csr->init != NULL)
-      csr->init(hart, csr);
-  }
+  word_t *storage = csr_storage(hart, csr);
+  *storage = (*storage & ~csr->write_mask) | (value & csr->write_mask);
 }
 
 /* Check the entire operation before a read can have any side effects. */
@@ -128,7 +51,8 @@ bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
     if (op == kCsrRead)
       return true;
     if (op == kCsrSet || op == kCsrClear) {
-      const word_t base = csr->rmw_from_storage ? *csr_slot(hart, csr) : *old;
+      const word_t base =
+          csr->rmw_from_storage ? *csr_storage(hart, csr) : *old;
       value = op == kCsrSet ? base | src : base & ~src;
     }
   }

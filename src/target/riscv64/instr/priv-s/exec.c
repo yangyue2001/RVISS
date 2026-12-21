@@ -12,11 +12,11 @@
 #include "priv-s.def"
 #undef INSTR
 
-ExecResult exec_sret(ExecContext *ctx) {
+TrapResult exec_sret(ExecContext *ctx) {
   CpuState *hart = ctx->hart;
   if (hart->priv < PRV_S ||
       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_TSR) != 0)) {
-    return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
+    return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
   }
 
   word_t status = hart->csr.mstatus;
@@ -26,15 +26,15 @@ ExecResult exec_sret(ExecContext *ctx) {
   hart->csr.mstatus = status;
   hart->priv = previous;
   ctx->next_pc = vaddr_from_bits(hart->csr.sepc);
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_sfence_vma(ExecContext *ctx) {
+TrapResult exec_sfence_vma(ExecContext *ctx) {
   const CpuState *hart = ctx->hart;
   if (hart->priv < PRV_S ||
       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_TVM) != 0)) {
-    return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
+    return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
   }
   /* Each access walks the page tables, so there is no cache to invalidate. */
-  return exec_ok();
+  return trap_none();
 }

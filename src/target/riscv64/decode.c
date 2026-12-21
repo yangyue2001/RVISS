@@ -39,21 +39,21 @@ typedef struct {
   static inline bool unpack_##d(uint32_t i, ExecOperands *op) {                \
     return decode_##d(i, &op->field);                                          \
   }                                                                            \
-  static inline ExecResult call_##d(Exec_##d *fn, ExecContext *ctx,            \
+  static inline TrapResult call_##d(Exec_##d *fn, ExecContext *ctx,            \
                                     const ExecOperands *op) {                  \
     return fn(ctx, &op->field);                                                \
   }
 #include "instr/formats.def"
 #undef FORMAT
 
-static inline ExecResult call_NONE(Exec_NONE *fn, ExecContext *ctx,
+static inline TrapResult call_NONE(Exec_NONE *fn, ExecContext *ctx,
                                    const ExecOperands *op) {
   (void)op;
   return fn(ctx);
 }
 
 #define INSTR(n, p, d, e)                                                      \
-  static ExecResult run_##n(ExecContext *ctx, const ExecOperands *op) {        \
+  static TrapResult run_##n(ExecContext *ctx, const ExecOperands *op) {        \
     return call_##d(exec_##e, ctx, op);                                        \
   }
 #include "instr/all.def"
@@ -158,7 +158,6 @@ void riscv_decode_init(void) {
 bool riscv_decode(uint32_t instr, Decode *s) {
   Assert(decode_index_ready, "riscv_decode_init() was not called");
   Assert(s != NULL, "riscv_decode: missing result buffer");
-  *s = (Decode){0};
   const unsigned row = opcode_row(instr);
   const unsigned funct3 = (instr >> funct3_shift(row)) & 7;
   const DecodeBucket *bucket = &buckets[row][funct3];

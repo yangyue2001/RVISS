@@ -10,14 +10,16 @@
 #include "zicond.def"
 #undef INSTR
 
-ExecResult exec_czero_eqz(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_czero_eqz(ExecContext *ctx, const ROperands *op) {
   word_t value =
       gpr_read(ctx->hart, op->rs2) == 0 ? 0 : gpr_read(ctx->hart, op->rs1);
-  return exec_write_gpr(ctx, op->rd, value);
+  gpr_write(ctx->hart, op->rd, value);
+  return trap_none();
 }
 
-ExecResult exec_czero_nez(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_czero_nez(ExecContext *ctx, const ROperands *op) {
   word_t value =
       gpr_read(ctx->hart, op->rs2) != 0 ? 0 : gpr_read(ctx->hart, op->rs1);
-  return exec_write_gpr(ctx, op->rd, value);
+  gpr_write(ctx->hart, op->rd, value);
+  return trap_none();
 }

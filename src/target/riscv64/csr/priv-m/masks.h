@@ -21,6 +21,9 @@
   (MISA_MXL_64 | MISA_I | MISA_M | MISA_A | MISA_F | MISA_D | MISA_C |         \
    MISA_S | MISA_U | MISA_B_MASK)
 
+/* MPP=U, FS/VS/XS=Off. UXL and SXL are fixed at 64. */
+#define MSTATUS_RESET (MSTATUS_UXL_64 | MSTATUS_SXL_64)
+
 /* Bits of mstatus writable through sstatus. */
 #define MSTATUS_S_WRITE_MASK                                                   \
   (MSTATUS_SIE | MSTATUS_SPIE | MSTATUS_SPP | MSTATUS_FS | MSTATUS_SUM |       \

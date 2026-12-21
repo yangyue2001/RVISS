@@ -7,9 +7,9 @@
 #ifndef RVISS_RISCV64_EXEC_TYPES_H
 #define RVISS_RISCV64_EXEC_TYPES_H
 
+#include "trap.h" // IWYU pragma: export
 #include <common.h>
 #include <cpu/cpu.h>
-#include <trap.h>
 
 /* Context for one decoded instruction. Helpers may update hart state directly,
  * but stage the next PC here; the execution boundary commits it only on
@@ -23,39 +23,13 @@ typedef struct {
   uint32_t count_mask; /* Pre-instruction enables, minus explicit writes. */
 } ExecContext;
 
-typedef struct {
-  bool exception;
-  word_t tval;
-  Exception cause;
-} ExecResult;
-
 static inline void gpr_write(CpuState *hart, uint8_t rd, word_t value) {
   if (rd != 0)
     hart->gpr[rd] = value;
 }
 
-static inline word_t gpr_read(CpuState *hart, uint8_t rs) {
+static inline word_t gpr_read(const CpuState *hart, uint8_t rs) {
   return (rs == 0) ? 0 : hart->gpr[rs];
-}
-
-static inline ExecResult exec_ok(void) {
-  return (ExecResult){
-      .exception = false,
-  };
-}
-
-static inline ExecResult exec_write_gpr(ExecContext *ctx, uint8_t rd,
-                                        word_t value) {
-  gpr_write(ctx->hart, rd, value);
-  return exec_ok();
-}
-
-static inline ExecResult exec_trap(Exception cause, word_t tval) {
-  return (ExecResult){
-      .exception = true,
-      .tval = tval,
-      .cause = cause,
-  };
 }
 
 // Return status with xIE <- xPIE and xPIE <- 1.

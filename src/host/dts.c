@@ -33,15 +33,16 @@ static void print_cpu(uint32_t timebase_hz) {
          "      reg = <0>;\n"
          "      status = \"okay\";\n",
          timebase_hz);
-  puts("      riscv,isa-base = \"rv64i\";");
-  fputs("      riscv,isa-extensions = \"i\", \"m\", \"a\", \"f\", \"d\", \"c\"",
-        stdout);
+  printf("      riscv,isa-base = \"rv64%s\";\n", features.extensions[0]);
+  fputs("      riscv,isa-extensions = ", stdout);
   for (size_t i = 0; i < features.extension_count; i++)
-    printf(", \"%s\"", features.extensions[i]);
+    printf("%s\"%s\"", i ? ", " : "", features.extensions[i]);
   puts(";");
-  fputs("      riscv,isa = \"rv64imafdc", stdout);
-  for (size_t i = 0; i < features.extension_count; i++)
-    printf("_%s", features.extensions[i]);
+  fputs("      riscv,isa = \"rv64", stdout);
+  for (size_t i = 0; i < features.extension_count; i++) {
+    const char *ext = features.extensions[i];
+    printf("%s%s", ext[1] ? "_" : "", ext);
+  }
   puts("\";");
   for (size_t i = 0; i < features.extension_count; i++) {
     const char *ext = features.extensions[i];

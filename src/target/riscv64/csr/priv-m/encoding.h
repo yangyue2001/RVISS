@@ -27,10 +27,14 @@
 #define MSTATUS_SPP (1ull << 8)  /* privilege before S-mode trap: 0=U, 1=S */
 #define MSTATUS_VS (3ull << 9)   /* vector unit state */
 #define MSTATUS_VS_DIRTY (3ull << 9)    /* dirty */
-#define MSTATUS_MPP (3ull << 11)        /* privilege before M-mode trap */
-#define MSTATUS_MPP_U (0ull << 11)      /* U-mode */
-#define MSTATUS_MPP_S (1ull << 11)      /* S-mode */
-#define MSTATUS_MPP_M (3ull << 11)      /* M-mode */
+/* Privilege before an M-mode trap. */
+#define MSTATUS_MPP_LOW 11
+#define MSTATUS_MPP_HIGH 12
+#define MSTATUS_MPP (3ull << MSTATUS_MPP_LOW)
+#define MSTATUS_MPP_U (0ull << MSTATUS_MPP_LOW)
+#define MSTATUS_MPP_S (1ull << MSTATUS_MPP_LOW)
+#define MSTATUS_MPP_RESERVED (2ull << MSTATUS_MPP_LOW)
+#define MSTATUS_MPP_M (3ull << MSTATUS_MPP_LOW)
 #define MSTATUS_FS (3ull << 13)         /* FP unit state */
 #define MSTATUS_FS_OFF (0ull << 13)     /* off */
 #define MSTATUS_FS_INITIAL (1ull << 13) /* initial */
@@ -49,8 +53,6 @@
 #define MSTATUS_SXL (3ull << 34)    /* S-mode XLEN encoding */
 #define MSTATUS_SXL_64 (2ull << 34) /* XLEN = 64 */
 #define MSTATUS_SD (1ull << 63)     /* FS/VS/XS dirty, read-only */
-#define MSTATUS_MPP_HIGH 12
-#define MSTATUS_MPP_LOW 11
 
 /* mie, mip and mideleg use the same interrupt bit positions. */
 #define MIP_SSIP (1ull << 1)  /* S-mode software interrupt pending */

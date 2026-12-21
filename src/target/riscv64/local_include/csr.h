@@ -7,7 +7,6 @@
 #ifndef RVISS_RISCV64_CSR_H
 #define RVISS_RISCV64_CSR_H
 
-#include <autoconf.h>
 #include <common.h>
 #include <cpu/cpu.h>
 
@@ -19,16 +18,13 @@ typedef enum {
   kCsrClear,
 } CsrOp;
 
-/* Only kCsrWrite skips the read and permits a NULL old value.
+/* old receives the architectural value before the write, even when set/clear
+ * uses raw storage. Only kCsrWrite skips the read and permits old == NULL.
  * An illegal access returns false before any read or write side effects. */
 bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
                 word_t *old);
 
-/* Initialize implemented CSRs that have an init callback. */
-void csr_init(CpuState *hart);
-
-#ifdef CONFIG_RV_ZIHPM
-void csr_count_hpm(CpuState *hart, uint32_t active);
-#endif
+/* Apply nonzero reset values after cpu_reset clears the hart. */
+void csr_init(CpuState *hart, word_t hart_id);
 
 #endif /* RVISS_RISCV64_CSR_H */

@@ -5,7 +5,6 @@
  */
 
 #include "pmp.h"
-#include "csr/pmp/encoding.h"
 
 /*
  * 16 entries, 4-byte granularity, OFF/TOR/NA4/NAPOT.
@@ -21,15 +20,11 @@ _Static_assert(((UINT64_C(1) << PMP_ADDR_BITS) - 1) == PMPADDR_ADDR_RV64,
 _Static_assert((unsigned)CPU_PMP_ENTRIES <= (unsigned)PMP_ADDR_CSR_COUNT,
                "PMP entry count");
 
-static unsigned pmp_permission(MemAccessType type) {
-  if (type == kMemIFetch)
-    return PMP_EXEC;
-  return type == kMemWrite ? PMP_WRITE : PMP_READ;
-}
-
 bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
-                     MemAccessType type, Priv privilege) {
+                     unsigned permissions, Priv privilege) {
   Assert(pmp != NULL, "riscv_pmp_check: missing PMP state");
+  Assert(permissions && !(permissions & ~(PMP_READ | PMP_WRITE | PMP_EXEC)),
+         "invalid PMP permissions");
   if (!pmp_span_valid(addr, len))
     return false;
 
@@ -62,7 +57,7 @@ bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
       return false;
     if (privilege == PRV_M && (cfg & PMP_LOCK) == 0)
       return true;
-    return (cfg & pmp_permission(type)) != 0;
+    return (cfg & permissions) == permissions;
   }
   return privilege == PRV_M;
 }

@@ -39,7 +39,7 @@ typedef union {
   FpStoreOperands fp_store;
 } ExecOperands;
 
-typedef ExecResult (*EHelper)(ExecContext *ctx, const ExecOperands *operands);
+typedef TrapResult (*EHelper)(ExecContext *ctx, const ExecOperands *operands);
 
 typedef struct {
   EHelper exec;
@@ -48,7 +48,8 @@ typedef struct {
 
 /* Idempotent across resets. Call before the first decode. */
 void riscv_decode_init(void);
-/* Decode a raw 16- or 32-bit instruction. False means illegal instruction. */
+/* Only use the result on success. The decoder initializes the selected
+ * operand member; NONE handlers never read the union. */
 bool riscv_decode(uint32_t instr, Decode *s);
 
 #endif /* RVISS_RISCV64_DECODE_H */

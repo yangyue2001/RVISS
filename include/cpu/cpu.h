@@ -45,15 +45,13 @@ typedef struct {
 enum { CPU_CACHE_BLOCK_BYTES = 64 };
 
 typedef struct {
-  unsigned max_paging_bits; /* Highest supported VA width: 39 or 48. */
-  bool zicntr;
-  const char *const *extensions; /* Static multi-letter ISA names. */
+  unsigned max_paging_bits;      /* Highest supported VA width: 39 or 48. */
+  const char *const *extensions; /* Static ISA names, base first (i). */
   size_t extension_count;
 } CpuFeatures;
 
-/* Implemented in src/target/riscv64/cpu.c. */
 CpuFeatures cpu_features(void);
-void cpu_reset(CpuState *hart, vaddr_t reset_pc);
+void cpu_reset(CpuState *hart, word_t hart_id, vaddr_t reset_pc);
 const char *cpu_priv_name(Priv priv);
 
 #endif /* RVISS_CPU_CPU_H */

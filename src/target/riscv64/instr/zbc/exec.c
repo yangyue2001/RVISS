@@ -11,7 +11,7 @@
 #undef INSTR
 
 /* Keep the full GF(2) product so each instruction can select its 64 bits. */
-static ExecResult carryless_multiply(ExecContext *ctx, const ROperands *op,
+static TrapResult carryless_multiply(ExecContext *ctx, const ROperands *op,
                                      unsigned shift) {
   unsigned __int128 multiplicand = gpr_read(ctx->hart, op->rs1);
   word_t multiplier = gpr_read(ctx->hart, op->rs2);
@@ -23,15 +23,15 @@ static ExecResult carryless_multiply(ExecContext *ctx, const ROperands *op,
     multiplier >>= 1;
   }
   gpr_write(ctx->hart, op->rd, (word_t)(product >> shift));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_clmul(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_clmul(ExecContext *ctx, const ROperands *op) {
   return carryless_multiply(ctx, op, 0);
 }
-ExecResult exec_clmulr(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_clmulr(ExecContext *ctx, const ROperands *op) {
   return carryless_multiply(ctx, op, 63);
 }
-ExecResult exec_clmulh(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_clmulh(ExecContext *ctx, const ROperands *op) {
   return carryless_multiply(ctx, op, 64);
 }

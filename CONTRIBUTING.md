@@ -109,16 +109,24 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   Machine 把 RAM 映射为 `PMA_MEMORY`，把外设寄存器映射为 `PMA_MMIO`，释放前先解除映射。
   [镜像装载器](src/host/image.c) 通过 `machine_ram_ptr(addr, len)` 校验整段地址属于板上 RAM。
   [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
-  [`riscv_vaddr_access()`](src/target/riscv64/mmu/access.c) 负责取指和普通读写，
-  每段调用一次 `riscv_access_prepare()` 做地址翻译和 PBMT、PMP、PMA 检查。
+  [取指](src/target/riscv64/fetch.c) 为每条指令新建 `FetchCursor`，调用
+  `riscv_ifetch16()` 取低半字，只有需要高半字时才再调用一次。
+  [访存层](src/target/riscv64/mmu/access.c) 在同一页内复用本次翻译，跨页则重新翻译。
+  两次读取分别检查 PMP 和物理区域，第二次故障时以 `pc + 2` 报告故障地址。
+  普通数据读写通过 `riscv_load()` 和 `riscv_store()` 进入私有的 `riscv_vaddr_access()`。
+  它负责按长度和对齐策略组织传输，与取指共用地址翻译和权限检查。
   只有分页时跨 4 KiB 边界的非对齐读写才分成两段，两段检查均通过后才传输数据。
   两段都按原指令的非对齐属性检查，即使某一段本身对齐。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
+  取指和指令执行用 [TrapResult](src/target/riscv64/local_include/trap.h) 报告同步异常。
+  `riscv_step()` 统一处理陷阱入口；只有正常退休才提交下一条 PC 和计数器增量。
   [StepResult](include/cpu/step.h) 只区分退休、同步异常、WFI 等待和唤醒后直接进入中断。
+  WFI 根据 `mie & mip` 唤醒；能否进入中断还取决于当前特权级、全局使能和委托。
   退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
 - [Zicsr](src/target/riscv64/instr/zicsr/exec.c) 根据指令编码决定读写意图，调用
   [csr_access](src/target/riscv64/local_include/csr.h)，成功后才写回目的寄存器。
   权限检查、别名和读改写行为由 [CSR 模块](src/target/riscv64/csr/csr.c) 处理。
+  [计数器](src/target/riscv64/csr/counters.h) 在执行前采样使能，退休时跳过本条指令显式写入的计数器。
 
 [源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
 Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设备类型时，
@@ -138,18 +146,21 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
   Bare 和 Sv39 固定支持，Sv48 可选。`satp` 写入和页表遍历共用
   [模式判定](src/target/riscv64/local_include/mmu.h)。
 
-各模块共享构建目录的 `autoconf.h`。Host 导出设备树时通过
-[`cpu_features()`](include/cpu/cpu.h) 查询 CPU 能力。需要公布的扩展在
-[cpu.c](src/target/riscv64/cpu.c) 登记。平台预设放在根 [Kconfig](Kconfig)。
+各模块共享构建目录的 `autoconf.h`。Host 仅在导出设备树时通过
+[`cpu_features()`](src/target/riscv64/features.c) 查询构建支持的 ISA 和最高分页模式。
+需要公布的扩展在 [extensions.def](src/target/riscv64/extensions.def) 中用对应的
+`CONFIG_RV_*` 宏控制，按基础 ISA、单字母、多字母的顺序排列。B 公布为 Zba、Zbb、Zbs，
+Sv48 由 `mmu-type` 表示。平台预设放在根 [Kconfig](Kconfig)。
 
 例如 `RV_ZICBOZ` 同时启用 [CBO 译码](src/target/riscv64/instr/cbo/cbo.def)
 和 [envcfg 的 CBZE 位](src/target/riscv64/csr/priv-m/masks.h)。
 CSR 层处理字段的读写约束。[CBO 执行层](src/target/riscv64/instr/cbo/exec.c)
 检查指令权限、计算块首地址、转换异常，并在检查通过后执行清零。
-CBO、LR/SC、AMO 和 AMOCAS 直接调用与普通访存相同的
+CBO、LR/SC、AMO 和 AMOCAS 调用
 [`riscv_access_prepare()`](src/target/riscv64/local_include/access.h) 准备一个自然对齐的目标。
-该接口成功时填入仅供本条指令使用的
-`MemTarget`；页表遍历可以读取 PTE，准备阶段不读写目标数据。
+该接口复用 `mmu_prepare_span()`，AMO 和 AMOCAS 只匹配一次目标 PMP 条目，同时要求读写权限。
+接口返回 `TrapResult`，成功时才填入仅供本条指令使用的 `MemTarget`。
+页表遍历可以读取 PTE，准备阶段不读写目标数据。
 `RV_HAS_CBO` 只控制共享指令实现的编译。`senvcfg` 固定存在，字段由各自的扩展控制。
 Zihpm 的事件选择器必须通过 `csr_access` 写入，写回调会同步更新各特权级的计数掩码。
 
@@ -168,28 +179,37 @@ Zihpm 的事件选择器必须通过 `csr_access` 写入，写回调会同步更
 CSR_RW(mscratch, 0x340)
 CSR_MASKED(medeleg, 0x302, MEDELEG_MASK)
 CSR_REG(stimecmp, 0x14D, ~0ull, ~0ull, .check = csr_check_stimecmp)
+CSR_CUSTOM(time, 0xC01, csr_read_time, .check = csr_check_counter)
 ```
 
 [all.def](src/target/riscv64/csr/all.def) 由两处展开：[addr.h](src/target/riscv64/csr/addr.h)
-定义全部编号常量，`csr.c` 只注册当前配置支持的访问行为。若该编号曾在 `addr.h`
-中作为未实现项列出，移到清单时删除原枚举项。
+生成清单中的全部编号常量，[table.c](src/target/riscv64/csr/table.c) 在编译期检查所有扩展
+的编号是否重复，只注册当前配置支持的访问行为。
+M/S 共享的 WARL 规则放在 [priv.c](src/target/riscv64/csr/priv.c)。
+Machine 调用 `cpu_reset(hart, hart_id, reset_pc)`。CPU 清零 hart 后，由 `csr_init` 设置
+`mhartid` 和 `mstatus` 的复位值。
 
 - 只有独立存储才在 [CsrState](include/cpu/csr_state.h) 中声明字段。全位可读写用
   `CSR_RW`，读写掩码相同用 `CSR_MASKED`，掩码不同或需要回调时用 `CSR_REG`。
-  共享字段用 `CSR_ALIAS`，如 `sstatus` 复用 `mstatus`。按需指定 `.check`、`.read`、
-  `.write` 和 `.init`。例如 `mip` 还指定 `.rmw_from_storage = true`，使外部中断
-  信号对读取可见，但不会因 CSRRS 或 CSRRC 写回软件状态。
+  共享字段用 `CSR_ALIAS`，如 `sstatus` 复用 `mstatus`。这些宏绑定的字段必须是
+  `word_t` 或其别名 `reg_t`，编译时检查类型。按需指定 `.check`、`.read` 和 `.write`。
+  [`csr_storage()`](src/target/riscv64/csr/internal.h) 返回底层存储地址，别名可以共享同一地址。
+  读回调返回指令可见的值，例如 `mstatus` 和 `sstatus` 在读取时根据 FS、VS、XS 计算 SD。
+  写回调负责字段约束和副作用。自定义回调替代对应的默认操作，需自行处理掩码或复用 `csr_default_write`。
+- 完全由回调处理的寄存器用 `CSR_CUSTOM`，第三个参数必须是读取函数名。
+  例如 `time` 来自 hart 输入，`frm` 的回调负责提取和更新 `fcsr` 中的字段。
+  写入通过权限检查后，若没有指定 `.write`，则忽略写入。
+- CSRRS、CSRRC 及其立即数形式默认对读取值置位或清位。只有 `mip` 设置了
+  `.rmw_from_storage = true`，以软件存储值为基础修改，避免把外部中断信号写回。
+  返回给 rd 的 SEIP 仍是软件位与 PLIC 输入的逻辑或。
 - 在 `all.def` 里用 `#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_XXX)`
   包含可选扩展清单。需要回调时，在
-  [csr.c](src/target/riscv64/csr/csr.c) 引入声明，在
+  [table.c](src/target/riscv64/csr/table.c) 引入声明，在
   [csr/meson.build](src/target/riscv64/csr/meson.build) 里用同一开关选择实现文件。
-  例如 Zicntr 的 `cycle`、`instret` 复用机器计数器，`time` 来自 hart 输入，
-  这三个编号都无需新增存储。关闭 Zicntr 时，机器计数器仍可用。
+  例如 Zicntr 的 `cycle`、`instret` 复用机器计数器。关闭 Zicntr 时，机器计数器仍可用。
 - 仅扩展独占的状态按组编译。例如 `CONFIG_RV_PMP` 控制整个 `PmpState pmp`
   成员和对应的 CSR 回调。关闭时保留读零、写忽略的注册项。由于 `CpuState`
   布局随配置变化，使用该类型的代码须与核心库使用同一份 `autoconf.h`。
-- 由回调计算的值（如 `time`）使用 `CSR_NO_FIELD`。PMP 的两种配置共用
-  [pmp.def](src/target/riscv64/csr/pmp/pmp.def) 中的编号。
 - 未注册的编号触发非法指令。仅在明确需要读零、忽略写入的占位行为时使用
   `CSR_RAZ_WI`，仍会检查特权级和只读编码。
 

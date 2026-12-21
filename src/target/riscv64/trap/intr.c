@@ -40,9 +40,7 @@ static const int intr_priority[] = {
 #endif
 };
 
-word_t riscv_query_intr(const CpuState *hart) {
-  const word_t pending =
-      cpu_read_mip(hart) & hart->csr.mie; // Enabled pending interrupts
+word_t riscv_query_intr(const CpuState *hart, word_t pending) {
   word_t eligible = 0;
   if (hart->priv < PRV_M ||
       (hart->priv == PRV_M && (hart->csr.mstatus & MSTATUS_MIE))) // M-mode
@@ -53,6 +51,9 @@ word_t riscv_query_intr(const CpuState *hart) {
        (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_SIE)))) // S-mode
     eligible = pending & hart->csr.mideleg;
 
+  if (!eligible)
+    return 0;
+
   for (size_t i = 0; i < ARRLEN(intr_priority); i++) {
     const int line = intr_priority[i];
     if (eligible & (1ull << line))
@@ -60,8 +61,4 @@ word_t riscv_query_intr(const CpuState *hart) {
   }
 
   return 0;
-}
-
-bool riscv_wait_resume(const CpuState *hart) {
-  return (cpu_read_mip(hart) & hart->csr.mie) != 0;
 }

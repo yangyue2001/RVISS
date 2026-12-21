@@ -12,53 +12,53 @@
 
 static word_t bit_mask(word_t index) { return UINT64_C(1) << (index & 63); }
 
-ExecResult exec_bclr(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_bclr(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) &
                 ~bit_mask(gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_bclri(ExecContext *ctx, const BitIndexOperands *op) {
+TrapResult exec_bclri(ExecContext *ctx, const BitIndexOperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) & ~bit_mask(op->index));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_binv(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_binv(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) ^
                 bit_mask(gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_binvi(ExecContext *ctx, const BitIndexOperands *op) {
+TrapResult exec_binvi(ExecContext *ctx, const BitIndexOperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) ^ bit_mask(op->index));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_bset(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_bset(ExecContext *ctx, const ROperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) |
                 bit_mask(gpr_read(ctx->hart, op->rs2)));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_bseti(ExecContext *ctx, const BitIndexOperands *op) {
+TrapResult exec_bseti(ExecContext *ctx, const BitIndexOperands *op) {
   gpr_write(ctx->hart, op->rd,
             gpr_read(ctx->hart, op->rs1) | bit_mask(op->index));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_bext(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_bext(ExecContext *ctx, const ROperands *op) {
   gpr_write(
       ctx->hart, op->rd,
       BIT(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2) & 63));
-  return exec_ok();
+  return trap_none();
 }
 
-ExecResult exec_bexti(ExecContext *ctx, const BitIndexOperands *op) {
+TrapResult exec_bexti(ExecContext *ctx, const BitIndexOperands *op) {
   gpr_write(ctx->hart, op->rd, BIT(gpr_read(ctx->hart, op->rs1), op->index));
-  return exec_ok();
+  return trap_none();
 }

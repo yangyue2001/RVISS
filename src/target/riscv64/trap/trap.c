@@ -36,7 +36,7 @@ vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
     hart->csr.mcause = cause;
     hart->csr.mtval = tval;
     status = (status & ~(MSTATUS_MPP | MSTATUS_MPIE)) |
-             ((word_t)hart->priv << 11) |
+             ((word_t)hart->priv << MSTATUS_MPP_LOW) |
              ((status & MSTATUS_MIE) ? MSTATUS_MPIE : 0);
     status &= ~MSTATUS_MIE;
     vector = hart->csr.mtvec;

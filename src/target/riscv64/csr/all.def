@@ -1,11 +1,16 @@
-/* Each CSR supplies id, number, offset and masks. Optional named fields
- * override the default behavior. addr.h only needs the first two arguments. */
+/* csr_storage() accesses the backing field through a word_t pointer. */
+#define CSR_OFFSET(field) \
+  _Generic(&((CsrState *)0)->field, word_t *: offsetof(CsrState, field))
+
 #define CSR_RW(id, number) CSR_MASKED(id, number, ~0ull)
 #define CSR_MASKED(id, number, mask) CSR_REG(id, number, mask, mask)
 #define CSR_REG(id, number, ...) CSR_ALIAS(id, number, id, __VA_ARGS__)
-#define CSR_ALIAS(id, number, field, ...) \
-  CSR(id, number, offsetof(CsrState, field), __VA_ARGS__)
-#define CSR_RAZ_WI(id, number) CSR(id, number, CSR_NO_FIELD, 0, 0)
+#define CSR_ALIAS(id, number, field, rmask, wmask, ...) \
+  CSR(id, number, .offset = CSR_OFFSET(field), \
+      .read_mask = rmask, .write_mask = wmask, __VA_ARGS__)
+#define CSR_CUSTOM(id, number, reader, ...) \
+  CSR(id, number, .offset = CSR_NO_FIELD, .read = &(reader), __VA_ARGS__)
+#define CSR_RAZ_WI(id, number) CSR(id, number, .offset = CSR_NO_FIELD)
 
 #include "priv-m/priv-m.def"
 #include "priv-s/priv-s.def"
@@ -26,7 +31,9 @@
 #endif
 
 #undef CSR_RAZ_WI
+#undef CSR_CUSTOM
 #undef CSR_ALIAS
 #undef CSR_REG
 #undef CSR_MASKED
 #undef CSR_RW
+#undef CSR_OFFSET

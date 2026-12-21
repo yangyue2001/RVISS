@@ -7,8 +7,8 @@
 #include "zihpm.h"
 #include <autoconf.h>
 
-#include "csr.h"
 #include "csr/addr.h"
+#include "csr/counters.h"
 #ifdef CONFIG_RV_SSCOFPMF
 #include "csr/sscofpmf/sscofpmf.h"
 #endif

@@ -16,9 +16,10 @@ void csr_hpm_overflow(CsrState *csr, unsigned index) {
 }
 
 word_t csr_read_scountovf(CpuState *hart, const CsrDesc *csr) {
+  (void)csr;
   word_t flags = 0;
   for (unsigned i = 0; i < CPU_HPM_COUNT; i++)
     if (hart->csr.hpm.event[i] & HPM_OF)
       flags |= 1ull << (i + CPU_HPM_FIRST);
-  return flags & (hart->priv == PRV_M ? csr->read_mask : hart->csr.mcounteren);
+  return hart->priv == PRV_M ? flags : flags & hart->csr.mcounteren;
 }

@@ -32,7 +32,7 @@ static word_t pte_ppn(word_t pte) {
 static bool read_pte(const PmpState *pmp, paddr_t addr, word_t *value) {
   MemTarget target;
   uint8_t bytes[RISCV_PTE_BYTES];
-  if (!riscv_pmp_check(pmp, addr, sizeof(bytes), kMemRead, PRV_S) ||
+  if (!riscv_pmp_check(pmp, addr, sizeof(bytes), PMP_READ, PRV_S) ||
       !paddr_prepare(addr, sizeof(bytes), &target) ||
       target.region->pma != PMA_MEMORY || !mem_target_read(&target, bytes))
     return false;

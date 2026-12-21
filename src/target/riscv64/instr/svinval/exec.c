@@ -12,8 +12,8 @@
 
 /* Memory accesses run in order. Svinval ordering instructions only check
  * privilege. */
-ExecResult exec_svinval_order(ExecContext *ctx) {
+TrapResult exec_svinval_order(ExecContext *ctx) {
   if (ctx->hart->priv < PRV_S)
-    return exec_trap(EXCP_ILLEGAL_INST, ctx->raw_instr);
-  return exec_ok();
+    return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
+  return trap_none();
 }

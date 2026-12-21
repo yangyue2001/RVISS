@@ -12,18 +12,18 @@
 enum { BITS_PER_BYTE = 8, PMP_CFG_BYTES = 8 };
 
 /* RV64 pmpcfg CSRs are two addresses apart and pack eight entries each. */
-static unsigned pmp_cfg_index(word_t addr) {
-  return (unsigned)(addr - CSR_pmpcfg0) * (PMP_CFG_BYTES / 2);
+static unsigned pmp_cfg_index(uint16_t addr) {
+  Assert(addr >= CSR_pmpcfg0 && addr <= CSR_pmpcfg14 && !(addr & 1),
+         "Invalid pmpcfg descriptor: 0x%x", addr);
+  return (unsigned)(addr - CSR_pmpcfg0) / 2 * PMP_CFG_BYTES;
 }
 
 word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
-  const word_t addr = csr->addr;
+  const uint16_t addr = csr->addr;
   if (addr >= CSR_pmpaddr0) {
     unsigned index = (unsigned)(addr - CSR_pmpaddr0);
     return index < CPU_PMP_ENTRIES ? hart->csr.pmp.pmpaddr[index] : 0;
   }
-  if ((addr & 1) != 0 || addr < CSR_pmpcfg0)
-    return 0;
   unsigned first = pmp_cfg_index(addr);
   word_t value = 0;
   for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < CPU_PMP_ENTRIES; i++) {
@@ -33,7 +33,7 @@ word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
 }
 
 void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
-  const word_t addr = csr->addr;
+  const uint16_t addr = csr->addr;
   if (addr >= CSR_pmpaddr0) {
     unsigned index = (unsigned)(addr - CSR_pmpaddr0);
     if (index >= CPU_PMP_ENTRIES ||
@@ -49,8 +49,6 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
     hart->csr.pmp.pmpaddr[index] = value & PMPADDR_ADDR_RV64;
     return;
   }
-  if ((addr & 1) != 0 || addr < CSR_pmpcfg0)
-    return;
   unsigned first = pmp_cfg_index(addr);
   word_t keep = PMP_READ | PMP_WRITE | PMP_EXEC | PMP_AMATCH | PMP_LOCK;
   for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < CPU_PMP_ENTRIES; i++) {

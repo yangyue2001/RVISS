@@ -4,6 +4,8 @@
 
 riscv.add(files(
   'csr.c',
+  'table.c',
+  'priv.c',
   'f/f.c',
   'priv-m/priv-m.c',
   'priv-s/priv-s.c',

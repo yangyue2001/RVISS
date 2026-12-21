@@ -11,9 +11,9 @@
 #include "operand_types.h" // IWYU pragma: export
 #include <autoconf.h>
 
-typedef ExecResult Exec_NONE(ExecContext *);
+typedef TrapResult Exec_NONE(ExecContext *);
 #define FORMAT(d, type, field)                                                 \
-  typedef ExecResult Exec_##d(ExecContext *, const type *);
+  typedef TrapResult Exec_##d(ExecContext *, const type *);
 #include "formats.def"
 #undef FORMAT
 

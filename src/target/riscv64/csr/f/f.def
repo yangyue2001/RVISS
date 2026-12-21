@@ -1,7 +1,6 @@
 /* F defines the floating-point environment. fflags and frm share fcsr. */
 CSR_ALIAS(fflags, 0x001, fcsr, FFLAGS_READ_MASK, FFLAGS_WRITE_MASK,
         .check = csr_check_fp, .write = csr_write_fp)
-CSR_ALIAS(frm, 0x002, fcsr, FRM_READ_MASK, FRM_WRITE_MASK,
-        .check = csr_check_fp, .read = csr_read_frm, .write = csr_write_frm)
+CSR_CUSTOM(frm, 0x002, csr_read_frm, .check = csr_check_fp, .write = csr_write_frm)
 CSR_REG(fcsr, 0x003, FCSR_READ_MASK, FCSR_WRITE_MASK,
         .check = csr_check_fp, .write = csr_write_fp)

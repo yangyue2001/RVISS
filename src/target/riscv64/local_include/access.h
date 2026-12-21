@@ -7,28 +7,33 @@
 #ifndef RVISS_RISCV64_ACCESS_H
 #define RVISS_RISCV64_ACCESS_H
 
-#include "mmu.h"
+#include "access_types.h" // IWYU pragma: export
 #include <common.h>
 #include <cpu/cpu.h>
 #include <memory/paddr.h>
 
 typedef struct {
   bool exception;
-  word_t tval;
   Exception cause;
-  word_t data;
+  union {
+    word_t data; /* Successful read. */
+    word_t tval; /* Faulting address on exception. */
+  };
 } MemResult;
 
-static inline MemResult mem_result_ok(void) { return (MemResult){0}; }
-static inline MemResult mem_result_data(word_t data) {
-  return (MemResult){.data = data};
-}
-static inline MemResult mem_result_fault(Exception cause, word_t tval) {
-  return (MemResult){.exception = true, .tval = tval, .cause = cause};
-}
+/* Start at {.addr = pc} for each instruction. Only the access layer advances
+ * the cursor and decides whether the next halfword needs translation. */
+typedef struct {
+  vaddr_t addr;
+  paddr_t next_pa;
+  bool translated;
+} FetchCursor;
 
-MemResult riscv_vaddr_access(const CpuState *hart, vaddr_t addr, size_t len,
-                             MemAccessType type, word_t write_data);
+MemResult riscv_ifetch16(const CpuState *hart, FetchCursor *cursor);
+
+MemResult riscv_load(const CpuState *hart, vaddr_t addr, size_t len);
+MemResult riscv_store(const CpuState *hart, vaddr_t addr, size_t len,
+                      word_t data);
 
 typedef enum {
   kRamOnly,
@@ -41,21 +46,8 @@ typedef enum {
  * Only kMisalignedScalar allows arbitrary byte lengths and alignment; the
  * caller splits paged accesses first. Only success publishes a target, valid
  * for the current instruction. */
-MemResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
-                               MemAccessType type, AccessPolicy policy,
-                               MemTarget *target);
-
-static inline MemResult riscv_ifetch(const CpuState *hart, vaddr_t addr,
-                                     size_t len) {
-  return riscv_vaddr_access(hart, addr, len, kMemIFetch, 0);
-}
-static inline MemResult riscv_load(const CpuState *hart, vaddr_t addr,
-                                   size_t len) {
-  return riscv_vaddr_access(hart, addr, len, kMemRead, 0);
-}
-static inline MemResult riscv_store(const CpuState *hart, vaddr_t addr,
-                                    size_t len, word_t data) {
-  return riscv_vaddr_access(hart, addr, len, kMemWrite, data);
-}
+TrapResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
+                                MemAccessType type, AccessPolicy policy,
+                                MemTarget *target);
 
 #endif /* RVISS_RISCV64_ACCESS_H */

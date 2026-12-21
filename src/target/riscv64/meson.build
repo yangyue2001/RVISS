@@ -4,6 +4,8 @@
 
 riscv.add(files(
   'cpu.c',
+  'features.c',
+  'fetch.c',
   'decode.c',
   'step.c',
   'mmu/access.c',

@@ -10,6 +10,7 @@
 #include "zimop.def"
 #undef INSTR
 
-ExecResult exec_mop(ExecContext *ctx, const RdOperands *op) {
-  return exec_write_gpr(ctx, op->rd, 0);
+TrapResult exec_mop(ExecContext *ctx, const RdOperands *op) {
+  gpr_write(ctx->hart, op->rd, 0);
+  return trap_none();
 }

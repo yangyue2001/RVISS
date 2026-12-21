@@ -1,0 +1,83 @@
+/* ISA discovery order: base first, then single- and multi-letter extensions.
+ * Advertise B through its three subsets, even when selected individually. */
+EXT(i)
+EXT(m)
+EXT(a)
+EXT(f)
+EXT(d)
+EXT(c)
+
+#ifdef CONFIG_RV_ZICBOM
+EXT(zicbom)
+#endif
+#ifdef CONFIG_RV_ZICBOP
+EXT(zicbop)
+#endif
+#ifdef CONFIG_RV_ZICBOZ
+EXT(zicboz)
+#endif
+#ifdef CONFIG_RV_ZICNTR
+EXT(zicntr)
+#endif
+#ifdef CONFIG_RV_ZICOND
+EXT(zicond)
+#endif
+EXT(zicsr)
+EXT(zifencei)
+#ifdef CONFIG_RV_ZIHINTNTL
+EXT(zihintntl)
+#endif
+#ifdef CONFIG_RV_ZIHINTPAUSE
+EXT(zihintpause)
+#endif
+#ifdef CONFIG_RV_ZIHPM
+EXT(zihpm)
+#endif
+#ifdef CONFIG_RV_ZIMOP
+EXT(zimop)
+#endif
+#ifdef CONFIG_RV_ZACAS
+EXT(zacas)
+#endif
+#ifdef CONFIG_RV_ZAWRS
+EXT(zawrs)
+#endif
+#ifdef CONFIG_RV_ZBA
+EXT(zba)
+#endif
+#ifdef CONFIG_RV_ZBB
+EXT(zbb)
+#endif
+#ifdef CONFIG_RV_ZBC
+EXT(zbc)
+#endif
+#ifdef CONFIG_RV_ZBKB
+EXT(zbkb)
+#endif
+#ifdef CONFIG_RV_ZBS
+EXT(zbs)
+#endif
+#ifdef CONFIG_RV_ZCB
+EXT(zcb)
+#endif
+#ifdef CONFIG_RV_ZCMOP
+EXT(zcmop)
+#endif
+#ifdef CONFIG_RV_ZFA
+EXT(zfa)
+#endif
+#ifdef CONFIG_RV_SSCOFPMF
+EXT(sscofpmf)
+#endif
+#ifdef CONFIG_RV_SSTC
+EXT(sstc)
+#endif
+#ifdef CONFIG_RV_SVINVAL
+EXT(svinval)
+#endif
+#ifdef CONFIG_RV_SVNAPOT
+EXT(svnapot)
+#endif
+#ifdef CONFIG_RV_SVPBMT
+EXT(svpbmt)
+#endif

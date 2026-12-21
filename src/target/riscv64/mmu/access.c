@@ -13,6 +13,40 @@
 #include "mmu/encoding.h"
 #include "pmp.h"
 
+static inline MemResult mem_result_ok(void) { return (MemResult){0}; }
+static inline MemResult mem_result_data(word_t data) {
+  return (MemResult){.data = data};
+}
+static inline MemResult mem_result_fault(Exception cause, word_t tval) {
+  return (MemResult){.exception = true, .cause = cause, .tval = tval};
+}
+
+static inline MmuRequest mmu_request(const CpuState *hart, vaddr_t vaddr,
+                                     MemAccessType type) {
+  Assert(type == kMemIFetch || type == kMemRead || type == kMemWrite,
+         "invalid access type");
+  MmuRequest req = {
+      .vaddr = vaddr,
+      .type = type,
+      .privilege = hart->priv,
+      .satp = hart->csr.satp,
+#ifdef CONFIG_RV_SVPBMT
+      .pbmte = (hart->csr.menvcfg & MENVCFG_PBMTE) != 0,
+#endif
+#ifdef CONFIG_RV_PMP
+      .pmp = &hart->csr.pmp,
+#endif
+  };
+  if (type != kMemIFetch) {
+    const word_t status = hart->csr.mstatus;
+    if (req.privilege == PRV_M && (status & MSTATUS_MPRV))
+      req.privilege = (Priv)BITS(status, MSTATUS_MPP_HIGH, MSTATUS_MPP_LOW);
+    req.mxr = (status & MSTATUS_MXR) != 0;
+    req.sum = (status & MSTATUS_SUM) != 0;
+  }
+  return req;
+}
+
 static bool load_store_misaligned_native(void) {
 #ifdef CONFIG_RV_MISALIGNED_NATIVE
   return true;
@@ -27,28 +61,6 @@ static bool guest_len_ok(size_t len) {
 
 static size_t page_remaining(vaddr_t addr) {
   return RISCV_PAGE_SIZE - (vaddr_bits(addr) & (RISCV_PAGE_SIZE - 1));
-}
-
-static MmuRequest access_request(const CpuState *hart, vaddr_t vaddr,
-                                 MemAccessType type) {
-  const word_t status = hart->csr.mstatus;
-  Priv privilege = hart->priv;
-  if (type != kMemIFetch && privilege == PRV_M && (status & MSTATUS_MPRV))
-    privilege = (Priv)BITS(status, MSTATUS_MPP_HIGH, MSTATUS_MPP_LOW);
-  return (MmuRequest){
-      .vaddr = vaddr,
-      .type = type,
-      .privilege = privilege,
-      .satp = hart->csr.satp,
-      .mxr = (status & MSTATUS_MXR) != 0,
-      .sum = (status & MSTATUS_SUM) != 0,
-#ifdef CONFIG_RV_SVPBMT
-      .pbmte = (hart->csr.menvcfg & MENVCFG_PBMTE) != 0,
-#endif
-#ifdef CONFIG_RV_PMP
-      .pmp = &hart->csr.pmp,
-#endif
-  };
 }
 
 /* Internal caller contract. Guest alignment faults are handled separately. */
@@ -68,45 +80,84 @@ static bool valid_span(const MmuRequest *req, size_t len, AccessPolicy policy) {
          (policy == kAmo && req->type == kMemWrite);
 }
 
-MemResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
-                               MemAccessType type, AccessPolicy policy,
-                               MemTarget *target) {
-  Assert(hart != NULL, "riscv_access_prepare: missing hart");
-  Assert(target != NULL, "riscv_access_prepare: missing target output");
-  Assert(type == kMemIFetch || type == kMemRead || type == kMemWrite,
-         "invalid access type");
-  const MmuRequest req = access_request(hart, addr, type);
-  Assert(valid_span(&req, len, policy), "invalid access span or policy");
+static inline TrapResult mmu_prepare_physical(const MmuRequest *req, paddr_t pa,
+                                              size_t len, AccessPolicy policy,
+                                              MemTarget *target) {
+  const MemAccessType type = req->type;
+  const word_t va = vaddr_bits(req->vaddr);
+  unsigned permissions = type == kMemIFetch ? PMP_EXEC
+                         : type == kMemRead ? PMP_READ
+                                            : PMP_WRITE;
+  if (policy == kAmo)
+    permissions |= PMP_READ;
+  if (!riscv_pmp_check(req->pmp, pa, len, permissions, req->privilege))
+    return trap_exception(mem_access_fault(type), va);
 
-  if (policy != kMisalignedScalar && !vaddr_aligned(addr, len))
-    return mem_result_fault(mem_misaligned_fault(type), vaddr_bits(addr));
+  if (!paddr_prepare(pa, len, target) ||
+      (target->region->pma != PMA_MEMORY &&
+       !(policy == kAllowMmio && target->region->pma == PMA_MMIO)) ||
+      (type == kMemWrite && !mem_target_writable(target)))
+    return trap_exception(mem_access_fault(type), va);
 
-  const MmuResult translated = riscv_mmu_translate(&req);
+  return trap_none();
+}
+
+static inline TrapResult mmu_prepare_span(const MmuRequest *req, size_t len,
+                                          AccessPolicy policy,
+                                          MemTarget *target) {
+  Assert(valid_span(req, len, policy), "invalid access span or policy");
+  if (policy != kMisalignedScalar && !vaddr_aligned(req->vaddr, len))
+    return trap_exception(mem_misaligned_fault(req->type),
+                          vaddr_bits(req->vaddr));
+
+  const MmuResult translated = riscv_mmu_translate(req);
   if (translated.exception)
-    return mem_result_fault(translated.cause, translated.tval);
+    return trap_exception(translated.cause, translated.tval);
 
-  const word_t va = vaddr_bits(addr);
 #ifdef CONFIG_RV_SVPBMT
   /* LR/SC requires reservable RAM but does not use the AMO policy. */
   if ((policy == kAmo && translated.pbmt != kPbmtPma) ||
       (policy == kMisalignedScalar && translated.pbmt == kPbmtIo))
-    return mem_result_fault(mem_access_fault(type), va);
+    return trap_exception(mem_access_fault(req->type), vaddr_bits(req->vaddr));
 #endif
-  const paddr_t pa = translated.paddr;
-  if (!riscv_pmp_check(req.pmp, pa, len, type, req.privilege) ||
-      (policy == kAmo &&
-       !riscv_pmp_check(req.pmp, pa, len, kMemRead, req.privilege)))
-    return mem_result_fault(mem_access_fault(type), va);
+  return mmu_prepare_physical(req, translated.paddr, len, policy, target);
+}
 
+TrapResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
+                                MemAccessType type, AccessPolicy policy,
+                                MemTarget *target) {
+  Assert(hart != NULL, "riscv_access_prepare: missing hart");
+  Assert(target != NULL, "riscv_access_prepare: missing target output");
+  const MmuRequest req = mmu_request(hart, addr, type);
   MemTarget resolved;
-  if (!paddr_prepare(pa, len, &resolved) ||
-      (resolved.region->pma != PMA_MEMORY &&
-       !(policy == kAllowMmio && resolved.region->pma == PMA_MMIO)) ||
-      (type == kMemWrite && !mem_target_writable(&resolved)))
-    return mem_result_fault(mem_access_fault(type), va);
+  const TrapResult check = mmu_prepare_span(&req, len, policy, &resolved);
+  if (!check.exception)
+    *target = resolved;
+  return check;
+}
 
-  *target = resolved;
-  return mem_result_ok();
+MemResult riscv_ifetch16(const CpuState *hart, FetchCursor *cursor) {
+  Assert(hart && cursor, "riscv_ifetch16: missing hart or cursor");
+  const vaddr_t addr = cursor->addr;
+  MemTarget target;
+  uint8_t bytes[2];
+  /* Only the translation may be reused. A different PMP entry or physical
+   * region can start at the second halfword, even on the same page. */
+  const MmuRequest req = mmu_request(hart, addr, kMemIFetch);
+  const TrapResult check =
+      cursor->translated
+          ? mmu_prepare_physical(&req, cursor->next_pa, sizeof(bytes), kRamOnly,
+                                 &target)
+          : mmu_prepare_span(&req, sizeof(bytes), kRamOnly, &target);
+  if (check.exception)
+    return mem_result_fault(check.cause, check.tval);
+  if (!mem_target_read(&target, bytes))
+    return mem_result_fault(EXCP_INST_ACCESS_FAULT, vaddr_bits(addr));
+
+  cursor->addr = vaddr_add(addr, sizeof(bytes));
+  cursor->translated = !vaddr_aligned(cursor->addr, RISCV_PAGE_SIZE);
+  cursor->next_pa = paddr_add(mem_target_paddr(&target), sizeof(bytes));
+  return mem_result_data(load_le_word(bytes, sizeof(bytes)));
 }
 
 static MemResult transfer(const MemTarget *target, vaddr_t addr,
@@ -125,51 +176,57 @@ static MemResult transfer(const MemTarget *target, vaddr_t addr,
 }
 
 /* Pages may be noncontiguous. Check both before writing either. */
-static MemResult access_cross_page(const CpuState *hart, vaddr_t addr,
-                                   size_t len, MemAccessType type, word_t data,
+static MemResult access_cross_page(MmuRequest req, size_t len, word_t data,
                                    size_t first_len) {
-  const vaddr_t next = vaddr_add(addr, first_len);
+  const vaddr_t addr = req.vaddr;
   MemTarget first, second;
-  MemResult check = riscv_access_prepare(hart, addr, first_len, type,
-                                         kMisalignedScalar, &first);
+  TrapResult check =
+      mmu_prepare_span(&req, first_len, kMisalignedScalar, &first);
   if (check.exception)
-    return check;
-  check = riscv_access_prepare(hart, next, len - first_len, type,
-                               kMisalignedScalar, &second);
+    return mem_result_fault(check.cause, check.tval);
+  req.vaddr = vaddr_add(addr, first_len);
+  check = mmu_prepare_span(&req, len - first_len, kMisalignedScalar, &second);
   if (check.exception)
-    return check;
+    return mem_result_fault(check.cause, check.tval);
 
   const unsigned shift = first_len * 8;
-  const MemResult low = transfer(&first, addr, type, data);
+  const MemResult low = transfer(&first, addr, req.type, data);
   if (low.exception)
     return low;
-  const MemResult high = transfer(&second, next, type, data >> shift);
-  if (high.exception || type == kMemWrite)
+  const MemResult high = transfer(&second, req.vaddr, req.type, data >> shift);
+  if (high.exception || req.type == kMemWrite)
     return high;
   return mem_result_data(low.data | (high.data << shift));
 }
 
-MemResult riscv_vaddr_access(const CpuState *hart, vaddr_t addr, size_t len,
-                             MemAccessType type, word_t write_data) {
+/* One scalar load or store, including any necessary page split. */
+static MemResult riscv_vaddr_access(const CpuState *hart, vaddr_t addr,
+                                    size_t len, MemAccessType type,
+                                    word_t write_data) {
   Assert(hart != NULL, "riscv_vaddr_access: missing hart");
   Assert(guest_len_ok(len), "riscv_vaddr_access: length must be 1, 2, 4 or 8");
 
-  AccessPolicy policy = type == kMemIFetch ? kRamOnly : kAllowMmio;
-  if (load_store_misaligned_native() && type != kMemIFetch &&
-      !vaddr_aligned(addr, len)) {
+  const MmuRequest req = mmu_request(hart, addr, type);
+  AccessPolicy policy = kAllowMmio;
+  if (load_store_misaligned_native() && !vaddr_aligned(addr, len)) {
     policy = kMisalignedScalar;
     const size_t remaining = page_remaining(addr);
-    if (len > remaining) {
-      const MmuRequest req = access_request(hart, addr, type);
-      if (mmu_paging_levels(&req) > 0)
-        return access_cross_page(hart, addr, len, type, write_data, remaining);
-    }
+    if (len > remaining && mmu_paging_levels(&req) > 0)
+      return access_cross_page(req, len, write_data, remaining);
   }
 
   MemTarget target;
-  const MemResult check =
-      riscv_access_prepare(hart, addr, len, type, policy, &target);
+  const TrapResult check = mmu_prepare_span(&req, len, policy, &target);
   if (check.exception)
-    return check;
+    return mem_result_fault(check.cause, check.tval);
   return transfer(&target, addr, type, write_data);
+}
+
+MemResult riscv_load(const CpuState *hart, vaddr_t addr, size_t len) {
+  return riscv_vaddr_access(hart, addr, len, kMemRead, 0);
+}
+
+MemResult riscv_store(const CpuState *hart, vaddr_t addr, size_t len,
+                      word_t data) {
+  return riscv_vaddr_access(hart, addr, len, kMemWrite, data);
 }

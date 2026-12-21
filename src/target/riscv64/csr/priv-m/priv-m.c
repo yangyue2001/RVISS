@@ -6,45 +6,32 @@
 
 #include "priv-m.h"
 
+#include "csr/priv.h"
 #include "encoding.h"
 #include "masks.h"
 #include <autoconf.h>
 #include <cpu/interrupt.h>
 
-/* SD is derived, not stored. It is set if FS, VS or XS is Dirty. */
-static void mstatus_update_sd(word_t *status) {
-  const bool dirty = (*status & MSTATUS_FS) == MSTATUS_FS_DIRTY ||
-                     (*status & MSTATUS_VS) == MSTATUS_VS_DIRTY ||
-                     (*status & MSTATUS_XS) == MSTATUS_XS_DIRTY;
-  if (dirty)
-    *status |= MSTATUS_SD;
-  else
-    *status &= ~MSTATUS_SD;
-}
-
+/* Both mstatus and sstatus report SD from the current dirty fields. */
 word_t csr_read_mstatus(CpuState *hart, const CsrDesc *csr) {
-  word_t value = hart->csr.mstatus;
-  mstatus_update_sd(&value);
+  word_t value = hart->csr.mstatus & ~MSTATUS_SD;
+  if ((value & MSTATUS_FS) == MSTATUS_FS_DIRTY ||
+      (value & MSTATUS_VS) == MSTATUS_VS_DIRTY ||
+      (value & MSTATUS_XS) == MSTATUS_XS_DIRTY)
+    value |= MSTATUS_SD;
   return value & csr->read_mask;
 }
 
-/* Invalid MPP retains its value. sstatus uses a narrower mask. SD is read-only.
- */
+/* Invalid MPP retains its value. Neither view can write SD. */
 void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value) {
   word_t merged =
       (hart->csr.mstatus & ~csr->write_mask) | (value & csr->write_mask);
 
-  if ((merged & MSTATUS_MPP) == (2ull << 11)) {
+  if ((merged & MSTATUS_MPP) == MSTATUS_MPP_RESERVED) {
     merged = (merged & ~MSTATUS_MPP) | (hart->csr.mstatus & MSTATUS_MPP);
   }
 
   hart->csr.mstatus = merged;
-}
-
-void csr_init_mstatus(CpuState *hart, const CsrDesc *csr) {
-  (void)csr;
-  /* MPP=U and FS/VS/XS=Off imply SD=0. UXL and SXL are fixed at 64. */
-  hart->csr.mstatus = MSTATUS_UXL_64 | MSTATUS_SXL_64;
 }
 
 void csr_write_mcause(CpuState *hart, const CsrDesc *csr, word_t value) {
@@ -60,13 +47,6 @@ void csr_write_mip(CpuState *hart, const CsrDesc *csr, word_t value) {
   if (hart->csr.menvcfg & MENVCFG_STCE)
     value = (value & ~MIP_STIP) | (hart->csr.mip & MIP_STIP);
 #endif
-  csr_default_write(hart, csr, value);
-}
-
-void csr_write_envcfg(CpuState *hart, const CsrDesc *csr, word_t value) {
-  /* CBIE=10 is reserved. Map it to the trapping encoding. */
-  if ((value & ENVCFG_CBIE) == ENVCFG_CBIE_RESERVED)
-    value &= ~ENVCFG_CBIE;
   csr_default_write(hart, csr, value);
 }
 

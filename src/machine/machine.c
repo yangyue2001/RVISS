@@ -177,10 +177,8 @@ bool machine_init(const MachineConfig *cfg) {
     machine.config.timebase_hz = MACHINE_DEFAULT_TIMEBASE_HZ;
   unmap_board();
   Log("machine: %s", cfg->name);
-  for (unsigned i = 0; i < cfg->hart_count; i++) {
-    cpu_reset(&machine.harts[i], cfg->reset_pc);
-    machine.harts[i].csr.mhartid = i;
-  }
+  for (unsigned i = 0; i < cfg->hart_count; i++)
+    cpu_reset(&machine.harts[i], i, cfg->reset_pc);
   if (!map_board(&machine.config))
     goto fail;
   const char *id = cfg->console[0] ? cfg->console : NULL;

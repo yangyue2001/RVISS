@@ -25,27 +25,33 @@ static word_t mulhu(word_t a, word_t b) {
   return (word_t)(((unsigned __int128)a * b) >> 64);
 }
 
-ExecResult exec_mul(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd, gpr_read(ctx->hart, op->rs1) * gpr_read(ctx->hart, op->rs2));
+TrapResult exec_mul(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      gpr_read(ctx->hart, op->rs1) * gpr_read(ctx->hart, op->rs2);
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_mulh(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      mulh(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_mulh(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      mulh(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_mulhsu(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      mulhsu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_mulhsu(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      mulhsu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_mulhu(ExecContext *ctx, const ROperands *op) {
-  return exec_write_gpr(
-      ctx, op->rd,
-      mulhu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2)));
+TrapResult exec_mulhu(ExecContext *ctx, const ROperands *op) {
+  const word_t result =
+      mulhu(gpr_read(ctx->hart, op->rs1), gpr_read(ctx->hart, op->rs2));
+  gpr_write(ctx->hart, op->rd, result);
+  return trap_none();
 }
-ExecResult exec_mulw(ExecContext *ctx, const ROperands *op) {
+TrapResult exec_mulw(ExecContext *ctx, const ROperands *op) {
   const uint32_t product = (uint32_t)gpr_read(ctx->hart, op->rs1) *
                            (uint32_t)gpr_read(ctx->hart, op->rs2);
-  return exec_write_gpr(ctx, op->rd, ext_s32(product));
+  gpr_write(ctx->hart, op->rd, ext_s32(product));
+  return trap_none();
 }
