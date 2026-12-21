@@ -8,37 +8,29 @@
 #define RVISS_COMMON_ASSERT_H
 
 #include <autoconf.h>
+#include <stddef.h>
 
-/*
- * Report an unrecoverable internal error.
- * Guest exceptions such as ECALL and page faults go to the trap handler.
- *
- * The implementation lives in src/common/panic.c. The noreturn attribute
- * lets the compiler recognize that a path ending in panic cannot
- * fall through, even in a function that returns a value.
- */
-
+/* Internal failures only. Guest exceptions go to the trap handler. */
 #if defined(__GNUC__)
-__attribute__((noreturn, format(printf, 1, 2)))
+__attribute__((cold, noreturn, format(printf, 5, 6)))
 #endif
-void rviss_panic(const char *fmt, ...);
+void rviss_panic(const char *file, int line, const char *func,
+                 const char *condition, const char *fmt, ...);
 
-#define panic(...) rviss_panic(__VA_ARGS__)
+#define panic(...) rviss_panic(__FILE__, __LINE__, __func__, NULL, __VA_ARGS__)
 
-/*
- * When enabled, a failed assertion calls panic.
- * When disabled, the condition still runs for its side effects, but the
- * formatting arguments are not evaluated.
- * Use panic() directly for unconditional failures.
- */
-#ifdef CONFIG_ASSERT
+#if defined(CONFIG_ASSERT) && !defined(NDEBUG)
+#define RVISS_ASSERT_ENABLED 1
+#else
+#define RVISS_ASSERT_ENABLED 0
+#endif
+
+/* Keep the compiler's type and format checks even when disabled. Neither
+ * the condition nor the message may have required side effects. */
 #define Assert(cond, ...)                                                      \
   do {                                                                         \
-    if (!(cond))                                                               \
-      rviss_panic(__VA_ARGS__);                                                \
+    if (RVISS_ASSERT_ENABLED && !(cond))                                       \
+      rviss_panic(__FILE__, __LINE__, __func__, #cond, __VA_ARGS__);           \
   } while (0)
-#else
-#define Assert(cond, ...) ((void)(cond))
-#endif
 
 #endif /* RVISS_COMMON_ASSERT_H */

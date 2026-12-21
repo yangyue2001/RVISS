@@ -6,7 +6,7 @@ project('rviss', 'c',
   meson_version: '>=1.1.0',
   license: 'MulanPSL-2.0',
   license_files: 'LICENSE',
-  default_options: ['buildtype=debugoptimized', 'c_std=gnu11', 'werror=true'],
+  default_options: ['buildtype=debugoptimized', 'b_ndebug=if-release', 'c_std=gnu11', 'werror=true'],
 )
 
 fs = import('fs')

@@ -24,9 +24,9 @@ config ASSERT
 	bool "Enable assertions"
 	default y
 	help
-	  Panic when an assertion fails. When disabled, conditions still run
-	  for their side effects. With -O2, pure expressions compile away.
-	  Call panic directly on paths that must always stop.
+	  Check internal invariants unless the compiler defines NDEBUG.
+	  Disabled assertions evaluate neither conditions nor messages.
+	  Use panic for failures that must always stop execution.
 
 endmenu
 

@@ -85,9 +85,16 @@ Meson 调用 Kconfiglib 的 `genconfig`，在每个构建目录生成两份配�
 保存后执行 `just compile` 即可同步配置。
 各构建目录的 `compile_commands.json` 也相互独立。
 优化、调试信息和 LTO 由 Meson 控制。默认是 `debugoptimized`，RVISS 代码的警告视为错误。
-`just release` 在独立的 `build/release/` 目录配置并编译性能版，显式启用
-`--buildtype=release -Db_lto=true`，生成 `build/release/rviss`。
+`just release` 在独立的 `build/release/` 目录编译性能版，启用 LTO 并关闭断言，
+生成 `build/release/rviss`。
 也可以用 `just release build/fast` 指定性能版目录。
+
+开发构建默认开启 `Assert`。可在 `just menuconfig` 的 Debug 菜单中分别关闭
+断言（`CONFIG_ASSERT`）和日志（`CONFIG_DEBUG`）。Meson 默认使用
+`-Db_ndebug=if-release`，因此 Release 即使配置了 `CONFIG_ASSERT=y` 也不会执行断言。
+关闭断言后，条件和消息参数都不求值。不可恢复的内部错误仍会触发 `panic`，
+宿主错误仍写入标准错误。断言失败会显示文件、行号、函数、条件和自定义消息；
+颜色仅用于终端，设置 `NO_COLOR=1` 可关闭。
 
 ```sh
 just menuconfig
