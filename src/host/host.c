@@ -34,6 +34,10 @@ bool host_init(void) {
     return false;
   if (rt_cfg.dump_dts)
     return true;
+  if (rt_cfg.uart_stdin && !machine_console_uart()) {
+    fprintf(stderr, "--uart-stdin requires a console UART on this board\n");
+    return false;
+  }
 #ifdef CONFIG_HAS_UART16550
   host_console_init();
 #endif
@@ -61,10 +65,12 @@ bool host_shutdown(void) {
   if (!log_file)
     return true;
 
+  const bool failed = ferror(log_file);
   const int status = fclose(log_file);
   log_file = NULL;
-  if (status == 0)
-    return true;
-  perror(rt_cfg.log_file);
-  return false;
+  if (status != 0)
+    perror(rt_cfg.log_file);
+  else if (failed)
+    fprintf(stderr, "cannot write log file %s\n", rt_cfg.log_file);
+  return status == 0 && !failed;
 }

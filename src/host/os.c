@@ -5,7 +5,6 @@
  */
 
 #include <common.h>
-#include <common/log.h>
 #include <errno.h>
 #include <host/host.h>
 #include <poll.h>
@@ -18,16 +17,18 @@ bool host_read_file(const char *path, void **buf, size_t *size) {
          "host_read_file: missing path or output");
   FILE *fp = fopen(path, "rb");
   if (fp == NULL) {
-    Loge("cannot open file %s", path);
+    perror(path);
     return false;
   }
 
   if (fseek(fp, 0, SEEK_END) != 0) {
+    perror(path);
     fclose(fp);
     return false;
   }
   const long sz = ftell(fp);
   if (sz < 0) {
+    perror(path);
     fclose(fp);
     return false;
   }
@@ -36,12 +37,13 @@ bool host_read_file(const char *path, void **buf, size_t *size) {
   /* Return a freeable pointer even for empty files. */
   void *p = malloc(sz ? (size_t)sz : 1);
   if (!p) {
-    Loge("cannot allocate %ld bytes for %s", sz, path);
+    fprintf(stderr, "cannot allocate %ld bytes for %s\n", sz, path);
     fclose(fp);
     return false;
   }
 
   if (sz > 0 && fread(p, 1, (size_t)sz, fp) != (size_t)sz) {
+    fprintf(stderr, "cannot read %ld bytes from %s\n", sz, path);
     fclose(fp);
     free(p);
     return false;
@@ -61,6 +63,10 @@ int host_stdin_read(uint8_t *bytes, unsigned capacity) {
   int ready = poll(&fd, 1, 0);
   if (ready < 0)
     return errno == EINTR ? 0 : -1;
+  if (fd.revents & (POLLERR | POLLNVAL)) {
+    errno = fd.revents & POLLNVAL ? EBADF : EIO;
+    return -1;
+  }
   if (!ready || !(fd.revents & (POLLIN | POLLHUP)))
     return 0;
   ssize_t n = read(STDIN_FILENO, bytes, capacity);

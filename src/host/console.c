@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <common/log.h>
 #include <device/char/uart16550.h>
 #include <host/host.h>
+#include <host/monitor.h>
 #include <stdio.h>
 
 #include "../machine/machine.h"
@@ -16,8 +16,10 @@ static unsigned polls_until_read;
 
 static void uart_transmit(void *opaque, uint8_t byte) {
   (void)opaque;
-  putchar(byte);
-  fflush(stdout);
+  if (putchar(byte) == EOF || fflush(stdout) == EOF) {
+    perror("UART host output");
+    host_request_error();
+  }
 }
 
 void host_console_init(void) {
@@ -40,7 +42,7 @@ bool host_console_poll(void) {
   uint8_t bytes[UART16550_FIFO_SIZE];
   int count = host_stdin_read(bytes, uart16550_rx_capacity(uart));
   if (count < 0) {
-    Loge("UART host input failed");
+    perror("UART host input");
     return false;
   }
   for (int i = 0; i < count; i++)

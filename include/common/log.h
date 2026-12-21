@@ -39,7 +39,6 @@ void log_printf(LogCategory cat, LogLevel level, const char *fmt, ...)
 #endif
 
 #define Log(...) RVISS_LOG(LOG_CAT_GENERAL, LOG_INFO, __VA_ARGS__)
-#define Loge(...) RVISS_LOG(LOG_CAT_GENERAL, LOG_ERROR, __VA_ARGS__)
 #define LogTrap(...) RVISS_LOG(LOG_CAT_TRAP, LOG_DEBUG, __VA_ARGS__)
 #define LogDevice(...) RVISS_LOG(LOG_CAT_DEVICE, LOG_DEBUG, __VA_ARGS__)
 

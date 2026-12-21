@@ -11,16 +11,20 @@
 
 #include "../machine/machine.h"
 
-static volatile sig_atomic_t pause_requested;
+enum { STOP_NONE, STOP_PAUSE, STOP_ERROR };
+static volatile sig_atomic_t stop_request;
 
-void host_set_pause_request(bool requested) { pause_requested = requested; }
+void host_set_pause_request(bool requested) {
+  if (stop_request != STOP_ERROR)
+    stop_request = requested ? STOP_PAUSE : STOP_NONE;
+}
+
+void host_request_error(void) { stop_request = STOP_ERROR; }
 
 static RunReason run_ticks(uint64_t budget) {
   for (uint64_t i = 0; i < budget; i++) {
-    if (pause_requested) {
-      pause_requested = 0;
-      return machine_halted() ? RUN_HALTED : RUN_PAUSED;
-    }
+    if (stop_request)
+      break;
     if (!machine_advance_time())
       return RUN_HALTED;
 #ifdef CONFIG_HAS_UART16550
@@ -29,9 +33,14 @@ static RunReason run_ticks(uint64_t budget) {
 #endif
     machine_step_hart();
   }
-  /* The final memory access may request shutdown. Let the instruction retire.
-   */
-  return machine_halted() ? RUN_HALTED : RUN_BUDGET_EXHAUSTED;
+  /* Even the last instruction can fail to transmit or request shutdown. */
+  const sig_atomic_t request = stop_request;
+  stop_request = STOP_NONE;
+  if (request == STOP_ERROR)
+    return RUN_ERROR;
+  if (machine_halted())
+    return RUN_HALTED;
+  return request == STOP_PAUSE ? RUN_PAUSED : RUN_BUDGET_EXHAUSTED;
 }
 
 RunResult host_run_steps(uint64_t budget) {

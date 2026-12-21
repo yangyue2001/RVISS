@@ -14,6 +14,18 @@
 
 RuntimeConfig rt_cfg;
 
+static bool parse_decimal(const char *arg, uint64_t *out) {
+  if (*arg < '0' || *arg > '9')
+    return false;
+  char *end;
+  errno = 0;
+  const unsigned long long value = strtoull(arg, &end, 10);
+  if (*end || errno == ERANGE)
+    return false;
+  *out = value;
+  return true;
+}
+
 static void usage(const char *prog) {
   printf("Usage: %s [options] [image]\n\n", prog);
   printf("  -b, --batch              Run without the interactive debugger\n");
@@ -54,19 +66,15 @@ CliResult config_parse(int argc, char *argv[]) {
   };
 
   int o;
-  while ((o = getopt_long(argc, argv, "-bl:L:th", table, NULL)) != -1) {
+  while ((o = getopt_long(argc, argv, "bl:L:th", table, NULL)) != -1) {
     switch (o) {
-    case OPT_STEPS: {
-      char *end;
-      errno = 0;
-      rt_cfg.steps = strtoull(optarg, &end, 10);
-      if (*optarg < '0' || *optarg > '9' || *end || errno == ERANGE) {
+    case OPT_STEPS:
+      if (!parse_decimal(optarg, &rt_cfg.steps)) {
         fprintf(stderr, "--steps requires a non-negative decimal step count\n");
         return CLI_ERROR;
       }
       rt_cfg.batch = true;
       break;
-    }
     case OPT_DUMP_DTS:
       rt_cfg.dump_dts = true;
       break;
@@ -82,15 +90,19 @@ CliResult config_parse(int argc, char *argv[]) {
     case 'l':
       rt_cfg.log_file = optarg;
       break;
-    case 'L':
-      rt_cfg.log_level = (LogLevel)atoi(optarg);
+    case 'L': {
+      uint64_t level;
+      if (!parse_decimal(optarg, &level) || level >= LOG_LEVEL_NR) {
+        fprintf(stderr, "--log-level requires a number from 0 to %d\n",
+                LOG_LEVEL_NR - 1);
+        return CLI_ERROR;
+      }
+      rt_cfg.log_level = (LogLevel)level;
       break;
+    }
     case 't':
       rt_cfg.log_level = LOG_TRACE;
       break;
-    case 1:
-      rt_cfg.image = optarg;
-      break; /* Positional image argument */
     case 'h':
       usage(argv[0]);
       return CLI_HELP;
@@ -99,6 +111,12 @@ CliResult config_parse(int argc, char *argv[]) {
       return CLI_ERROR;
     }
   }
+  if (argc - optind > 1) {
+    fprintf(stderr, "only one image may be specified\n");
+    return CLI_ERROR;
+  }
+  if (optind < argc)
+    rt_cfg.image = argv[optind];
   if (rt_cfg.dump_dts && (rt_cfg.image || rt_cfg.batch || rt_cfg.uart_stdin)) {
     fprintf(stderr,
             "--dump-dts cannot be combined with an image or run options\n");

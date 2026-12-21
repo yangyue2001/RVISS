@@ -9,6 +9,7 @@
 #include <elf.h>
 #include <host/host.h>
 #include <host/image.h>
+#include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <zstd.h>
@@ -39,8 +40,8 @@ static paddr_t image_load_raw_buf(const void *buf, size_t size,
                                   paddr_t load_addr) {
   uint8_t *dst = machine_ram_ptr(load_addr, size);
   if (!dst) {
-    Loge("raw image does not fit RAM: %zu bytes @ " FMT_PADDR, size,
-         paddr_bits(load_addr));
+    fprintf(stderr, "raw image does not fit RAM: %zu bytes @ " FMT_PADDR "\n",
+            size, paddr_bits(load_addr));
     return paddr_from_bits(0);
   }
   memcpy(dst, buf, size);
@@ -53,7 +54,7 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
                                paddr_t load_addr) {
   ZSTD_DCtx *decoder = ZSTD_createDCtx();
   if (decoder == NULL) {
-    Loge("cannot allocate zstd decoder");
+    fprintf(stderr, "cannot allocate zstd decoder\n");
     return paddr_from_bits(0);
   }
 
@@ -68,11 +69,11 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
     ZSTD_outBuffer out = {chunk, sizeof(chunk), 0};
     status = ZSTD_decompressStream(decoder, &out, &input);
     if (ZSTD_isError(status)) {
-      Loge("invalid zstd image: %s", ZSTD_getErrorName(status));
+      fprintf(stderr, "invalid zstd image: %s\n", ZSTD_getErrorName(status));
       goto fail;
     }
     if (status && input.pos == size && out.pos < out.size) {
-      Loge("truncated zstd image");
+      fprintf(stderr, "truncated zstd image\n");
       goto fail;
     }
     if (!out.pos)
@@ -86,12 +87,12 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
   } while (status || input.pos < size);
 
   if (!bytes) {
-    Loge("empty zstd RAM image");
+    fprintf(stderr, "empty zstd RAM image\n");
     goto fail;
   }
   status = ZSTD_decompressDCtx(decoder, dst, bytes, buf, size);
   if (ZSTD_isError(status)) {
-    Loge("cannot load zstd image: %s", ZSTD_getErrorName(status));
+    fprintf(stderr, "cannot load zstd image: %s\n", ZSTD_getErrorName(status));
     goto fail;
   }
   ZSTD_freeDCtx(decoder);
@@ -99,7 +100,8 @@ static paddr_t image_load_zstd(const void *buf, size_t size,
   return paddr_add(load_addr, bytes);
 
 too_large:
-  Loge("zstd image does not fit RAM @ " FMT_PADDR, paddr_bits(load_addr));
+  fprintf(stderr, "zstd image does not fit RAM @ " FMT_PADDR "\n",
+          paddr_bits(load_addr));
 fail:
   ZSTD_freeDCtx(decoder);
   return paddr_from_bits(0);
@@ -123,7 +125,7 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
                                   paddr_t load_addr) {
   Elf64_Ehdr eh;
   if (size < sizeof(eh)) {
-    Loge("truncated ELF header");
+    fprintf(stderr, "truncated ELF header\n");
     return paddr_from_bits(0);
   }
   memcpy(&eh, buf, sizeof(eh));
@@ -134,7 +136,7 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
       eh.e_phentsize < sizeof(Elf64_Phdr) || eh.e_phnum == 0 ||
       eh.e_phnum == PN_XNUM ||
       !file_range(size, eh.e_phoff, (uint64_t)eh.e_phnum * eh.e_phentsize)) {
-    Loge("unsupported or out-of-range RV64 ELF header");
+    fprintf(stderr, "unsupported or out-of-range RV64 ELF header\n");
     return paddr_from_bits(0);
   }
 
@@ -150,7 +152,7 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
         !file_range(size, ph.p_offset, ph.p_filesz) || ph.p_memsz > SIZE_MAX ||
         (ph.p_memsz &&
          !machine_ram_ptr(paddr_from_bits(ph.p_paddr), (size_t)ph.p_memsz))) {
-      Loge("ELF segment %u is outside file/RAM bounds", i);
+      fprintf(stderr, "ELF segment %u is outside file/RAM bounds\n", i);
       return paddr_from_bits(0);
     }
     if (ph.p_memsz == 0)
@@ -160,7 +162,7 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
       end = paddr_from_bits(ph.p_paddr + ph.p_memsz);
   }
   if (!has_load) {
-    Loge("ELF has no nonempty loadable segment");
+    fprintf(stderr, "ELF has no nonempty loadable segment\n");
     return paddr_from_bits(0);
   }
 

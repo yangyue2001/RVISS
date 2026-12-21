@@ -17,7 +17,8 @@ config DEBUG
 	bool "Enable logging"
 	default y
 	help
-	  Disable Log* calls to reduce overhead and executable size.
+	  Disable diagnostic logs to reduce overhead and executable size.
+	  Errors reported to stderr are always enabled.
 
 config ASSERT
 	bool "Enable assertions"

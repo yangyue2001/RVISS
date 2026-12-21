@@ -171,10 +171,8 @@ bool host_load_board(const char *path, MachineConfig *cfg) {
   Assert(cfg != NULL, "host_load_board: missing configuration output");
   void *data;
   size_t size;
-  if (!host_read_file(path, &data, &size)) {
-    fprintf(stderr, "cannot read board file %s\n", path);
+  if (!host_read_file(path, &data, &size))
     return false;
-  }
   const char *end = NULL;
   const char *limit = (const char *)data + size;
   cJSON *root = cJSON_ParseWithLengthOpts(data, size, &end, false);
