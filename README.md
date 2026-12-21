@@ -200,8 +200,11 @@ Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和�
 - `irq` 是 PLIC 源号，1..31 内独占；省略或 0 表示不接线。CLINT 和 PLIC 直连 hart。
 - `console` 引用 UART 的 `id`，省略时使用清单中的第一路。仅控制台连接宿主
   标准输出，批处理模式加 `--uart-stdin` 才读取标准输入。
-- `timebase_hz` 是 `mtime` 频率，默认 10000000。UART 的 `clock_hz` 默认
-  3686400；`reg_shift` 默认 0，寄存器间距和访问宽度为 `1 << reg_shift` 字节。
+- `timebase_hz` 是板级时间基准频率，默认 10000000。启用相应扩展时，`rdtime` 和
+  Sstc 共用同一时间源：有 CLINT 时读取可写的 `mtime`，没有时使用累计逻辑 tick 数
+  除以 128 的整数部分。两种情况下，WFI 等待期间时间都继续推进。
+- UART 的 `clock_hz` 默认 3686400；`reg_shift` 默认 0，寄存器间距和访问宽度
+  为 `1 << reg_shift` 字节。
 
 ## 导出设备树
 

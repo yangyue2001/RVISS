@@ -213,7 +213,7 @@ bool machine_advance_time(void) {
 StepResult machine_step_hart(void) {
   CpuState *hart = &machine.harts[0];
   machine_update_irqs();
-  hart->inputs = machine_sample_inputs(0);
+  hart->inputs = machine_sample_inputs(0, machine.stats.ticks);
   const StepResult step = riscv_step(hart);
   if (step == STEP_RETIRED)
     machine.stats.retired++;

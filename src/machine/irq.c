@@ -87,13 +87,16 @@ void machine_update_irqs(void) {
 #endif
 }
 
-HartInputs machine_sample_inputs(unsigned hart) {
+HartInputs machine_sample_inputs(unsigned hart, uint64_t ticks) {
   (void)hart;
-  HartInputs inputs = {0};
+  HartInputs inputs = {.time = ticks / MACHINE_TICKS_PER_MTIME};
 #ifdef CONFIG_HAS_CLINT
-  inputs.time = clint ? clint->mtime : 0;
-  inputs.msip = clint && clint_msip_level(clint, hart);
-  inputs.mtip = clint && clint_mtip_level(clint, hart);
+  if (clint) {
+    /* Guest writes to mtime must also be visible to rdtime and Sstc. */
+    inputs.time = clint->mtime;
+    inputs.msip = clint_msip_level(clint, hart);
+    inputs.mtip = clint_mtip_level(clint, hart);
+  }
 #endif
 #ifdef CONFIG_HAS_PLIC
   inputs.meip = plic && plic_irq_level(plic, 2 * hart);

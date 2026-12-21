@@ -97,7 +97,7 @@ bool machine_connect_irqs(const MachineConfig *cfg,
 void machine_disconnect_irqs(void);
 /* Latch device requests once per step, then read the hart's input levels. */
 void machine_update_irqs(void);
-HartInputs machine_sample_inputs(unsigned hart);
+HartInputs machine_sample_inputs(unsigned hart, uint64_t ticks);
 
 struct Uart16550;
 struct Uart16550 *machine_console_uart(void);
