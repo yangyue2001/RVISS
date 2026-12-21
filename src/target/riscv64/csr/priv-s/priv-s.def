@@ -8,7 +8,7 @@ CSR_REG(senvcfg, 0x10A, SENVCFG_MASK, SENVCFG_MASK, .write = csr_write_envcfg)
 
 CSR_RW(sscratch, 0x140)
 CSR_MASKED(sepc, 0x141, CSR_EPC_MASK)
-CSR_REG(scause, 0x142, ~0ull, ~0ull, .write = csr_write_scause)
+CSR_MASKED(scause, 0x142, SCAUSE_MASK)
 CSR_RW(stval, 0x143)
 CSR_ALIAS(sip, 0x144, mip, SIP_READ_MASK, SIP_WRITE_MASK,
         .read = csr_read_sip, .write = csr_write_delegated)

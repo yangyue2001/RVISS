@@ -9,7 +9,6 @@
 
 #include "csr/internal.h"
 
-void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value);
 word_t csr_read_sie(CpuState *hart, const CsrDesc *csr);
 word_t csr_read_sip(CpuState *hart, const CsrDesc *csr);
 void csr_write_delegated(CpuState *hart, const CsrDesc *csr, word_t value);

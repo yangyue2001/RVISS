@@ -7,14 +7,8 @@
 #include "priv-s.h"
 
 #include "csr/priv-m/encoding.h"
-#include "csr/priv.h"
-#include "masks.h"
 #include "mmu.h"
 #include <cpu/interrupt.h>
-
-void csr_write_scause(CpuState *hart, const CsrDesc *csr, word_t value) {
-  csr_write_cause(hart, csr, value, SCAUSE_EXC_MASK, SCAUSE_INTR_MASK);
-}
 
 word_t csr_read_sie(CpuState *hart, const CsrDesc *csr) {
   return *csr_storage(hart, csr) & hart->csr.mideleg & csr->read_mask;

@@ -8,7 +8,7 @@
 #define RVISS_RISCV64_CSR_PRIV_M_MASKS_H
 
 #include "encoding.h"
-#include "trap.h" // IWYU pragma: keep (EXCP_* in MEDELEG_MASK)
+#include "trap.h" // IWYU pragma: keep (EXCP_* in MCAUSE_EXC_MASK)
 #include <autoconf.h>
 
 /* misa is fixed for the build. Only the full Zba/Zbb/Zbs set reports B. */
@@ -58,14 +58,19 @@
 #define ENVCFG_SHARED_MASK (MENVCFG_FIOM | ENVCFG_BOM_MASK | ENVCFG_BOZ_MASK)
 #define MENVCFG_MASK (ENVCFG_SHARED_MASK | ENVCFG_PBMT_MASK | ENVCFG_STC_MASK)
 
-#define MEDELEG_MASK                                                           \
+#define MCAUSE_EXC_MASK                                                        \
   ((1ull << EXCP_INST_ADDR_MIS) | (1ull << EXCP_INST_ACCESS_FAULT) |           \
    (1ull << EXCP_ILLEGAL_INST) | (1ull << EXCP_BREAKPOINT) |                   \
    (1ull << EXCP_LOAD_ADDR_MIS) | (1ull << EXCP_LOAD_ACCESS_FAULT) |           \
    (1ull << EXCP_STORE_AMO_ADDR_MIS) | (1ull << EXCP_STORE_AMO_ACCESS_FAULT) | \
-   (1ull << EXCP_U_ECALL) | (1ull << EXCP_S_ECALL) |                           \
+   (1ull << EXCP_U_ECALL) | (1ull << EXCP_S_ECALL) | (1ull << EXCP_M_ECALL) |  \
    (1ull << EXCP_INST_PAGE_FAULT) | (1ull << EXCP_LOAD_PAGE_FAULT) |           \
    (1ull << EXCP_STORE_AMO_PAGE_FAULT))
+
+/* IALIGN=16 precludes misaligned branch targets. M ECALL originates in M. */
+#define MEDELEG_MASK                                                           \
+  (MCAUSE_EXC_MASK & ~((1ull << EXCP_INST_ADDR_MIS) | (1ull << EXCP_M_ECALL)))
+
 #ifdef CONFIG_RV_SSCOFPMF
 #define LCOFI_MASK MIP_LCOFIP
 #else
@@ -74,8 +79,7 @@
 #define MIDELEG_MASK (MIP_SSIP | MIP_STIP | MIP_SEIP | LCOFI_MASK)
 #define MIE_MASK (MIDELEG_MASK | MIP_MSIP | MIP_MTIP | MIP_MEIP)
 
-/* M-mode ECALL cannot be delegated. Interrupt numbers match mip bit indices. */
-#define MCAUSE_EXC_MASK (MEDELEG_MASK | (1ull << EXCP_M_ECALL))
+/* Interrupt numbers match mip bit indices. */
 #define MCAUSE_INTR_MASK MIE_MASK
 
 #define MIP_READ_MASK MIE_MASK

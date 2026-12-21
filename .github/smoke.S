@@ -32,6 +32,15 @@ _start:
     beqz t0, stop
 .endif
 
+    /* scause holds code 31 with either interrupt bit, even without delegation. */
+    li t0, 0x800000000000001f
+    csrw scause, t0
+    csrrwi t1, scause, 31
+    bne t1, t0, stop
+    csrr t0, scause
+    li t1, 31
+    bne t0, t1, stop
+
     /* Reset in Bare. SUM is writable through both views even in Bare. */
     csrr t1, satp
     bnez t1, stop

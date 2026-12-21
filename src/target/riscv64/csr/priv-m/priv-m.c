@@ -6,7 +6,6 @@
 
 #include "priv-m.h"
 
-#include "csr/priv.h"
 #include "encoding.h"
 #include "masks.h"
 #include <autoconf.h>
@@ -34,8 +33,14 @@ void csr_write_mstatus(CpuState *hart, const CsrDesc *csr, word_t value) {
   hart->csr.mstatus = merged;
 }
 
+/* Unsupported mcause codes preserve both the interrupt bit and the code. */
 void csr_write_mcause(CpuState *hart, const CsrDesc *csr, word_t value) {
-  csr_write_cause(hart, csr, value, MCAUSE_EXC_MASK, MCAUSE_INTR_MASK);
+  const bool interrupt = (value & MCAUSE_INTERRUPT) != 0;
+  const word_t code = value & MCAUSE_CODE;
+  const word_t mask = interrupt ? MCAUSE_INTR_MASK : MCAUSE_EXC_MASK;
+  if (code >= 64 || ((mask >> code) & 1) == 0)
+    return;
+  *csr_storage(hart, csr) = value;
 }
 
 word_t csr_read_mip(CpuState *hart, const CsrDesc *csr) {

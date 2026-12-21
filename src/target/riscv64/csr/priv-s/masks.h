@@ -21,7 +21,7 @@
 #define SIP_READ_MASK MIDELEG_MASK
 #define SIP_WRITE_MASK (MIP_SSIP | LCOFI_MASK)
 
-#define SCAUSE_EXC_MASK MEDELEG_MASK
-#define SCAUSE_INTR_MASK MIDELEG_MASK
+/* scause must hold codes 0 through 31 regardless of delegation support. */
+#define SCAUSE_MASK (MCAUSE_INTERRUPT | 0x1full)
 
 #endif
