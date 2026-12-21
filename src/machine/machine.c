@@ -170,6 +170,11 @@ bool machine_init(const MachineConfig *cfg) {
             cfg->hart_count);
     goto fail;
   }
+  if (!vaddr_aligned(cfg->reset_pc, 2)) {
+    fprintf(stderr, "%s: reset_pc " FMT_VADDR " must be 2-byte aligned\n",
+            cfg->name, vaddr_bits(cfg->reset_pc));
+    goto fail;
+  }
   machine.config = *cfg;
   machine.stats = (MachineStats){0};
   machine.halted = false;

@@ -199,6 +199,7 @@ Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和�
 
 - `name` 和 `devices` 必填。无设备时用空数组。当前 `harts` 只接受 1，省略时也是 1。
   省略内存参数时采用 Kconfig 默认值，复位 PC 默认为 RAM 基址加复位偏移。
+  复位 PC 必须按 2 字节对齐。
 - 每个设备必填 `type`、`base`。可选的 `id` 在板内唯一。MMIO 大小由设备模型决定，
   区域不能重叠。每块板最多一个 CLINT、一个 PLIC、八路 UART。
 - `irq` 是 PLIC 源号，1..31 内独占；省略或 0 表示不接线。CLINT 和 PLIC 直连 hart。

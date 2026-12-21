@@ -34,18 +34,12 @@ static inline uint32_t arithmetic_shift_right32(uint32_t value,
   return result;
 }
 
-static TrapResult redirect(ExecContext *ctx, vaddr_t target) {
-  if (!vaddr_aligned(target, 2))
-    return trap_exception(EXCP_INST_ADDR_MIS, vaddr_bits(target));
-  ctx->next_pc = target;
-  return trap_none();
-}
-
+/* B and J offsets are multiples of two, preserving IALIGN=16. */
 static inline TrapResult exec_branch(ExecContext *ctx, const BOperands *op,
                                      bool taken) {
-  if (!taken)
-    return trap_none();
-  return redirect(ctx, vaddr_add(ctx->pc, op->offset));
+  if (taken)
+    ctx->next_pc = vaddr_add(ctx->pc, op->offset);
+  return trap_none();
 }
 
 static inline Exception ecall_exception(const CpuState *hart) {
@@ -73,11 +67,8 @@ TrapResult exec_auipc(ExecContext *ctx, const UOperands *op) {
 
 /* ================= Unconditional jumps: JAL / JALR ================= */
 TrapResult exec_jal(ExecContext *ctx, const JOperands *op) {
-  const vaddr_t target = vaddr_add(ctx->pc, op->offset);
-  if (!vaddr_aligned(target, 2))
-    return trap_exception(EXCP_INST_ADDR_MIS, vaddr_bits(target));
   gpr_write(ctx->hart, op->rd, vaddr_bits(ctx->next_pc));
-  ctx->next_pc = target;
+  ctx->next_pc = vaddr_add(ctx->pc, op->offset);
   return trap_none();
 }
 
