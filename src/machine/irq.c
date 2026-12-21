@@ -13,9 +13,13 @@
 #include "machine.h"
 
 #ifdef CONFIG_HAS_CLINT
+_Static_assert(CLINT_NHART >= MACHINE_HART_MAX,
+               "CLINT must cover every board hart");
 static const Clint *clint;
 #endif
 #ifdef CONFIG_HAS_PLIC
+_Static_assert(PLIC_NR_CONTEXTS >= 2 * MACHINE_HART_MAX,
+               "PLIC needs M and S contexts for every board hart");
 static Plic *plic;
 static struct {
   bool (*level)(const void *ctx);

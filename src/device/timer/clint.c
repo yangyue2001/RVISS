@@ -6,19 +6,13 @@
 
 #include <device/timer/clint.h>
 
-static void check_hart(const Clint *dev, unsigned hart) {
-  Assert(dev != NULL, "null CLINT");
-  if (hart >= CLINT_NHART)
-    panic("invalid CLINT hart %u", hart);
-}
-
 bool clint_msip_level(const Clint *dev, unsigned hart) {
-  check_hart(dev, hart);
+  Assert(dev != NULL && hart < CLINT_NHART, "invalid CLINT hart %u", hart);
   return dev->msip[hart] != 0;
 }
 
 bool clint_mtip_level(const Clint *dev, unsigned hart) {
-  check_hart(dev, hart);
+  Assert(dev != NULL && hart < CLINT_NHART, "invalid CLINT hart %u", hart);
   return dev->mtime >= dev->mtimecmp[hart];
 }
 

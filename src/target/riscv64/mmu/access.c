@@ -163,8 +163,8 @@ MemResult riscv_ifetch16(const CpuState *hart, FetchCursor *cursor) {
 static MemResult transfer(const MemTarget *target, vaddr_t addr,
                           MemAccessType type, word_t data) {
   uint8_t bytes[sizeof(word_t)];
-  if (!target->len || target->len > sizeof(bytes))
-    panic("transfer: invalid scalar span length %zu", target->len);
+  Assert(target->len > 0 && target->len <= sizeof(bytes),
+         "invalid scalar span length %zu", target->len);
   if (type == kMemWrite) {
     store_le_word(bytes, target->len, data);
     if (mem_target_write(target, bytes))

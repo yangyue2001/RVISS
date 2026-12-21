@@ -6,6 +6,9 @@
 
 #include <device/intc/plic.h>
 
+_Static_assert(PLIC_NR_SOURCES <= 32,
+               "PLIC source IDs must fit the 32-bit interrupt bitmaps");
+
 static unsigned select_irq(const Plic *plic, unsigned context) {
   unsigned best = 0;
   const uint32_t candidates = plic->pending & plic->enable_bits[context];
@@ -21,8 +24,7 @@ static unsigned select_irq(const Plic *plic, unsigned context) {
 
 bool plic_irq_level(const Plic *plic, unsigned context) {
   Assert(plic != NULL, "null PLIC");
-  if (context >= PLIC_NR_CONTEXTS)
-    panic("invalid PLIC context %u", context);
+  Assert(context < PLIC_NR_CONTEXTS, "invalid PLIC context %u", context);
   const unsigned id = select_irq(plic, context);
   return id != 0 && plic->priority[id] > plic->threshold[context];
 }
@@ -157,8 +159,8 @@ MemObject plic_init(Plic *plic) {
 
 void plic_set_source(Plic *plic, unsigned source) {
   Assert(plic != NULL, "null PLIC");
-  if (source == 0 || source >= PLIC_NR_SOURCES)
-    panic("invalid PLIC source %u", source);
+  Assert(source > 0 && source < PLIC_NR_SOURCES, "invalid PLIC source %u",
+         source);
   const uint32_t bit = UINT32_C(1) << source;
   if (plic->busy & bit)
     return;

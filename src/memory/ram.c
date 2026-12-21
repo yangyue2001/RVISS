@@ -10,8 +10,7 @@
 
 bool ram_init(Ram *ram, size_t size) {
   Assert(ram != NULL, "ram_init: missing RAM");
-  if (ram->data)
-    panic("ram_init: RAM already initialized");
+  Assert(ram->data == NULL, "ram_init: RAM already initialized");
   if (!size)
     return false;
   ram->data = host_mmap_anon(size);
