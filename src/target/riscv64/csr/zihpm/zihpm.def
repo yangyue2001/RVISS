@@ -1,10 +1,18 @@
 /* Counter, read-only view and selector share one architectural index. */
+#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_ZIHPM)
 #define HPM(n) \
   CSR_ALIAS(mhpmcounter##n, 0xB00 + n, hpm.counter[n - CPU_HPM_FIRST], ~0ull, ~0ull) \
   CSR_ALIAS(hpmcounter##n, 0xC00 + n, hpm.counter[n - CPU_HPM_FIRST], ~0ull, 0, \
       .check = csr_check_counter) \
   CSR_ALIAS(mhpmevent##n, 0x320 + n, hpm.event[n - CPU_HPM_FIRST], HPM_EVENT_MASK, HPM_EVENT_MASK, \
       .write = csr_write_hpmevent)
+#else
+/* Without Zihpm only the machine counter and selector exist, fixed at zero. */
+#define HPM(n) \
+  CSR_RAZ_WI(mhpmcounter##n, 0xB00 + n) \
+  CSR_RAZ_WI(mhpmevent##n, 0x320 + n)
+#endif
+
 HPM(3)
 HPM(4)
 HPM(5)

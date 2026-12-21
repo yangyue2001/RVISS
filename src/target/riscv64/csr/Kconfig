@@ -14,8 +14,9 @@ config RV_ZIHPM
 	bool "Zihpm: hardware performance counters"
 	select RV_ZICNTR
 	help
-	  Provide counters 3 through 31. Event 1 counts retired instructions;
-	  event 0 and unsupported selectors count nothing.
+	  Implement counters 3 through 31 and their unprivileged views.
+	  Event 1 counts retired instructions; other selectors count nothing.
+	  Otherwise only the machine counters and selectors exist, fixed at zero.
 
 config RV_SSCOFPMF
 	bool "Sscofpmf: counter overflow interrupts and privilege filters"

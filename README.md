@@ -130,6 +130,10 @@ BUILD_DIR=build/rvb23 just smoke
 | `SVINVAL`、`SVNAPOT`、`SVPBMT` | 细粒度失效、64 KiB 连续页和受 `menvcfg.PBMTE` 控制的页内存类型 |
 | `SSTC`、`SSCOFPMF` | `stimecmp` 与 STIP；计数特权过滤、`scountovf` 和 13 号溢出中断 |
 
+未开启 Zihpm 时，M 态读 `mhpmcounter3–31` 和 `mhpmevent3–31` 得到零，
+写入无效，访问 `hpmcounter3–31` 触发非法指令异常。未实现的 `mstateen*`、
+`sstateen*`、`mtinst` 和 `mtval2` 同样触发非法指令异常，便于固件探测。
+
 部分要求由模型直接保证，无单独开关。单 hart 串行执行时，默认属性的 RAM 支持取指、
 LR/SC 和 AMO（Ziccif、Ziccrse、Ziccamoa），LR 保留范围是对齐的 4 或 8 字节
 （Za64rs）。缓存块大小固定为 64 字节（Zic64b）。管理操作检查访问权限，

@@ -13,9 +13,3 @@ CSR_RW(stval, 0x143)
 CSR_ALIAS(sip, 0x144, mip, SIP_READ_MASK, SIP_WRITE_MASK,
         .read = csr_read_sip, .write = csr_write_delegated)
 CSR_REG(satp, 0x180, ~0ull, ~0ull, .check = csr_check_satp, .write = csr_write_satp)
-
-/* Firmware compatibility: accessible even without backing state. */
-CSR_RAZ_WI(sstateen0, 0x10C)
-CSR_RAZ_WI(sstateen1, 0x10D)
-CSR_RAZ_WI(sstateen2, 0x10E)
-CSR_RAZ_WI(sstateen3, 0x10F)

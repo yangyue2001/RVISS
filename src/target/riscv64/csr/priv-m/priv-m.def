@@ -26,11 +26,3 @@ CSR_REG(mip, 0x344, MIP_READ_MASK, MIP_WRITE_MASK,
 CSR_MASKED(mcountinhibit, 0x320, MCOUNTINHIBIT_MASK)
 CSR_RW(mcycle, 0xB00)
 CSR_RW(minstret, 0xB02)
-
-/* Firmware compatibility: accessible even without backing state. */
-CSR_RAZ_WI(mtinst, 0x34A)
-CSR_RAZ_WI(mtval2, 0x34B)
-CSR_RAZ_WI(mstateen0, 0x30C)
-CSR_RAZ_WI(mstateen1, 0x30D)
-CSR_RAZ_WI(mstateen2, 0x30E)
-CSR_RAZ_WI(mstateen3, 0x30F)

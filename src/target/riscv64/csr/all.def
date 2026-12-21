@@ -26,9 +26,7 @@
 #if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_ZICNTR)
 #include "zicntr/zicntr.def"
 #endif
-#if defined(CSR_ADDR_ONLY) || defined(CONFIG_RV_ZIHPM)
 #include "zihpm/zihpm.def"
-#endif
 
 #undef CSR_RAZ_WI
 #undef CSR_CUSTOM
