@@ -38,6 +38,9 @@ typedef struct MemRegion {
 bool mem_region_add(paddr_t base, size_t size, PmaType pma,
                     const MemObject *object);
 const MemRegion *mem_region_find(paddr_t addr, size_t len);
+/* Wrap mapped callbacks of one class before executing the first tick. */
+void mem_region_wrap(PmaType pma,
+                     void (*wrap)(paddr_t base, MemObject *object));
 /* Clear all mappings without freeing the objects. */
 void mem_region_reset(void);
 

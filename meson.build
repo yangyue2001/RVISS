@@ -81,7 +81,14 @@ core = static_library('rviss_core', common_sources, memory_sources, riscv_source
   c_args: cc.get_supported_arguments('-Wmissing-prototypes'),
   include_directories: [includes, target_includes], dependencies: core_deps)
 
-board = meson.project_source_root() / 'src/machine/boards/minimal.json'
+boards = meson.project_source_root() / 'src/machine/boards'
+host_args = ['-DRVISS_DEFAULT_BOARD="' + (boards / 'minimal.json') + '"']
+host_options = []
+if get_option('difftest').length() > 0
+  host_args += ['-DRVISS_DIFFTEST', '-DRVISS_DIFF_BOARD="' + (boards / 'ram.json') + '"']
+  subdir('src/host/difftest')
+endif
+
 executable('rviss', 'src/main.c', host_sources, machine_sources,
   link_with: core, include_directories: includes, dependencies: host_deps,
-  c_args: '-DRVISS_DEFAULT_BOARD="' + board + '"')
+  c_args: host_args, override_options: host_options)

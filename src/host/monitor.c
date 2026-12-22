@@ -23,6 +23,7 @@ RunReason monitor_execute(uint64_t budget) {
       [RUN_BUDGET_EXHAUSTED] = "BUDGET_EXHAUSTED",
       [RUN_HALTED] = "HALTED",
       [RUN_PAUSED] = "PAUSED",
+      [RUN_MISMATCH] = "MISMATCH",
       [RUN_ERROR] = "ERROR",
   };
   const CpuState *hart = machine_hart(0);

@@ -64,4 +64,12 @@ const MemRegion *mem_region_find(paddr_t addr, size_t len) {
   return NULL;
 }
 
+void mem_region_wrap(PmaType pma,
+                     void (*wrap)(paddr_t base, MemObject *object)) {
+  for (int i = 0; i < nr_regions; ++i) {
+    if (regions[i].pma == pma)
+      wrap(regions[i].base, &regions[i].object);
+  }
+}
+
 void mem_region_reset(void) { nr_regions = 0; }

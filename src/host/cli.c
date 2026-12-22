@@ -11,6 +11,10 @@
 #include <stdio.h>
 
 #include "parse.h"
+#ifdef RVISS_DIFFTEST
+#include "difftest/ref.h"
+#include <string.h>
+#endif
 
 RuntimeConfig rt_cfg;
 
@@ -21,6 +25,10 @@ static void usage(const char *prog) {
       "      --steps N            Run at most N ticks, including WFI waits\n");
   printf(
       "      --board FILE         Load board JSON (default: minimal.json)\n");
+#ifdef RVISS_DIFFTEST
+  printf("      --diff=spike         Check each step against Spike (default "
+         "board: ram.json)\n");
+#endif
   printf("      --dump-dts           Print the board device tree and exit\n");
   printf("      --uart-stdin         Route stdin to the guest UART in batch "
          "mode\n");
@@ -34,16 +42,16 @@ static void usage(const char *prog) {
 CliResult config_parse(int argc, char *argv[]) {
   rt_cfg = (RuntimeConfig){
       .steps = UINT64_MAX,
-      .board_path = RVISS_DEFAULT_BOARD,
       .log_level = LOG_INFO,
   };
 
-  enum { OPT_UART_STDIN = 1000, OPT_STEPS, OPT_BOARD, OPT_DUMP_DTS };
+  enum { OPT_UART_STDIN = 1000, OPT_STEPS, OPT_BOARD, OPT_DUMP_DTS, OPT_DIFF };
 
   static const struct option table[] = {
       {"uart-stdin", no_argument, NULL, OPT_UART_STDIN},
       {"steps", required_argument, NULL, OPT_STEPS},
       {"board", required_argument, NULL, OPT_BOARD},
+      {"diff", required_argument, NULL, OPT_DIFF},
       {"dump-dts", no_argument, NULL, OPT_DUMP_DTS},
       {"batch", no_argument, NULL, 'b'},
       {"log", required_argument, NULL, 'l'},
@@ -69,6 +77,20 @@ CliResult config_parse(int argc, char *argv[]) {
     case OPT_BOARD:
       rt_cfg.board_path = optarg;
       break;
+    case OPT_DIFF:
+#ifdef RVISS_DIFFTEST
+      if (strcmp(optarg, spike_ops.name)) {
+        fprintf(stderr, "unknown reference: %s (available: %s)\n", optarg,
+                spike_ops.name);
+        return CLI_ERROR;
+      }
+      rt_cfg.diff = &spike_ops;
+      break;
+#else
+      fprintf(stderr, "DiffTest is disabled. Run 'just deps spike' and "
+                      "'just configure -Ddifftest=spike', then rebuild.\n");
+      return CLI_ERROR;
+#endif
     case OPT_UART_STDIN:
       rt_cfg.uart_stdin = true;
       break;
@@ -105,6 +127,20 @@ CliResult config_parse(int argc, char *argv[]) {
   }
   if (optind < argc)
     rt_cfg.image = argv[optind];
+#ifdef RVISS_DIFFTEST
+  if (rt_cfg.diff) {
+    if (!rt_cfg.image || rt_cfg.dump_dts || rt_cfg.uart_stdin ||
+        !rt_cfg.steps) {
+      fprintf(stderr, "--diff requires an image and a positive step budget; "
+                      "--dump-dts and --uart-stdin are unavailable\n");
+      return CLI_ERROR;
+    }
+    if (!rt_cfg.board_path)
+      rt_cfg.board_path = RVISS_DIFF_BOARD;
+  }
+#endif
+  if (!rt_cfg.board_path)
+    rt_cfg.board_path = RVISS_DEFAULT_BOARD;
   if (rt_cfg.dump_dts && (rt_cfg.image || rt_cfg.batch || rt_cfg.uart_stdin)) {
     fprintf(stderr,
             "--dump-dts cannot be combined with an image or run options\n");

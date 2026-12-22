@@ -41,6 +41,10 @@ _configured:
 compile *options: _configured
     ninja -C "$BUILD_DIR" "$@" rviss
 
+# Configure with -Ddifftest=spike after running just deps spike.
+difftest *args: compile
+    "$BUILD_DIR/rviss" --diff=spike "$@"
+
 # Optimize with LTO and turn off assertions even in an existing release build.
 release dir="build/release":
     BUILD_DIR="$1" just configure --buildtype=release -Db_lto=true -Db_ndebug=if-release

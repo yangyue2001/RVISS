@@ -15,6 +15,7 @@ typedef enum {
   RUN_BUDGET_EXHAUSTED, /* Tick budget spent; resumable */
   RUN_HALTED,           /* Board shutdown; reinitialize to resume */
   RUN_PAUSED,           /* Pause requested; resumable */
+  RUN_MISMATCH,         /* Reference diverged; inspect only */
   RUN_ERROR,            /* Host error, not a guest exception */
 } RunReason;
 

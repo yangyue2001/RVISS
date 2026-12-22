@@ -6,3 +6,5 @@ option('config', type: 'string', value: '',
        description: 'Kconfig fragment relative to the source root (empty: local .config)')
 option('native', type: 'boolean', value: false,
        description: 'Optimize for the build machine (-march=native)')
+option('difftest', type: 'array', choices: ['spike'], value: [],
+       description: 'Reference models available to rviss --diff')

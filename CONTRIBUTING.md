@@ -134,8 +134,31 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   [计数器](src/target/riscv64/csr/counters.h) 在执行前采样使能，退休时跳过本条指令显式写入的计数器。
 
 [源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
-Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设备类型时，
+Host、板卡和外设不进入核心库。新增设备类型时，
 在 [设备清单](src/device/meson.build) 和 `board_parts[]` 中使用同一个 Kconfig 开关。
+
+[对拍](src/host/difftest/difftest.c) 是可选的 Host 功能。`host_init()` 装载镜像后创建参考端并比较复位状态。
+批处理和调试器共用 `host_run_steps()`。只有运行循环调用 `machine_step_hart()`；
+每个 tick 只采样一次 [HartInputs](include/cpu/inputs.h)。每个事件后，
+`difftest_check()` 用同一份输入推进参考端并比较状态。
+首次执行差异返回 `RUN_MISMATCH`，调试器保留现场并停止执行。
+正常结束时 `host_run()` 只打印对拍统计，`host_shutdown()` 在释放板卡之前销毁参考端。
+[DUT](src/host/difftest/dut.c) 从已初始化的板卡和 CPU 能力提取参考端配置。
+仅开启对拍时，装载器才记录需要复制的 RAM 区间。`create()` 使用最终装载的字节初始化
+独立的零填充 RAM，返回后 Host 释放区间表。镜像范围不参与逐步比较。
+[状态比较](src/host/difftest/compare.c) 直接读取当前 hart，寄存器组不一致时再逐项报告。
+[参考端接口](src/host/difftest/ref.h) 将只读操作表 `RefOps` 和 `create()` 返回的实例分开。
+`--diff=spike` 选择 [Spike 适配器](src/host/difftest/ref/spike/spike.cc) 的 `spike_ops`。
+适配器只在首次采样或值改变时更新对应的时间或外部中断线，不覆盖软件中断位。
+[RAM 写入检查](src/host/difftest/store.c) 在装载镜像后包装 RAM 写回调。
+Spike 通过 `memtracer_t` 独立报告写入。双方只记录当前事件的物理地址、长度和数据指针，
+待参考端执行完毕再比较写入的字节，因为 Spike 在清零缓存块之前就会报告 `CBO.ZERO`。
+一条跨页指令最多产生两段写入；只有跨页且物理地址连续的两段才能与一次连续写入匹配。
+发生异常时也检查已完成的写入，不能用异常结果跳过比较。
+[MMIO 回放](src/host/difftest/mmio.c) 在执行前包装设备映射的读写回调，
+每个事件结束时检查请求是否一一匹配。调试器的 `peek` 直达原设备，不参与回放。
+两边的 SoftFloat 版本和异常标志存储方式不同，链接时 RVISS 的私有静态库
+应先于 Spike 的共享库。对拍期间不得把 DUT 的执行结果回写给参考端。
 
 ## 添加 RISC-V 扩展
 
@@ -151,7 +174,7 @@ Host、板卡、外设、cJSON 和 Zstd 只链接到命令行程序。新增设�
   Bare 和 Sv39 固定支持，Sv48 可选。`satp` 写入和页表遍历共用
   [模式判定](src/target/riscv64/local_include/mmu.h)。
 
-各模块共享构建目录的 `autoconf.h`。Host 仅在导出设备树时通过
+各模块共享构建目录的 `autoconf.h`。Host 在导出设备树和初始化对拍时通过
 [`cpu_features()`](src/target/riscv64/features.c) 查询构建支持的 ISA 和最高分页模式。
 需要公布的扩展在 [extensions.def](src/target/riscv64/extensions.def) 中用对应的
 `CONFIG_RV_*` 宏控制，按基础 ISA、单字母、多字母的顺序排列。B 公布为 Zba、Zbb、Zbs，

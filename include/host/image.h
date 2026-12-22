@@ -7,13 +7,25 @@
 #ifndef RVISS_HOST_IMAGE_H
 #define RVISS_HOST_IMAGE_H
 
-#include <common.h>
+#include <stdbool.h>
+#include <stddef.h>
+
+/* File-backed bytes in the final RAM image, relative to its base. */
+typedef struct {
+  size_t offset, size;
+} ImageRange;
+
+typedef struct {
+  size_t extent; /* Total RAM span, including holes and zero-filled tails. */
+  ImageRange *ranges;
+  size_t count;
+} ImageLayout;
 
 /*
- * Load a raw binary, ELF64 executable or zstd-compressed RAM image.
- * Return the exclusive end address, or zero on failure. Reject malformed
- * ELFs and out-of-range images before writing RAM. The board sets the PC.
+ * Load a raw binary, ELF64 executable or zstd-compressed image into board RAM.
+ * Reject malformed ELFs and out-of-range images before writing RAM.
+ * On success the caller frees layout->ranges if a layout was requested.
  */
-paddr_t image_load(const char *path, paddr_t load_addr);
+bool image_load(const char *path, ImageLayout *layout);
 
 #endif /* RVISS_HOST_IMAGE_H */

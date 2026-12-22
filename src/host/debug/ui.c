@@ -118,6 +118,11 @@ RunReason ui_mainloop(void) {
 
     const bool step = strcmp(line, "si") == 0 || strncmp(line, "si ", 3) == 0;
     if (strcmp(line, "c") == 0 || step) {
+      if (reason == RUN_MISMATCH) {
+        fprintf(stderr,
+                "DiffTest stopped at the first mismatch; use info r, x or q\n");
+        continue;
+      }
       uint64_t n = step ? 1 : UINT64_MAX;
       if (step && line[2] && !parse_arg(line + 3, &n)) {
         fprintf(stderr, "si requires a non-negative step count\n");

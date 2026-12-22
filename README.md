@@ -181,6 +181,61 @@ just run --board src/machine/boards/minimal.json --steps 1000 program.elf
 RVISS 正常退出时返回 `0`，命令行参数错误返回 `1`，宿主错误（例如板卡或镜像加载失败、
 无法写入日志、串口读写失败）返回 `2`。客户机的同步异常和中断由模拟的 CPU 处理。
 
+## 用 Spike 对拍裸机程序
+
+`rviss --diff=spike` 用 Spike 检查 RVISS 的每一步执行结果。普通 `just setup`
+不下载 Spike。完成基础环境和依赖安装后，用支持 C++20 的编译器构建：
+
+```sh
+xargs -a env/spike.txt sudo apt-get install -y --
+BUILD_JOBS=4 just deps spike
+BUILD_DIR=build/diff-spike just configure -Ddifftest=spike
+BUILD_DIR=build/diff-spike just compile
+./build/diff-spike/rviss --diff=spike --steps 10000 program.elf
+```
+
+`just deps spike` 按 West 清单拉取 Spike，调用上游构建系统，将头文件和
+`libriscv.so` 安装到 `install/refs/spike/`。只在首次使用或更新 Spike 时执行。
+选用扩展配置时，给上述 `just configure` 追加 `-Dconfig=.github/extended.config`。
+日常可用 `BUILD_DIR=build/diff-spike just difftest --steps 10000 program.bin`
+增量编译并运行。去掉 `--diff=spike`，同一个 `rviss` 即按普通模式运行；
+这个构建仍在启动时动态链接 `libriscv.so`。默认构建不依赖 Spike。
+
+不带 `--steps` 和 `-b` 时进入原有调试器。可以先用 `si 10` 对拍 10 步，
+再用 `c` 继续。暂停期间 Spike 保持当前状态。首次寄存器或 PC 等状态出现差异时，
+两边停止执行，仍可用 `info r` 和 `x 地址` 查看 RVISS 现场，按 `q` 退出。
+
+对拍默认使用[纯 RAM 板](src/machine/boards/ram.json)，从 Kconfig 读取内存布局
+（默认从 `0x80000000` 开始，128 MiB）。也可用 `--board` 指定带设备的单 hart
+板卡，RAM 基址和大小需按 4 KiB 对齐。Spike 只在初始化时复制已装载的镜像。
+ELF 按实际装入的文件数据区间复制，跳过段间空洞和纯零填充区。
+之后双方独立取指、读写各自的 RAM。ELF 入口不会覆盖板卡复位 PC。
+
+比如，在带 CLINT、PLIC 和 UART 的板卡上运行：
+
+```sh
+./build/diff-spike/rviss --diff=spike --board src/machine/boards/minimal.json --steps 10000 program.elf
+```
+
+- `--steps N` 取正整数，按板级 tick 计数，包括 WFI 等待。两边使用相同的时间和中断线电平，
+  各自判断是否进入中断。若指令退休后立即进入中断，在同一 tick 内分两次比较。
+  开启 Zicntr 时，`rdtime` 也正常执行和比较。
+- 只有 RVISS 运行外设。对拍支持每条指令至多一次自然对齐的标量 MMIO 读写。
+  Spike 的请求须匹配物理地址、宽度、方向及写入数据，读数据和访问成败由 RVISS 提供。
+  因此能验证 CPU 对外设的访问，但不能独立验证设备模型本身。
+- 复位和每个事件后比较 PC、特权级、WFI 等待状态、全部整数和浮点寄存器、
+  `fcsr`、`minstret`、`mie`、`mip`、`mideleg`、`mstatus` 的中断使能与特权栈，
+  以及 M/S 的 `epc`、`cause`、`tval`。
+- 每次实际写入 RAM 时，核对物理地址、写入长度和数据，包括成功的 SC、原子写入和
+  `CBO.ZERO`。没有写入时不读 RAM 做比较，退出时也不扫描内存。
+  即使下一条指令会覆盖同一地址，也能在第一次写错时停下。
+- 退出码 `0` 表示上述范围内一致，不表示客户机测试通过。`3` 表示差异，报告首次
+  差异的步号、执行前 PC 以及不一致的寄存器或访存信息。
+  例如读取 `marchid` 会暴露两种实现的 ID 差异。
+- 退出码 `1` 表示参数错误，`2` 表示装载、参考模型错误或无法继续对拍。
+  在物理寻址下，陷阱入口不在 RAM 内时不能继续执行。对拍不接受 `--uart-stdin`
+  或 `--dump-dts`，不用于 Linux 启动验收。
+
 ## 用 JSON 描述板卡
 
 Kconfig 决定编入哪些设备模型，`--board` 指定运行时的实例和接线。
@@ -246,6 +301,7 @@ RVISS 自有源码采用[木兰宽松许可证第 2 版](LICENSE)（`MulanPSL-2.
 外部依赖保留上游许可。`just deps` 后可在 `install/repo/` 下查阅
 cJSON 的 `cJSON/LICENSE`（MIT）和 Berkeley SoftFloat 的
 `berkeley-softfloat-3/COPYING.txt`（BSD-3-Clause）。
+可选参考模型的许可见 `spike/LICENSE` 和 `spike/berkeley-softfloat-3/COPYING.txt`。
 宿主提供的 `libzstd` 以系统软件包中的许可声明为准。
 
 ```text

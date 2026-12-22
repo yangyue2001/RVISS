@@ -14,6 +14,9 @@
 typedef struct {
   uint64_t steps; /* Batch tick budget; defaults to UINT64_MAX */
   const char *board_path;
+#ifdef RVISS_DIFFTEST
+  const struct RefOps *diff;
+#endif
   bool dump_dts;
   bool uart_stdin; /* explicit stdin ownership, batch only */
   bool batch;      /* Skip the interactive debugger */

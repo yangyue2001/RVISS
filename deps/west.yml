@@ -1,4 +1,5 @@
 manifest:
+  group-filter: [-refs]
   projects:
     - name: cJSON
       url: https://github.com/DaveGamble/cJSON.git
@@ -8,3 +9,9 @@ manifest:
       url: https://github.com/ucb-bar/berkeley-softfloat-3.git
       revision: a0c6494cdc11865811dec815d5c0049fba9d82a8
       path: install/repo/berkeley-softfloat-3
+    - name: spike
+      url: https://github.com/riscv-software-src/riscv-isa-sim.git
+      revision: 54903acfd2d03341609eda9ceb103e01ccc0ec0b
+      path: install/repo/spike
+      groups: [refs]
+      submodules: true

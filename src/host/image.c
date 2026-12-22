@@ -121,8 +121,19 @@ static Elf64_Phdr program_header(const void *buf, const Elf64_Ehdr *eh,
   return ph;
 }
 
+static bool init_layout(ImageLayout *layout, size_t capacity) {
+  if (!layout)
+    return true;
+  layout->ranges = calloc(capacity, sizeof(*layout->ranges));
+  if (!layout->ranges) {
+    fprintf(stderr, "cannot allocate image layout\n");
+    return false;
+  }
+  return true;
+}
+
 static paddr_t image_load_elf_buf(const void *buf, size_t size,
-                                  paddr_t load_addr) {
+                                  paddr_t load_addr, ImageLayout *layout) {
   Elf64_Ehdr eh;
   if (size < sizeof(eh)) {
     fprintf(stderr, "truncated ELF header\n");
@@ -142,7 +153,7 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
 
   /* Validate every segment before writing any RAM: a bad later segment must
    * not leave a partially installed image. Subtraction avoids wraparound. */
-  bool has_load = false;
+  size_t segments = 0;
   paddr_t end = load_addr;
   for (unsigned i = 0; i < eh.e_phnum; i++) {
     Elf64_Phdr ph = program_header(buf, &eh, i);
@@ -157,14 +168,16 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
     }
     if (ph.p_memsz == 0)
       continue;
-    has_load = true;
+    segments++;
     if (ph.p_paddr + ph.p_memsz > paddr_bits(end))
       end = paddr_from_bits(ph.p_paddr + ph.p_memsz);
   }
-  if (!has_load) {
+  if (!segments) {
     fprintf(stderr, "ELF has no nonempty loadable segment\n");
     return paddr_from_bits(0);
   }
+  if (!init_layout(layout, segments))
+    return paddr_from_bits(0);
 
   for (unsigned i = 0; i < eh.e_phnum; i++) {
     Elf64_Phdr ph = program_header(buf, &eh, i);
@@ -174,6 +187,9 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
         machine_ram_ptr(paddr_from_bits(ph.p_paddr), (size_t)ph.p_memsz);
     if (ph.p_filesz > 0) {
       memcpy(dst, (const uint8_t *)buf + ph.p_offset, (size_t)ph.p_filesz);
+      if (layout)
+        layout->ranges[layout->count++] =
+            (ImageRange){ph.p_paddr - paddr_bits(load_addr), ph.p_filesz};
     }
     if (ph.p_memsz > ph.p_filesz) {
       memset(dst + ph.p_filesz, 0, (size_t)(ph.p_memsz - ph.p_filesz));
@@ -184,19 +200,33 @@ static paddr_t image_load_elf_buf(const void *buf, size_t size,
   return end;
 }
 
-paddr_t image_load(const char *path, paddr_t load_addr) {
+bool image_load(const char *path, ImageLayout *layout) {
   void *buf = NULL;
   size_t size = 0;
   if (!host_read_file(path, &buf, &size))
-    return paddr_from_bits(0);
-  paddr_t end;
-  if (is_zstd(buf, size, path)) {
-    end = image_load_zstd(buf, size, load_addr);
-  } else if (is_elf(buf, size)) {
-    end = image_load_elf_buf(buf, size, load_addr);
-  } else {
-    end = image_load_raw_buf(buf, size, load_addr);
+    return false;
+  const paddr_t load_addr = machine_config()->ram_base;
+  if (layout)
+    *layout = (ImageLayout){0};
+  paddr_t end = paddr_from_bits(0);
+  const bool compressed = is_zstd(buf, size, path);
+  if (!compressed && is_elf(buf, size)) {
+    end = image_load_elf_buf(buf, size, load_addr, layout);
+  } else if (init_layout(layout, 1)) {
+    end = compressed ? image_load_zstd(buf, size, load_addr)
+                     : image_load_raw_buf(buf, size, load_addr);
+    if (layout && paddr_bits(end))
+      layout->ranges[layout->count++] =
+          (ImageRange){0, paddr_distance(end, load_addr)};
   }
   free(buf);
-  return end;
+  if (!paddr_bits(end)) {
+    if (layout)
+      free(layout->ranges);
+    return false;
+  }
+  if (layout)
+    layout->extent = paddr_distance(end, load_addr);
+  Log("image loaded, end = " FMT_PADDR, paddr_bits(end));
+  return true;
 }

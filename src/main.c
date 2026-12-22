@@ -9,7 +9,11 @@
 #include <signal.h>
 #include <stdlib.h>
 
-enum { RVISS_EXIT_USAGE = 1, RVISS_EXIT_HOST_ERROR = 2 };
+enum {
+  RVISS_EXIT_USAGE = 1,
+  RVISS_EXIT_HOST_ERROR = 2,
+  RVISS_EXIT_MISMATCH = 3
+};
 
 int main(int argc, char *argv[]) {
   const CliResult cli = config_parse(argc, argv);
@@ -22,10 +26,10 @@ int main(int argc, char *argv[]) {
   if (signal(SIGPIPE, SIG_IGN) == SIG_ERR)
     return RVISS_EXIT_HOST_ERROR;
 
-  bool ok = host_init();
-  if (ok)
-    ok = host_run();
-  if (!host_shutdown())
-    ok = false;
-  return ok ? EXIT_SUCCESS : RVISS_EXIT_HOST_ERROR;
+  HostResult result = host_init();
+  if (result == HOST_OK)
+    result = host_run();
+  if (!host_shutdown() || result == HOST_ERROR)
+    return RVISS_EXIT_HOST_ERROR;
+  return result == HOST_MISMATCH ? RVISS_EXIT_MISMATCH : EXIT_SUCCESS;
 }

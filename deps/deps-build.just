@@ -6,14 +6,28 @@ set working-directory := '..'
 
 export SOFTFLOAT := justfile_directory() / 'install/repo/berkeley-softfloat-3'
 export BUILD_JOBS := env('BUILD_JOBS', num_cpus())
+export SPIKE_BUILD_DIR := env('SPIKE_BUILD_DIR', justfile_directory() / 'install/build/spike')
 
 # Refresh pinned sources and publish the headers and static libraries together.
 build: _sync _cjson _softfloat
 
-_sync:
+_west:
     test -f .west/config || west init --local deps
+
+_sync: _west
     west update --narrow -o=--depth=1
     mkdir -p install/include/cjson install/include/softfloat install/lib
+
+# Build the optional Spike reference with its own pinned SoftFloat.
+spike: _west
+    west update --narrow -o=--depth=1 spike
+    mkdir -p "$SPIKE_BUILD_DIR" install/refs/spike/lib
+    env -C "$SPIKE_BUILD_DIR" "$PWD/install/repo/spike/configure" --prefix="$PWD/install/refs/spike"
+    # GCC 11 misdiagnoses std::optional at -O2 in triggers.cc. Keep -Werror.
+    make -C "$SPIKE_BUILD_DIR" -j "$BUILD_JOBS" CFLAGS=-g0 CXXFLAGS=-g0 \
+        '--eval=triggers.o: private riscv_CFLAGS += -Og' \
+        install-hdrs install-config-hdrs libriscv.so
+    install -C -m 755 "$SPIKE_BUILD_DIR/libriscv.so" install/refs/spike/lib/
 
 _cjson:
     CMAKE_POLICY_VERSION_MINIMUM=3.5 cmake -S install/repo/cJSON -B install/build/cJSON \
