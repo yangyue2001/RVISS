@@ -1,34 +1,30 @@
-# Root: ignore local workspaces, build trees and scratch files by default.
+# Allow only the root entries listed below.
 /*
 
-# Repository metadata and CI.
+# Repository settings and CI
 !/.gitignore
 !/.gitlint
 !/.clang-format
 !/.github/
-!/AGENTS.md
+
+# Project guides and licensing
+!/README.md
 !/CONTRIBUTING.md
 !/LICENSE
 !/LICENSES/
-!/README.md
 !/REUSE.toml
 
-# Build entry points and dependency manifest.
-!/Kconfig
+# Build and configuration
 !/Justfile
+!/Kconfig
 !/meson.build
 !/meson.options
+
+# Dependencies and development environment
 !/deps/
 !/env/
 /env/.venv/
 
-# Simulator sources and headers, except legacy Kconfig output.
+# Simulator sources and headers
 !/src/
 !/include/
-/include/config/
-/include/generated/
-
-# Local output inside otherwise visible directories.
-__pycache__/
-*.pyc
-*.log
