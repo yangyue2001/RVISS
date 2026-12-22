@@ -8,9 +8,13 @@
 #include <cpu/cpu.h>
 #include <host/config.h>
 #include <host/monitor.h>
+#include <host/run.h>
 #include <inttypes.h>
+#include <machine/machine.h>
 
-#include "../machine/machine.h"
+RunReason monitor_run(void) {
+  return rt_cfg.batch ? monitor_execute(rt_cfg.steps) : ui_mainloop();
+}
 
 RunReason monitor_execute(uint64_t budget) {
   const RunResult run = host_run_steps(budget);

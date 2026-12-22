@@ -9,12 +9,13 @@
 #include <common/log.h>
 #include <cpu/cpu.h>
 #include <cpu/step.h>
+#include <machine/machine.h>
 #include <memory/paddr.h>
 #include <memory/ram.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "machine.h"
+#include "internal.h"
 
 /*
  * The board contains a CPU and the devices in the manifest.
@@ -22,6 +23,8 @@
  * Reset the CPU first to preserve IRQs raised during device reset.
  * Simulator reset and image loading are handled elsewhere.
  */
+
+enum { MACHINE_DEFAULT_TIMEBASE_HZ = 10000000 };
 
 static struct {
   MachineConfig config;
@@ -40,10 +43,6 @@ MachineStats machine_stats(void) { return machine.stats; }
 void machine_request_halt(void) { machine.halted = true; }
 
 bool machine_halted(void) { return machine.halted; }
-
-uint64_t machine_tick_hz(void) {
-  return (uint64_t)machine.config.timebase_hz * MACHINE_TICKS_PER_MTIME;
-}
 
 struct Uart16550 *machine_console_uart(void) {
   return machine.console;
@@ -217,10 +216,13 @@ bool machine_advance_time(void) {
 
 StepResult machine_step_hart(void) {
   CpuState *hart = &machine.harts[0];
-  machine_update_irqs();
   hart->inputs = machine_sample_inputs(0, machine.stats.ticks);
   const StepResult step = riscv_step(hart);
-  if (step == STEP_RETIRED)
+  if (step.event == STEP_RETIRED)
     machine.stats.retired++;
   return step;
+}
+
+bool machine_take_interrupt(void) {
+  return riscv_take_interrupt(&machine.harts[0]);
 }

@@ -6,7 +6,7 @@
 
 #include <device/intc/plic.h>
 
-#include "../machine.h"
+#include "../internal.h"
 
 static MemObject plic_create(const MachineNode *node, unsigned index) {
   static Plic plic;

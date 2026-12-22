@@ -4,8 +4,9 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#include <host/host.h>
 #include <memory/paddr.h>
+
+#include "../internal.h"
 
 bool host_mem_peek(paddr_t addr, int len, word_t *value) {
   Assert(value != NULL, "host_mem_peek: missing value output");

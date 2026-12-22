@@ -7,12 +7,13 @@
 #include <cpu/cpu.h>
 #include <device/char/uart16550.h>
 #include <device/intc/plic.h>
-#include <host/host.h>
 #include <inttypes.h>
+#include <machine/machine.h>
+#include <memory/region.h>
 #include <stdio.h>
 #include <string.h>
 
-#include "../machine/machine.h"
+#include "internal.h"
 
 /* Export the wired single-hart board. Addresses and sizes use two 32-bit cells.
  */

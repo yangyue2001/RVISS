@@ -6,10 +6,11 @@
 
 #include <host/config.h>
 #include <host/host.h>
-#include <host/monitor.h>
+#include <host/run.h>
+#include <machine/machine.h>
 #include <signal.h>
 
-#include "../machine/machine.h"
+#include "internal.h"
 
 enum { STOP_NONE, STOP_PAUSE, STOP_ERROR };
 static volatile sig_atomic_t stop_request;
@@ -31,7 +32,9 @@ static RunReason run_ticks(uint64_t budget) {
     if (rt_cfg.uart_stdin && !host_console_poll())
       return RUN_ERROR;
 #endif
-    machine_step_hart();
+    const StepResult step = machine_step_hart();
+    if (step.recheck_irq)
+      machine_take_interrupt();
   }
   /* Even the last instruction can fail to transmit or request shutdown. */
   const sig_atomic_t request = stop_request;

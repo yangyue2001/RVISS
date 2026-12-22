@@ -7,15 +7,10 @@
 #ifndef RVISS_HOST_MONITOR_H
 #define RVISS_HOST_MONITOR_H
 
-#include <machine/run.h>
-#include <stdbool.h>
+#include <host/run.h>
 
+RunReason monitor_run(void);
 RunReason monitor_execute(uint64_t budget);
-bool ui_mainloop(void);
-/* Signal handlers may request a pause. The loop handles it between ticks. */
-void host_set_pause_request(bool requested);
-/* Stop after the current instruction if a host callback failed. */
-void host_request_error(void);
-RunResult host_run_steps(uint64_t budget);
+RunReason ui_mainloop(void);
 
 #endif /* RVISS_HOST_MONITOR_H */

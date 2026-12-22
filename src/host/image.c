@@ -7,14 +7,14 @@
 #include <common.h>
 #include <common/log.h>
 #include <elf.h>
-#include <host/host.h>
 #include <host/image.h>
+#include <machine/machine.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include <zstd.h>
 
-#include "../machine/machine.h"
+#include "internal.h"
 
 /*
  * Detect ELF files, zstd-compressed RAM images and raw binaries.

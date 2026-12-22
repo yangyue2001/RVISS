@@ -5,12 +5,11 @@
  */
 
 #include <autoconf.h>
-#include <cpu/cpu.h>
 #include <device/intc/plic.h>
 #include <device/timer/clint.h>
 #include <stdio.h>
 
-#include "machine.h"
+#include "internal.h"
 
 #ifdef CONFIG_HAS_CLINT
 _Static_assert(CLINT_NHART >= MACHINE_HART_MAX,
@@ -82,18 +81,15 @@ bool machine_connect_irqs(const MachineConfig *cfg,
 /* Sample all producers after device ticks and host input, regardless of the
  * PLIC's position in the manifest. A held level can pend again after complete.
  */
-void machine_update_irqs(void) {
+HartInputs machine_sample_inputs(unsigned hart, uint64_t ticks) {
 #ifdef CONFIG_HAS_PLIC
   for (int i = 0; i < nr_lines; i++) {
     if (lines[i].level(lines[i].ctx))
       plic_set_source(plic, lines[i].source);
   }
 #endif
-}
-
-HartInputs machine_sample_inputs(unsigned hart, uint64_t ticks) {
   (void)hart;
-  HartInputs inputs = {.time = ticks / MACHINE_TICKS_PER_MTIME};
+  HartInputs inputs = {.time = ticks};
 #ifdef CONFIG_HAS_CLINT
   if (clint) {
     /* Guest writes to mtime must also be visible to rdtime and Sstc. */

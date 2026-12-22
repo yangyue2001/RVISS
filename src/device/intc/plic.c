@@ -11,12 +11,12 @@ _Static_assert(PLIC_NR_SOURCES <= 32,
 
 static unsigned select_irq(const Plic *plic, unsigned context) {
   unsigned best = 0;
-  const uint32_t candidates = plic->pending & plic->enable_bits[context];
-  if (!candidates)
-    return 0;
-  for (unsigned id = 1; id < PLIC_NR_SOURCES; id++) {
-    if ((candidates & (UINT32_C(1) << id)) &&
-        plic->priority[id] > plic->priority[best])
+  uint32_t candidates = plic->pending & plic->enable_bits[context];
+  /* Visit pending IDs in ascending order so ties favor the lowest ID. */
+  while (candidates) {
+    const unsigned id = __builtin_ctz(candidates);
+    candidates &= candidates - 1;
+    if (plic->priority[id] > plic->priority[best])
       best = id;
   }
   return best;

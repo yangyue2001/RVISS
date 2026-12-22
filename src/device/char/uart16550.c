@@ -39,7 +39,7 @@ static unsigned interrupt_id(const Uart16550 *uart) {
 bool uart16550_irq_pending(const Uart16550 *uart) {
   Assert(uart != NULL, "null UART");
   /* Zero means modem status; one means no pending interrupt. */
-  return interrupt_id(uart) != 1;
+  return uart->ier && interrupt_id(uart) != 1;
 }
 
 static void activity(Uart16550 *uart) {
@@ -54,12 +54,11 @@ static void update_rx_timeout(Uart16550 *uart) {
   /* Frame in half bits: start, 5..8 data bits, optional parity and stop. */
   unsigned frame = 2 * (1 + 5 + (uart->lcr & 3) + ((uart->lcr & 8) != 0));
   frame += (uart->lcr & 4) ? ((uart->lcr & 3) ? 4 : 3) : 2;
-  /* Round four character times up to the next logical tick. */
-  const unsigned __int128 numerator =
-      (unsigned __int128)uart->tick_hz * 4 * frame * 16 * divisor;
+  /* Four character times, rounded up. At most 24 half bits per frame. */
+  const uint64_t numerator =
+      (uint64_t)uart->timebase_hz * 4 * frame * 16 * divisor;
   const uint64_t denominator = 2 * (uint64_t)uart->input_hz;
-  const unsigned __int128 ticks = (numerator + denominator - 1) / denominator;
-  uart->rx_timeout_ticks = ticks > UINT64_MAX ? UINT64_MAX : (uint64_t)ticks;
+  uart->rx_timeout_ticks = (numerator + denominator - 1) / denominator;
 }
 
 void uart16550_tick(Uart16550 *uart) {
@@ -226,11 +225,12 @@ static bool uart_write(void *ctx, size_t offset, size_t len,
   return true;
 }
 
-MemObject uart16550_init(Uart16550 *uart, uint64_t tick_hz, uint32_t input_hz) {
-  Assert(uart != NULL && tick_hz && input_hz,
+MemObject uart16550_init(Uart16550 *uart, uint32_t timebase_hz,
+                         uint32_t input_hz) {
+  Assert(uart != NULL && timebase_hz && input_hz,
          "invalid UART instance or clock rate");
   *uart = (Uart16550){
-      .dll = 1, .msr = 0xb0, .tick_hz = tick_hz, .input_hz = input_hz};
+      .dll = 1, .msr = 0xb0, .timebase_hz = timebase_hz, .input_hz = input_hz};
   update_rx_timeout(uart);
   return (MemObject){
       .name = "uart16550",

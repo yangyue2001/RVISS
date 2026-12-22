@@ -6,13 +6,13 @@
 
 #include <device/timer/clint.h>
 
-#include "../machine.h"
+#include "../internal.h"
 
 static MemObject clint_create(const MachineNode *node, unsigned index) {
   static Clint clint;
   (void)node;
   (void)index;
-  return clint_init(&clint, MACHINE_TICKS_PER_MTIME);
+  return clint_init(&clint);
 }
 
 static void clint_advance(void *ctx) { clint_tick(ctx); }

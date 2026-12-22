@@ -6,25 +6,13 @@
 
 #include <common.h>
 #include <common/log.h>
-#include <errno.h>
 #include <getopt.h>
 #include <host/config.h>
 #include <stdio.h>
-#include <stdlib.h>
+
+#include "parse.h"
 
 RuntimeConfig rt_cfg;
-
-static bool parse_decimal(const char *arg, uint64_t *out) {
-  if (*arg < '0' || *arg > '9')
-    return false;
-  char *end;
-  errno = 0;
-  const unsigned long long value = strtoull(arg, &end, 10);
-  if (*end || errno == ERANGE)
-    return false;
-  *out = value;
-  return true;
-}
 
 static void usage(const char *prog) {
   printf("Usage: %s [options] [image]\n\n", prog);
@@ -69,7 +57,7 @@ CliResult config_parse(int argc, char *argv[]) {
   while ((o = getopt_long(argc, argv, "bl:L:th", table, NULL)) != -1) {
     switch (o) {
     case OPT_STEPS:
-      if (!parse_decimal(optarg, &rt_cfg.steps)) {
+      if (!host_parse_uint(optarg, 10, &rt_cfg.steps)) {
         fprintf(stderr, "--steps requires a non-negative decimal step count\n");
         return CLI_ERROR;
       }
@@ -92,7 +80,7 @@ CliResult config_parse(int argc, char *argv[]) {
       break;
     case 'L': {
       uint64_t level;
-      if (!parse_decimal(optarg, &level) || level >= LOG_LEVEL_NR) {
+      if (!host_parse_uint(optarg, 10, &level) || level >= LOG_LEVEL_NR) {
         fprintf(stderr, "--log-level requires a number from 0 to %d\n",
                 LOG_LEVEL_NR - 1);
         return CLI_ERROR;

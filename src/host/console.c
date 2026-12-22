@@ -5,11 +5,11 @@
  */
 
 #include <device/char/uart16550.h>
-#include <host/host.h>
-#include <host/monitor.h>
+#include <host/run.h>
+#include <machine/machine.h>
 #include <stdio.h>
 
-#include "../machine/machine.h"
+#include "internal.h"
 
 static Uart16550 *console_uart;
 static unsigned polls_until_read;

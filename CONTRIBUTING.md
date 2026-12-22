@@ -88,18 +88,21 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
 
 - [main](src/main.c) 解析命令行、调度 [Host](src/host/host.c) 的初始化、运行和清理，
   并决定进程退出码。初始化失败时也要调用 `host_shutdown()` 释放已分配的资源。
-  [运行循环](src/host/run.c) 每一步先推进设备，再注入终端输入，
-  最后采样板级信号、推进 hart。`host_run_steps` 返回的 [RunResult](include/machine/run.h)
-  包含停止原因和本次增量；`machine_stats()` 返回本次初始化以来的累计值。
+  [Monitor](src/host/monitor.c) 选择批处理或交互调试，两种模式都由 `monitor_execute()`
+  请求执行并报告停止原因。[运行循环](src/host/run.c) 每一步先推进设备，再注入终端输入，
+  最后采样板级信号、推进 hart。`host_run_steps()` 返回的 [RunResult](include/host/run.h)
+  包含停止原因和本次增量；`machine_stats()` 返回本次初始化以来的[累计统计](include/machine/stats.h)。
   调试读取只能用 `peek`。
 - [Machine](src/machine/machine.c) 管理 hart、RAM、设备实例、映射、时钟参数和中断接线。
+  Host 使用 [Machine 接口](include/machine/machine.h) 和[板卡配置](include/machine/board.h)。
+  设备注册、实例查找和中断接线保留在 [Machine 内部](src/machine/internal.h)。
   现阶段只调度 hart 0。调试器通过 `machine_hart(0)` 读取状态。
   `board_parts[]` 列出编入的设备类型。按 JSON 顺序调用 `init(node, index)` 创建实例，
   同类设备的序号只在初始化时使用。MMIO、`tick(ctx)` 和 `irq_level(ctx)` 共用实例指针。
-  每步（包括 WFI 等待）按清单顺序调用有 `tick` 的设备。CLINT 每 128 步递增 `mtime`，
-  UART 根据自身配置换算接收超时。
-  终端输入注入后，[中断接线](src/machine/irq.c) 的 `machine_update_irqs()` 采集外设请求，
-  再由 `machine_sample_inputs()` 读取 hart 输入电平。PLIC 不单独计时。
+  每步（包括 WFI 等待）按清单顺序调用有 `tick` 的设备。CLINT 每步递增 `mtime`，
+  UART 将接收超时换算为同一时钟的 tick 数。PLIC 不单独计时。
+  终端输入注入后，`machine_step_hart()` 通过[中断接线](src/machine/irq.c)
+  采样一次外设请求，将时间和中断电平一起交给 hart 后执行。
   读 Claim 时重新仲裁并清除选中请求的 pending 位；写有效的 Complete 后，
   若外设仍保持高电平，下一次采样可再次挂起该源。
   设备可调用 `machine_request_halt()` 请求关机。触发请求的写指令先执行完，
@@ -119,10 +122,12 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   两段都按原指令的非对齐属性检查，即使某一段本身对齐。
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
   取指和指令执行用 [TrapResult](src/target/riscv64/local_include/trap.h) 报告同步异常。
-  `riscv_step()` 统一处理陷阱入口；只有正常退休才提交下一条 PC 和计数器增量。
-  [StepResult](include/cpu/step.h) 只区分退休、同步异常、WFI 等待和唤醒后直接进入中断。
+  `riscv_step()` 在取指前仲裁中断，只有正常退休才提交指令的下一条 PC 和计数器增量。
+  [StepResult.event](include/cpu/step.h) 区分退休、同步异常、WFI 等待和中断入口。
   WFI 根据 `mie & mip` 唤醒；能否进入中断还取决于当前特权级、全局使能和委托。
-  退休或同步异常后若接收中断，返回值仍表示该指令的结果。当前 PC 和陷阱 CSR 从 hart 读取。
+  CSR 写入、xRET 和计数器溢出新置位的中断会使退休结果带上 `recheck_irq`。
+  这只表示需要复查。驱动方先观察退休状态，再用同一份输入调用 `riscv_take_interrupt()`。
+  它不取指，只有返回 `true` 时才产生独立的 `STEP_INTERRUPT` 事件，不增加 tick 或退休数。
 - [Zicsr](src/target/riscv64/instr/zicsr/exec.c) 根据指令编码决定读写意图，调用
   [csr_access](src/target/riscv64/local_include/csr.h)，成功后才写回目的寄存器。
   权限检查、别名和读改写行为由 [CSR 模块](src/target/riscv64/csr/csr.c) 处理。

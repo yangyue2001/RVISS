@@ -11,7 +11,7 @@
 #include <memory/region.h>
 
 /*
- * All harts share mtime; the board supplies the CLINT and clock divisor.
+ * All harts share mtime, which advances once per board tick.
  * Each hart has its own msip and mtimecmp. Only hart 0 is present today.
  * The board assigns the MMIO base address.
  */
@@ -20,13 +20,12 @@
 #define CLINT_MMIO_SIZE UINT64_C(0x10000)
 
 typedef struct Clint {
-  unsigned divider, ticks_per_mtime;
   uint64_t mtime;
   uint64_t mtimecmp[CLINT_NHART];
   uint32_t msip[CLINT_NHART];
 } Clint;
 
-MemObject clint_init(Clint *dev, unsigned ticks_per_mtime);
+MemObject clint_init(Clint *dev);
 
 void clint_tick(Clint *dev);
 

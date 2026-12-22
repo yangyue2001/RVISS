@@ -5,15 +5,15 @@
  */
 
 #include <autoconf.h>
-#include <errno.h>
-#include <host/host.h>
 #include <limits.h>
+#include <machine/board.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 
-#include "../machine/machine.h"
 #include "cJSON.h"
+#include "internal.h"
+#include "parse.h"
 
 /* cJSON uses doubles. Use hex strings for addresses that lose precision. */
 static bool board_uint(const cJSON *item, uint64_t *out) {
@@ -25,16 +25,8 @@ static bool board_uint(const cJSON *item, uint64_t *out) {
     return true;
   }
   const char *s = cJSON_GetStringValue(item);
-  if (!s || *s < '0' || *s > '9')
-    return false;
-  const int base = s[0] == '0' && (s[1] == 'x' || s[1] == 'X') ? 16 : 10;
-  char *end;
-  errno = 0;
-  unsigned long long n = strtoull(s, &end, base);
-  if (*end || errno == ERANGE)
-    return false;
-  *out = n;
-  return true;
+  const bool hex = s && s[0] == '0' && (s[1] == 'x' || s[1] == 'X');
+  return host_parse_uint(s, hex ? 16 : 10, out);
 }
 
 static bool board_frequency(const cJSON *field, uint32_t *hz) {

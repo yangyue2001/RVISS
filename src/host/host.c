@@ -9,19 +9,18 @@
 #include <host/host.h>
 #include <host/image.h>
 #include <host/monitor.h>
+#include <machine/machine.h>
 #include <stdio.h>
 
-#include "../machine/machine.h"
+#include "internal.h"
 
 static FILE *log_file;
 
 bool host_init(void) {
   if (rt_cfg.log_file) {
-    log_file = fopen(rt_cfg.log_file, "w");
-    if (!log_file) {
-      perror(rt_cfg.log_file);
+    log_file = host_open_log(rt_cfg.log_file, rt_cfg.board_path, rt_cfg.image);
+    if (!log_file)
       return false;
-    }
   }
   FILE *output = rt_cfg.dump_dts ? stderr : stdout;
   log_set_output(log_file ? log_file : output, rt_cfg.log_level);
@@ -54,9 +53,7 @@ bool host_init(void) {
 bool host_run(void) {
   if (rt_cfg.dump_dts)
     return host_dump_dts();
-  if (rt_cfg.batch)
-    return monitor_execute(rt_cfg.steps) != RUN_ERROR;
-  return ui_mainloop();
+  return monitor_run() != RUN_ERROR;
 }
 
 bool host_shutdown(void) {

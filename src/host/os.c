@@ -6,11 +6,52 @@
 
 #include <common.h>
 #include <errno.h>
-#include <host/host.h>
+#include <fcntl.h>
 #include <poll.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <sys/stat.h>
 #include <unistd.h>
+
+#include "internal.h"
+
+FILE *host_open_log(const char *path, const char *board, const char *image) {
+  /* Compare file identities before truncation to catch path aliases. */
+  const int fd = open(path, O_WRONLY | O_CREAT, 0666);
+  if (fd < 0) {
+    perror(path);
+    return NULL;
+  }
+
+  struct stat log;
+  if (fstat(fd, &log) < 0)
+    goto fail;
+  const char *inputs[] = {board, image};
+  for (size_t i = 0; i < ARRLEN(inputs); i++) {
+    if (!inputs[i])
+      continue;
+    struct stat input;
+    if (stat(inputs[i], &input) < 0) {
+      perror(inputs[i]);
+      close(fd);
+      return NULL;
+    }
+    if (log.st_dev == input.st_dev && log.st_ino == input.st_ino) {
+      fprintf(stderr, "--log refers to input file %s\n", inputs[i]);
+      close(fd);
+      return NULL;
+    }
+  }
+  if (S_ISREG(log.st_mode) && ftruncate(fd, 0) < 0)
+    goto fail;
+  FILE *stream = fdopen(fd, "w");
+  if (stream)
+    return stream;
+fail:
+  perror(path);
+  close(fd);
+  return NULL;
+}
 
 bool host_read_file(const char *path, void **buf, size_t *size) {
   Assert(path != NULL && buf != NULL && size != NULL,

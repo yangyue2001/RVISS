@@ -9,15 +9,7 @@
 
 #include <common.h>
 #include <cpu/csr_state.h>
-
-/* Sample at each hart step. Keep external SEIP separate from software SEIP. */
-typedef struct {
-  uint64_t time;
-  bool msip;
-  bool mtip;
-  bool meip;
-  bool seip;
-} HartInputs;
+#include <cpu/inputs.h>
 
 /* Privilege encodings match mstatus.MPP: U=0, S=1, M=3. */
 typedef enum { PRV_U = 0, PRV_S = 1, PRV_M = 3 } Priv;

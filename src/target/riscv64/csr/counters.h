@@ -13,7 +13,7 @@
 #include <cpu/cpu.h>
 
 #ifdef CONFIG_RV_ZIHPM
-void csr_count_hpm(CpuState *hart, uint32_t active);
+bool csr_count_hpm(CpuState *hart, uint32_t active);
 #endif
 
 /* An explicit counter write replaces that instruction's increment. */
@@ -38,7 +38,8 @@ static inline uint32_t csr_counter_mask(const CpuState *hart) {
   return mask & ~(uint32_t)hart->csr.mcountinhibit;
 }
 
-static inline void csr_retire_counters(CpuState *hart, uint32_t mask) {
+/* True if a counter overflow raised a new pending interrupt. */
+static inline bool csr_retire_counters(CpuState *hart, uint32_t mask) {
   if (mask & MCOUNTINHIBIT_CY)
     hart->csr.mcycle++;
   if (mask & MCOUNTINHIBIT_IR)
@@ -46,8 +47,9 @@ static inline void csr_retire_counters(CpuState *hart, uint32_t mask) {
 #ifdef CONFIG_RV_ZIHPM
   const uint32_t hpm = mask & ~((1u << CPU_HPM_FIRST) - 1);
   if (hpm)
-    csr_count_hpm(hart, hpm);
+    return csr_count_hpm(hart, hpm);
 #endif
+  return false;
 }
 
 #endif

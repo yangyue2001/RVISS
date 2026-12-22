@@ -5,16 +5,18 @@
  */
 
 #include <device/char/uart16550.h>
+#include <machine/machine.h>
 
-#include "../machine.h"
+#include "../internal.h"
 
+enum { UART_DEFAULT_INPUT_HZ = 3686400 };
 static Uart16550 uarts[8];
 
 static MemObject uart_create(const MachineNode *node, unsigned index) {
   Uart16550 *uart = &uarts[index];
   const uint32_t clock =
-      node->clock_hz ? node->clock_hz : MACHINE_DEFAULT_UART_HZ;
-  MemObject object = uart16550_init(uart, machine_tick_hz(), clock);
+      node->clock_hz ? node->clock_hz : UART_DEFAULT_INPUT_HZ;
+  MemObject object = uart16550_init(uart, machine_config()->timebase_hz, clock);
   uart->reg_shift = node->reg_shift;
   return object;
 }

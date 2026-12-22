@@ -4,16 +4,12 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
-#ifndef RVISS_MACHINE_RUN_H
-#define RVISS_MACHINE_RUN_H
+#ifndef RVISS_HOST_RUN_H
+#define RVISS_HOST_RUN_H
 
+#include <machine/stats.h>
+#include <stdbool.h>
 #include <stdint.h>
-
-/* Independent of the guest-writable mtime, mcycle and minstret counters. */
-typedef struct {
-  uint64_t ticks;   /* Logical board time */
-  uint64_t retired; /* Instructions retired */
-} MachineStats;
 
 typedef enum {
   RUN_BUDGET_EXHAUSTED, /* Tick budget spent; resumable */
@@ -27,4 +23,10 @@ typedef struct {
   MachineStats stats; /* Delta for this call */
 } RunResult;
 
-#endif /* RVISS_MACHINE_RUN_H */
+RunResult host_run_steps(uint64_t budget);
+/* Signal handlers may request a pause. The loop handles it between ticks. */
+void host_set_pause_request(bool requested);
+/* Stop after the current instruction if a host callback failed. */
+void host_request_error(void);
+
+#endif /* RVISS_HOST_RUN_H */

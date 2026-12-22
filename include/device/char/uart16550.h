@@ -25,13 +25,13 @@ typedef struct Uart16550 {
   uint8_t dll, dlm, ier, fcr, lcr, mcr, scr, msr;
   uint8_t fifo[UART16550_FIFO_SIZE], head, count;
   bool overrun, thre_pending, timeout;
-  uint32_t input_hz;
-  uint64_t tick_hz;
+  uint32_t input_hz, timebase_hz;
   uint64_t rx_idle, rx_timeout_ticks;
 } Uart16550;
 
-/* tick_hz is the logical tick rate; input_hz drives the UART divisor. */
-MemObject uart16550_init(Uart16550 *uart, uint64_t tick_hz, uint32_t input_hz);
+/* input_hz sets the baud rate; all timeouts use board ticks. */
+MemObject uart16550_init(Uart16550 *uart, uint32_t timebase_hz,
+                         uint32_t input_hz);
 
 void uart16550_tick(Uart16550 *uart);
 bool uart16550_receive(Uart16550 *uart, uint8_t byte);

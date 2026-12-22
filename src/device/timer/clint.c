@@ -97,16 +97,12 @@ static bool clint_write(void *ctx, size_t offset, size_t len,
 
 void clint_tick(Clint *dev) {
   Assert(dev != NULL, "null CLINT");
-  if (++dev->divider == dev->ticks_per_mtime) {
-    dev->divider = 0;
-    dev->mtime++;
-  }
+  dev->mtime++;
 }
 
-MemObject clint_init(Clint *dev, unsigned ticks_per_mtime) {
-  Assert(dev != NULL && ticks_per_mtime,
-         "invalid CLINT instance or clock divisor");
-  *dev = (Clint){.ticks_per_mtime = ticks_per_mtime};
+MemObject clint_init(Clint *dev) {
+  Assert(dev != NULL, "null CLINT");
+  *dev = (Clint){0};
   for (int hart = 0; hart < CLINT_NHART; hart++)
     dev->mtimecmp[hart] = UINT64_MAX;
   return (MemObject){

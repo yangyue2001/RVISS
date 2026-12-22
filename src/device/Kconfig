@@ -16,7 +16,7 @@ config HAS_CLINT
 	default y
 	help
 	  For OpenSBI generic with CONFIG_FDT_TIMER_MTIMER and CONFIG_FDT_IPI_MSWI.
-	  mtime advances every 128 logical ticks, independently of the host clock.
+	  mtime advances once per board tick, independently of the host clock.
 
 config HAS_UART16550
 	bool "16550 UART"
