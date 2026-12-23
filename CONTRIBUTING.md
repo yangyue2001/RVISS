@@ -1,34 +1,78 @@
 # 参与 RVISS 开发
 
-先按 [README](README.md) 构建模拟器。修改指令或访存前，可以从
-[单步执行入口](src/target/riscv64/step.c) 追踪译码、执行和异常处理。
+[报告问题](#报告问题或提出建议) · [提交修改](#提交与评审) · [本地检查](#本地检查) ·
+[复现 CI](#在本地复现-ci) · [代码边界](#代码边界) · [添加扩展](#添加-risc-v-扩展) ·
+[添加 CSR](#添加-csr) · [修改构建规则](#修改构建规则)
+
+## 报告问题或提出建议
+
+先搜索[已有 Issue](https://github.com/yangyue2001/RVISS/issues)，有相同问题时可以补充复现信息。
+如果还没有相关讨论，请[新建 Issue](https://github.com/yangyue2001/RVISS/issues/new/choose)：
+
+- **错误报告**：提供 `git rev-parse --short HEAD` 的结果、宿主环境、构建配置和复现命令。
+  运行结果不符时，请附上板卡、最小可分享的程序、预期结果和第一处差异。
+  例如，对拍失败时给出步号、PC 和第一个不一致的寄存器或访存操作。
+- **功能建议**：说明想运行的程序或开发场景、当前限制和期望结果。
+  涉及 ISA 行为时，注明扩展、规范版本和章节，便于确认预期。
+
+## 提交与评审
+
+1. Fork 仓库并克隆自己的副本，将原仓库设为 `upstream`。从最新的 `upstream/main`
+   创建主题分支。已配置过 `upstream` 时跳过第一条命令。
+
+   ```sh
+   git remote add upstream https://github.com/yangyue2001/RVISS.git
+   git fetch upstream
+   git switch --no-track -c fix/my-change upstream/main
+   ```
+
+2. 按 [README](README.md#quick-start) 准备环境并确认基线。修改后运行[本地检查](#本地检查)，
+   根据改动范围[验证行为](#验证改动)。只改文档时，检查链接并实际运行改过的示例。
+3. 用 `git diff --cached` 核对暂存内容后提交。提交后用 [gitlint](.gitlint) 检查分支上的
+   提交信息，再检查整个分支的格式。直接克隆原仓库的开发者可将 `upstream/main` 换为 `origin/main`。
+
+   ```sh
+   just commit-check upstream/main..HEAD
+   just format-check upstream/main
+   ```
+
+4. 用 `git push -u origin HEAD` 推送主题分支，向原仓库的 `main` 发起 PR。
+   [PR 模板](.github/pull_request_template.md)中写明触发条件、修改前后的行为、实际执行的检查与未覆盖的情况。
+
+### 提交信息
+
+每个提交保留一个能独立构建和验证的变化，把批量格式化与行为修改分开。
+标题用 `类型(范围): 动作和对象`，最多 80 个字符，范围和正文都可以省略。
+类型可以是 `build`、`chore`、`ci`、`docs`、`feat`、`fix`、`perf`、`refactor`、
+`revert`、`style` 或 `test`。例如：
+
+```text
+fix(mmu): check permissions on the second page of a load
+test(riscv): cover compressed loads at a page boundary
+docs: explain the default board memory map
+```
+
+`just commit-check` 不带参数时只检查最近一次提交。它不检查还没提交的改动。
 
 ## 本地检查
 
-按 [README](README.md#第一次运行) 准备开发工具。首次编译前运行一次 `just setup`。
-之后在新终端中执行：
+在仓库根目录执行。以下检查不需要构建第三方库：
 
 ```sh
 . env/.venv/bin/activate
-just commit-check
 just cjk-check
 just format-check
 just license-check
-just compile
-just smoke
-./build/default/rviss --help
 ```
 
-- `just commit-check` 用 [gitlint](.gitlint) 检查最近一次提交的信息。
-  检查分支上的新提交用 `just commit-check origin/main..HEAD`。
 - `just cjk-check` [全量扫描](.github/actions/source-checks/no-cjk.py) Git 跟踪的文本和未忽略的新文本。
   源码注释、字符串、脚本和 Kconfig 请使用英文。汉字、假名、韩文音节、CJK 标点和全角字符等
   会触发检查，输出文件名和行号。`*.md`、`*.rst`、根目录的 `LICENSE` 和 `LICENSES/` 除外。
 - `just format-check` 复用 CI 的[格式检查](.github/format.py)，对比 HEAD 和工作区，
-  检查 Git 报告的空白错误，以及 `src/`、`include/` 下 C 源码和头文件的改动行。
-  未忽略的新 C 文件整份检查。
-- `just format` 只修复对应的 C 格式。提交前用 `git diff` 审阅结果。
-  检查整个分支时，两条命令都可指定基准，例如 `just format-check origin/main`。
+  检查 Git 报告的空白错误，以及 `src/`、`include/` 下 C/C++ 源码和头文件的改动行。
+  尚未跟踪且未被忽略的上述文件会整份检查。
+- `just format` 只修复对应的 C/C++ 格式。提交前用 `git diff` 审阅结果。
+  检查整个分支时，两条命令都可指定基准，例如 `just format-check upstream/main`。
 - [格式配置](.clang-format) 基于 LLVM，使用两空格缩进、80 列和 `CpuState *hart` 的指针写法。
   `clang-format-14` 在同一组内排序头文件；有顺序依赖的头文件用空行分组。
   `.def` 清单按列手工对齐，第三方源码不参加自动排版。
@@ -45,31 +89,35 @@ just smoke
 
 ## 验证改动
 
-一次改动围绕一个可观察的行为。修复异常时，除了检查原因和故障地址，
-还应验证不该写回的寄存器是否保持原值。优先用实际指令和已知结果构造用例。
+日常修改后先运行 `just smoke`，它会增量编译当前构建目录并运行[示例程序](.github/smoke.S)。
+涉及指令、CSR 或访存时，再用能触发改动的最小程序检查结果。例如，修复异常时，
+除了核对原因和故障地址，还应确认不该写回的目的寄存器保持原值。
 
-推送分支、提交 PR 或手动触发时，可以分别查看两条工作流：
+### 在本地复现 CI
 
-- [Checks](.github/workflows/ci.yml) 检查提交信息、Git 空白、CJK 字符、C 格式和 REUSE。
-  GCC 和 Clang 各自编译默认、扩展、Sv48 和 RVB23 四组配置。
-  检查配置片段、Sv48 开关、B 组合及 RVB23 预设的必选项与可选项。此流程不运行 RVISS。
-- [Functional](.github/workflows/functional.yml) 在四组配置下运行[冒烟程序](.github/smoke.S)
-  并检查 `--help`。每组都检查 Bare 复位、Sv39 写入和不支持的 `satp.MODE` 写入。
-  扩展和 RVB23 组用 Clang 编译并启用 ASan 和 UBSan。
+首次按 [README](README.md#quick-start) 执行 `just setup`。下列命令与工作流共用
+[同一份脚本](.github/ci.sh)，复用 `install/` 中的依赖，将产物放在
+`build/ci/<编译器>-<配置>/`，与日常开发的 `build/default/` 分开。
 
-[通用源码检查](.github/actions/source-checks/action.yml) 可以由其他仓库单独调用。
-调用方先用 `fetch-depth: 0` 检出完整历史，提供 `python3`、`gitlint` 和 `reuse` 命令。
-检查使用调用仓库的 `.gitlint` 和 REUSE 声明，输出 `base` 供该仓库的增量格式检查使用。
+| 要复现的任务 | 命令 |
+| --- | --- |
+| [Checks](.github/workflows/ci.yml) 的 GCC 或 Clang 编译任务 | `just ci-build gcc` 或 `just ci-build clang` |
+| 只检查一个编译配置，例如 GCC + Sv48 | `just ci-build gcc sv48` |
+| [Functional](.github/workflows/functional.yml) 的默认配置 | `just ci-smoke` |
+| 单独复现某个功能任务 | `just ci-smoke extended`、`just ci-smoke sv48` 或 `just ci-smoke rvb23` |
 
-在独立的构建目录中复现功能检查，例如：
+- `ci-build` 默认检查 `default`、[extended](.github/extended.config)、[sv48](.github/sv48.config)
+  和 [rvb23](.github/rvb23.config) 四种配置，核对生成的 `.config`，再编译模拟器。
+  Checks 中的源码检查独立运行，见[本地检查](#本地检查)和[提交信息](#提交信息)。
+- `ci-smoke` 每次选择一种配置，检查配置、运行 `just smoke` 并验证 `rviss --help`。
+  `default` 和 `sv48` 使用 GCC；`extended` 和 `rvb23` 使用 Clang。
+  这两个 Clang 配置在编译和功能任务中都开启 ASan 和 UBSan。
 
-```sh
-CC=clang BUILD_DIR=build/clang-extended just configure -Dconfig=.github/extended.config -Db_sanitize=address,undefined
-UBSAN_OPTIONS=halt_on_error=1:print_stacktrace=1 BUILD_DIR=build/clang-extended just smoke
-./build/clang-extended/rviss --help
-BUILD_DIR=build/sv48 just configure -Dconfig=.github/sv48.config
-BUILD_DIR=build/sv48 just smoke
-```
+失败时先查看对应构建目录下的 `.config`、运行日志 `smoke.log` 和串口输出 `smoke.uart`。
+例如 `just ci-smoke extended` 的日志在 `build/ci/clang-extended/smoke.log`。
+工作流不构建 Spike 适配器。涉及对拍时，另外运行 [Spike 示例](README.md#differential-testing-with-spike)。
+
+### 冒烟检查的范围
 
 `just smoke` 复用 CI 的[运行脚本](.github/smoke.sh)，在默认板上执行最多 320 步。
 程序检查压缩指令、浮点运算的规范 NaN 和无效操作标志，以及 `misa.B`、
@@ -81,10 +129,12 @@ BUILD_DIR=build/sv48 just smoke
 访存检查包括 NC 和 IO 的 AMO 限制、IO 非对齐读异常，以及跨入 IO 页时写入不会部分生效。
 LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚拟别名执行 SC，
 确认首次 SC 写入成功，第二次 SC 失败且未改写内存。
-只有模拟器正常退出且串口恰好输出 `OK` 才通过。失败时查看构建目录中的 `smoke.log` 和
-`smoke.uart`。这项检查不覆盖 Linux 启动或完整指令集。
+只有模拟器正常退出且串口恰好输出 `OK` 才通过。
+这项检查不覆盖 Linux 启动或完整指令集。
 
 ## 代码边界
+
+修改指令或访存前，可以从[单步执行入口](src/target/riscv64/step.c)追踪译码、执行和异常处理。
 
 - [main](src/main.c) 解析命令行、调度 [Host](src/host/host.c) 的初始化、运行和清理，
   并决定进程退出码。初始化失败时也要调用 `host_shutdown()` 释放已分配的资源。
@@ -264,17 +314,6 @@ Machine 调用 `cpu_reset(hart, hart_id, reset_pc)`。CPU 清零 hart 后，由 
   `just compiledb` 将根目录编译数据库链接到所选构建目录。
   依赖清单或构建规则变更后，显式运行 `just deps build` 刷新安装产物。
 
-## 提交与评审
-
-每个提交保留一个能独立构建和验证的变化，把批量格式化与行为修改分开。
-标题用 `类型(范围): 动作和对象`，最多 80 个字符，范围和正文都可以省略。
-类型可以是 `build`、`chore`、`ci`、`docs`、`feat`、`fix`、`perf`、`refactor`、
-`revert`、`style` 或 `test`。例如：
-
-```text
-fix(mmu): check permissions on the second page of a load
-test(riscv): cover compressed loads at a page boundary
-docs: explain the default board memory map
-```
-
-PR 说明触发条件、修改前后的行为、实际执行的检查与尚未覆盖的情况。
+[通用源码检查](.github/actions/source-checks/action.yml) 可以由其他仓库单独调用。
+调用方先用 `fetch-depth: 0` 检出完整历史，提供 `python3`、`gitlint` 和 `reuse` 命令。
+检查使用调用仓库的 `.gitlint` 和 REUSE 声明，输出 `base` 供该仓库的增量格式检查使用。
