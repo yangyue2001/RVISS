@@ -63,6 +63,14 @@ run *args: compile
 smoke: compile
     sh .github/smoke.sh "$BUILD_DIR"
 
+# Reproduce a GCC or Clang build job, optionally for just one profile.
+ci-build compiler profile="all":
+    bash .github/ci.sh build "$1" "$2"
+
+# Reproduce the functional job for default, extended, sv48 or rvb23.
+ci-smoke profile="default":
+    bash .github/ci.sh smoke "$1"
+
 gdb *args: compile
     gdb -q --args "$BUILD_DIR/rviss" "$@"
 

@@ -21,9 +21,6 @@ jobs:
       fail-fast: false
       matrix:
         profile: [default, extended, sv48, rvb23]
-    env:
-      BUILD_DIR: build/${{ matrix.profile }}
-      UBSAN_OPTIONS: halt_on_error=1:print_stacktrace=1
     steps:
       - uses: actions/checkout@v6
         with:
@@ -31,14 +28,5 @@ jobs:
       - uses: ./.github/actions/setup
       - name: Build third-party libraries
         run: just deps build
-      - name: Configure simulator
-        run: |
-          case "${{ matrix.profile }}" in
-            default)  just configure ;;
-            extended|rvb23) CC=clang just configure -Dconfig=.github/${{ matrix.profile }}.config -Db_sanitize=address,undefined ;;
-            *)        just configure -Dconfig=.github/${{ matrix.profile }}.config ;;
-          esac
-      - name: Run RV64 ELF and verify UART output
-        run: just smoke
-      - name: Check CLI startup
-        run: '"$BUILD_DIR/rviss" --help'
+      - name: Build, verify RV64 UART output and check CLI startup
+        run: just ci-smoke "${{ matrix.profile }}"

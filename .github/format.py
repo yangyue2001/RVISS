@@ -2,7 +2,7 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
-"""Check or fix the C lines covered by RVISS CI."""
+"""Check or fix changed C and C++ lines in RVISS."""
 
 import argparse
 import os
@@ -16,7 +16,9 @@ def git(*args):
 
 
 def files(*args):
-    paths = git(*args, "--", "src/*.[ch]", "include/*.[ch]")
+    patterns = [f"{root}/*.{ext}" for root in ("src", "include")
+                for ext in ("c", "h", "cc", "cpp", "hpp")]
+    paths = git(*args, "--", *patterns)
     return {os.fsdecode(name) for name in paths.split(b"\0") if name}
 
 

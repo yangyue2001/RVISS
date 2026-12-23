@@ -25,7 +25,7 @@ jobs:
       - uses: ./.github/actions/setup
       - uses: ./.github/actions/source-checks
         id: source
-      - name: Check changed C lines
+      - name: Check changed C and C++ lines
         run: python3 .github/format.py "${{ steps.source.outputs.base }}"
 
   build:
@@ -45,38 +45,4 @@ jobs:
       - name: Build third-party libraries
         run: just deps build
       - name: Check configurations and compile
-        shell: bash
-        run: |
-          for profile in default extended sv48 rvb23; do
-            echo "::group::$CC / $profile"
-            export BUILD_DIR="build/$CC-$profile"
-            options=()
-            if [[ $profile != default ]]; then
-              options+=("-Dconfig=.github/$profile.config")
-            fi
-            if [[ $CC == clang && ( $profile == extended || $profile == rvb23 ) ]]; then
-              options+=("-Db_sanitize=address,undefined")
-            fi
-            just configure "${options[@]}"
-            if [[ $profile != default ]]; then
-              while read -r option; do
-                grep -Fxq -- "$option" "$BUILD_DIR/.config" || { echo "Missing $option"; exit 1; }
-              done < ".github/$profile.config"
-              grep -Fx 'CONFIG_RV_HAS_B=y' "$BUILD_DIR/.config"
-            else
-              grep -Fx '# CONFIG_RVB23 is not set' "$BUILD_DIR/.config"
-            fi
-            if [[ $profile != sv48 ]]; then
-              grep -Fx '# CONFIG_RV_SV48 is not set' "$BUILD_DIR/.config"
-            fi
-            if [[ $profile == rvb23 ]]; then
-              for ext in B ZCB ZFA ZICNTR ZIHPM ZICOND ZIMOP ZCMOP ZAWRS \
-                         ZIHINTPAUSE ZIHINTNTL ZICBOM ZICBOP ZICBOZ MISALIGNED_NATIVE \
-                         SVINVAL SVNAPOT SVPBMT SSTC SSCOFPMF; do
-                grep -Fx "CONFIG_RV_$ext=y" "$BUILD_DIR/.config"
-              done
-              grep -Fx '# CONFIG_RV_ZACAS is not set' "$BUILD_DIR/.config"
-            fi
-            just compile
-            echo "::endgroup::"
-          done
+        run: just ci-build "$CC"
