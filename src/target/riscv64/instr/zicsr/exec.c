@@ -18,10 +18,8 @@ static TrapResult execute_csr(ExecContext *ctx, uint16_t addr, uint8_t rd,
   word_t old;
   if (!csr_access(ctx->hart, addr, op, src, &old))
     return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
-  if (op != kCsrRead) {
+  if (op != kCsrRead)
     ctx->count_mask &= ~csr_counter_write_mask(addr);
-    ctx->recheck_irq = true;
-  }
   if (op != kCsrWrite)
     gpr_write(ctx->hart, rd, old);
   return trap_none();

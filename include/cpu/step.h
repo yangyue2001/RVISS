@@ -19,14 +19,9 @@ typedef enum {
 
 typedef struct {
   StepEvent event;
-  /* After observing retirement, call riscv_take_interrupt before resampling
-   * inputs if this instruction could have changed interrupt eligibility. */
-  bool recheck_irq;
 } StepResult;
 
-/* Arbitrate before fetch, then execute at most one instruction. */
+/* Arbitrate once before fetch. Interrupt entry consumes the entire step. */
 StepResult riscv_step(CpuState *hart);
-/* Never fetch. True means a separate STEP_INTERRUPT event occurred. */
-bool riscv_take_interrupt(CpuState *hart);
 
 #endif /* RVISS_CPU_STEP_H */

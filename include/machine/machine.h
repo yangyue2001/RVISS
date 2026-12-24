@@ -32,7 +32,5 @@ struct Uart16550 *machine_console_uart(void);
 bool machine_advance_time(void);
 /* Sample inputs after host I/O, then execute at most one instruction. */
 StepResult machine_step_hart(void);
-/* Recheck after retirement without advancing time or sampling again. */
-bool machine_take_interrupt(void);
 
 #endif /* RVISS_MACHINE_MACHINE_H */

@@ -12,8 +12,7 @@
 
 #include "trap.h"
 
-bool riscv_take_interrupt(CpuState *hart) {
-  Assert(hart != NULL, "riscv_take_interrupt: missing hart");
+static bool take_interrupt(CpuState *hart) {
   const word_t pending = riscv_pending_intr(hart);
   if (!pending)
     return false;
@@ -33,7 +32,8 @@ static StepResult take_exception(CpuState *hart, vaddr_t pc, TrapResult trap) {
 }
 
 StepResult riscv_step(CpuState *hart) {
-  if (riscv_take_interrupt(hart))
+  Assert(hart != NULL, "riscv_step: missing hart");
+  if (take_interrupt(hart))
     return (StepResult){.event = STEP_INTERRUPT};
   if (hart->wfi_sleep)
     return (StepResult){.event = STEP_WAITING};
@@ -61,7 +61,6 @@ StepResult riscv_step(CpuState *hart) {
     return take_exception(hart, pc, result);
 
   hart->pc = ctx.next_pc;
-  const bool overflow_irq = csr_retire_counters(hart, ctx.count_mask);
-  return (StepResult){.event = STEP_RETIRED,
-                      .recheck_irq = ctx.recheck_irq || overflow_irq};
+  csr_retire_counters(hart, ctx.count_mask);
+  return (StepResult){.event = STEP_RETIRED};
 }

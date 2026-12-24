@@ -103,10 +103,14 @@ to continue, `Ctrl+C` to pause (`PAUSED`), and `si 3` to advance three ticks.
 <details>
 <summary>Step counts, stop reasons, and exit codes</summary>
 
-- `--steps N` limits board ticks, not retired instructions. `WFI` retires
-  once. While the hart waits, `ticks` increases but `retired` does not.
-  Guest counter writes and inhibit bits do not affect these statistics.
-  The debugger reports both per-run and cumulative counts.
+- `--steps N` limits board ticks, not retired instructions. Each tick
+  samples inputs once and checks for interrupts before fetch. If `MRET`,
+  `SRET`, or a CSR write enables a pending interrupt, the next tick can
+  take it before the next instruction executes. Interrupt entry takes
+  one tick and retires no instruction.
+- `WFI` retires once. While the hart waits, `ticks` increases but `retired`
+  does not. Guest counter writes and inhibit bits do not affect these
+  statistics. The debugger reports both per-run and cumulative counts.
 - `BUDGET_EXHAUSTED` means the simulator reached the tick limit. It does
   not tell you whether the guest passed a test. Only a board shutdown
   request produces `HALTED`. The bundled boards have no shutdown device.
@@ -371,8 +375,8 @@ but this build still loads `libriscv.so` at startup.
   its own RAM. Both start at the board's reset PC.
 - **Time and interrupts.** `--steps N` requires a positive count and includes
   WFI waits. Both models receive the same time and interrupt levels and
-  decide independently whether to take an interrupt. If an interrupt follows
-  retirement in the same tick, the two events are checked separately.
+  decide independently whether to take an interrupt before fetch. Each
+  tick compares one result: retirement, exception, interrupt, or WFI wait.
   With Zicntr enabled, `rdtime` is executed and compared normally.
 - **CPU state.** At reset and after each event, RVISS compares the PC,
   privilege mode, WFI state, integer and floating-point registers, `fcsr`,

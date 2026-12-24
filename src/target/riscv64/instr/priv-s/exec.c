@@ -26,7 +26,6 @@ TrapResult exec_sret(ExecContext *ctx) {
   hart->csr.mstatus = status;
   hart->priv = previous;
   ctx->next_pc = vaddr_from_bits(hart->csr.sepc);
-  ctx->recheck_irq = true;
   return trap_none();
 }
 

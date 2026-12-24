@@ -175,9 +175,9 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   `riscv_step()` 在取指前仲裁中断，只有正常退休才提交指令的下一条 PC 和计数器增量。
   [StepResult.event](include/cpu/step.h) 区分退休、同步异常、WFI 等待和中断入口。
   WFI 根据 `mie & mip` 唤醒；能否进入中断还取决于当前特权级、全局使能和委托。
-  CSR 写入、xRET 和计数器溢出新置位的中断会使退休结果带上 `recheck_irq`。
-  这只表示需要复查。驱动方先观察退休状态，再用同一份输入调用 `riscv_take_interrupt()`。
-  它不取指，只有返回 `true` 时才产生独立的 `STEP_INTERRUPT` 事件，不增加 tick 或退休数。
+  每次 `riscv_step()` 只返回一个结果。xRET、CSR 写入或计数器溢出后，
+  下一步在取指前用更新后的 hart 状态和新采样的输入仲裁中断。
+  若进入中断，该步返回 `STEP_INTERRUPT`，不取指、不增加退休数。Host 不在退休后再次仲裁。
 - [Zicsr](src/target/riscv64/instr/zicsr/exec.c) 根据指令编码决定读写意图，调用
   [csr_access](src/target/riscv64/local_include/csr.h)，成功后才写回目的寄存器。
   权限检查、别名和读改写行为由 [CSR 模块](src/target/riscv64/csr/csr.c) 处理。

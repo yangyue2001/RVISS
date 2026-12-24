@@ -50,9 +50,7 @@ static RunReason run_ticks(uint64_t budget) {
       return RUN_ERROR;
 #endif
     const StepResult step = machine_step_hart();
-    HostResult result = check_event(step.event);
-    if (result == HOST_OK && step.recheck_irq && machine_take_interrupt())
-      result = check_event(STEP_INTERRUPT);
+    const HostResult result = check_event(step.event);
     if (result != HOST_OK)
       return result == HOST_MISMATCH ? RUN_MISMATCH : RUN_ERROR;
   }

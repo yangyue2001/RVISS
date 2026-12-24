@@ -33,8 +33,7 @@ void csr_write_hpmevent(CpuState *hart, const CsrDesc *csr, word_t value) {
   }
 }
 
-bool csr_count_hpm(CpuState *hart, uint32_t active) {
-  const word_t old_mip = hart->csr.mip;
+void csr_count_hpm(CpuState *hart, uint32_t active) {
   HpmState *hpm = &hart->csr.hpm;
   for (; active; active &= active - 1) {
     const unsigned i = __builtin_ctz(active) - CPU_HPM_FIRST;
@@ -44,5 +43,4 @@ bool csr_count_hpm(CpuState *hart, uint32_t active) {
       csr_hpm_overflow(&hart->csr, i);
 #endif
   }
-  return hart->csr.mip != old_mip;
 }

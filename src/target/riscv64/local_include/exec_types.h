@@ -21,7 +21,6 @@ typedef struct {
   vaddr_t next_pc; /* sequential by default; committed only after success */
   uint32_t raw_instr;
   uint32_t count_mask; /* Pre-instruction enables, minus explicit writes. */
-  bool recheck_irq;    /* CSR writes and xRET can enable an interrupt. */
 } ExecContext;
 
 static inline void gpr_write(CpuState *hart, uint8_t rd, word_t value) {

@@ -222,7 +222,3 @@ StepResult machine_step_hart(void) {
     machine.stats.retired++;
   return step;
 }
-
-bool machine_take_interrupt(void) {
-  return riscv_take_interrupt(&machine.harts[0]);
-}
