@@ -20,16 +20,12 @@ _Static_assert(((UINT64_C(1) << PMP_ADDR_BITS) - 1) == PMPADDR_ADDR_RV64,
 _Static_assert((unsigned)CPU_PMP_ENTRIES <= (unsigned)PMP_ADDR_CSR_COUNT,
                "PMP entry count");
 
-bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
-                     unsigned permissions, Priv privilege) {
-  Assert(pmp != NULL, "riscv_pmp_check: missing PMP state");
-  Assert(permissions && !(permissions & ~(PMP_READ | PMP_WRITE | PMP_EXEC)),
-         "invalid PMP permissions");
-  if (!pmp_span_valid(addr, len))
-    return false;
+/* A pmpaddr write can also move the next TOR entry's lower bound, even
+ * when the entry being written is OFF. Rebuild in CSR order on writes. */
+void riscv_pmp_rebuild(PmpState *pmp) {
+  Assert(pmp != NULL, "riscv_pmp_rebuild: missing PMP state");
 
-  const uint64_t addr_bits = paddr_bits(addr);
-  const uint64_t end = addr_bits + len;
+  pmp->range_count = 0;
   for (unsigned i = 0; i < CPU_PMP_ENTRIES; i++) {
     uint8_t cfg = pmp->pmpcfg[i];
     unsigned mode = (cfg & PMP_AMATCH) >> PMP_AMATCH_SHIFT;
@@ -51,13 +47,30 @@ bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
       low = (pmp->pmpaddr[i] & ~((UINT64_C(1) << ones) - 1)) << 2;
       high = low + (UINT64_C(1) << (ones + 3));
     }
-    if (addr_bits >= high || end <= low)
+    pmp->ranges[pmp->range_count++] =
+        (PmpRange){.low = low, .high = high, .cfg = cfg};
+  }
+}
+
+bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
+                     unsigned permissions, Priv privilege) {
+  Assert(pmp != NULL, "riscv_pmp_check: missing PMP state");
+  Assert(permissions && !(permissions & ~(PMP_READ | PMP_WRITE | PMP_EXEC)),
+         "invalid PMP permissions");
+  if (!pmp_span_valid(addr, len))
+    return false;
+
+  const uint64_t addr_bits = paddr_bits(addr);
+  const uint64_t end = addr_bits + len;
+  for (unsigned i = 0; i < pmp->range_count; i++) {
+    const PmpRange *range = &pmp->ranges[i];
+    if (addr_bits >= range->high || end <= range->low)
       continue;
-    if (addr_bits < low || end > high)
+    if (addr_bits < range->low || end > range->high)
       return false;
-    if (privilege == PRV_M && (cfg & PMP_LOCK) == 0)
+    if (privilege == PRV_M && (range->cfg & PMP_LOCK) == 0)
       return true;
-    return (cfg & permissions) == permissions;
+    return (range->cfg & permissions) == permissions;
   }
   return privilege == PRV_M;
 }

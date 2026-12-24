@@ -15,8 +15,10 @@ static inline bool pmp_span_valid(paddr_t addr, size_t len) {
   return len != 0 && paddr_bits(addr) <= UINT64_MAX - len;
 }
 
-/* The first matching entry must grant every requested permission. */
 #ifdef CONFIG_RV_PMP
+void riscv_pmp_rebuild(PmpState *pmp);
+
+/* The first matching entry must grant every requested permission. */
 bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
                      unsigned permissions, Priv privilege);
 #else
