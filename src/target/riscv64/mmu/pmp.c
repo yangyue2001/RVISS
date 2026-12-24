@@ -5,18 +5,23 @@
  */
 
 #include "pmp.h"
+#include <autoconf.h>
 
 /*
- * 16 entries, 4-byte granularity, OFF/TOR/NA4/NAPOT.
  * The lowest-numbered entry matching any byte wins. A partial match
  * fails even for M-mode with an unlocked entry. With PMP implemented,
  * unmatched accesses fail in S/U-mode and succeed in M-mode.
  */
 
-enum { PMP_ADDR_BITS = 54, PMP_NA4_BYTES = 4, PMP_ADDR_CSR_COUNT = 64 };
+enum { PMP_ADDR_CSR_COUNT = 64 };
 
-_Static_assert(((UINT64_C(1) << PMP_ADDR_BITS) - 1) == PMPADDR_ADDR_RV64,
-               "pmpaddr width");
+_Static_assert(CONFIG_RV_PMP_GRANULARITY >= PMP_NA4_BYTES &&
+                   (CONFIG_RV_PMP_GRANULARITY &
+                    (CONFIG_RV_PMP_GRANULARITY - 1)) == 0,
+               "PMP granularity must be at least 4 bytes and a power of two");
+_Static_assert((CONFIG_RV_PMP_GRANULARITY >> PMPADDR_SHIFT) <=
+                   PMPADDR_ADDR_RV64,
+               "PMP granularity must be discoverable through pmpaddr");
 _Static_assert((unsigned)CPU_PMP_ENTRIES <= (unsigned)PMP_ADDR_CSR_COUNT,
                "PMP entry count");
 
@@ -28,24 +33,28 @@ void riscv_pmp_rebuild(PmpState *pmp) {
   pmp->range_count = 0;
   for (unsigned i = 0; i < CPU_PMP_ENTRIES; i++) {
     uint8_t cfg = pmp->pmpcfg[i];
-    unsigned mode = (cfg & PMP_AMATCH) >> PMP_AMATCH_SHIFT;
+    unsigned mode = cfg & PMP_AMATCH;
     if (mode == PMP_AMATCH_OFF)
       continue;
 
+    const word_t addr = pmpaddr_view(pmp->pmpaddr[i], cfg);
     uint64_t low = 0, high = 0;
     if (mode == PMP_AMATCH_TOR) {
-      low = i == 0 ? 0 : (pmp->pmpaddr[i - 1] << 2);
-      high = pmp->pmpaddr[i] << 2;
+      /* The lower bound uses TOR alignment regardless of the prior mode. */
+      if (i != 0)
+        low = pmpaddr_view(pmp->pmpaddr[i - 1], PMP_AMATCH_TOR)
+              << PMPADDR_SHIFT;
+      high = addr << PMPADDR_SHIFT;
       if (low >= high)
         continue;
-    } else if (mode == PMP_AMATCH_NA4) {
-      low = pmp->pmpaddr[i] << 2;
-      high = low + PMP_NA4_BYTES;
     } else {
-      unsigned ones = (unsigned)__builtin_ctzll(~pmp->pmpaddr[i] |
-                                                (UINT64_C(1) << PMP_ADDR_BITS));
-      low = (pmp->pmpaddr[i] & ~((UINT64_C(1) << ones) - 1)) << 2;
-      high = low + (UINT64_C(1) << (ones + 3));
+      /* NAPOT starts at 8 bytes and doubles for each trailing one.
+       * pmpaddr is 54 bits, so ~addr is always nonzero. */
+      uint64_t size = PMP_NA4_BYTES;
+      if (mode == PMP_AMATCH_NAPOT)
+        size <<= 1 + __builtin_ctzll(~addr);
+      low = (addr << PMPADDR_SHIFT) & ~(size - 1);
+      high = low + size;
     }
     pmp->ranges[pmp->range_count++] =
         (PmpRange){.low = low, .high = high, .cfg = cfg};

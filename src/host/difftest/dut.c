@@ -28,6 +28,7 @@ bool dut_ref_config(size_t image_extent, RefConfig *cfg) {
       .paging_bits = cpu.max_paging_bits,
 #ifdef CONFIG_RV_PMP
       .pmp_entries = CPU_PMP_ENTRIES,
+      .pmp_granularity_bytes = CONFIG_RV_PMP_GRANULARITY,
 #endif
 #ifdef CONFIG_RV_MISALIGNED_NATIVE
       .misaligned = true,

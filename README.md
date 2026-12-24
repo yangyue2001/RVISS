@@ -245,6 +245,12 @@ RVISS resets in Bare mode (`satp.MODE=0`). Every build supports Sv39
 (`MODE=8`), independently of the Linux preset. `CONFIG_RV_SV48` adds Sv48
 (`MODE=9`). Writing an unsupported mode leaves the entire `satp` unchanged.
 
+With `CONFIG_RV_PMP=y`, all 16 PMP entries share one minimum region size.
+Set `CONFIG_RV_PMP_GRANULARITY` in bytes to a power of two, starting at `4`
+(the default). For example, `4096` aligns TOR bounds to 4 KiB and sets the
+minimum NAPOT region to 4 KiB. Larger grains are independent of the page
+size. Above 4 bytes, writes selecting NA4 select NAPOT instead.
+
 Misaligned data accesses trap by default. To allow unaligned integer and
 floating-point loads and stores in RAM, open the
 [Misaligned RV64 data accesses](src/target/riscv64/mmu/Kconfig) menu and

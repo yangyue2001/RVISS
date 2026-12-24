@@ -21,9 +21,18 @@ config RV_SVPBMT
 config RV_PMP
 	bool "PMP: physical memory protection"
 	help
-	  Enable 16 entries with 4-byte granularity (OFF/TOR/NA4/NAPOT).
+	  Enable 16 physical memory protection entries.
 	  When disabled, PMP CSRs read zero and ignore writes without
 	  allocating per-hart storage.
+
+config RV_PMP_GRANULARITY
+	int "PMP granularity in bytes (power of two)"
+	depends on RV_PMP
+	default 4
+	help
+	  Minimum region size and TOR alignment for all entries. Use a power
+	  of two of at least 4 bytes, e.g. 4096 for 4 KiB. Above 4 bytes,
+	  writes selecting NA4 select NAPOT instead.
 
 choice
 	prompt "Misaligned RV64 data accesses"

@@ -97,6 +97,8 @@ public:
     cfg.isa = isa.c_str();
     cfg.priv = "MSU";
     cfg.pmpregions = config.pmp_entries;
+    if (cfg.pmpregions)
+      cfg.pmpgranularity = config.pmp_granularity_bytes;
     cfg.mem_layout = {mem_cfg_t(base, size)};
     cpu = std::make_unique<processor_t>(cfg.isa, cfg.priv, &cfg, this, 0, false,
                                         stderr, std::cerr);

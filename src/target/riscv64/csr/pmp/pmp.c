@@ -8,6 +8,7 @@
 
 #include "csr/addr.h"
 #include "local_include/pmp.h"
+#include <autoconf.h>
 
 enum { BITS_PER_BYTE = 8, PMP_CFG_BYTES = 8 };
 
@@ -22,7 +23,10 @@ word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
   const uint16_t addr = csr->addr;
   if (addr >= CSR_pmpaddr0) {
     unsigned index = (unsigned)(addr - CSR_pmpaddr0);
-    return index < CPU_PMP_ENTRIES ? hart->csr.pmp.pmpaddr[index] : 0;
+    if (index >= CPU_PMP_ENTRIES)
+      return 0;
+    const PmpState *pmp = &hart->csr.pmp;
+    return pmpaddr_view(pmp->pmpaddr[index], pmp->pmpcfg[index]);
   }
   unsigned first = pmp_cfg_index(addr);
   word_t value = 0;
@@ -39,9 +43,9 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
     unsigned index = (unsigned)(addr - CSR_pmpaddr0);
     if (index >= CPU_PMP_ENTRIES || (pmp->pmpcfg[index] & PMP_LOCK) != 0)
       return;
-    unsigned tor = (unsigned)PMP_AMATCH_TOR << PMP_AMATCH_SHIFT;
     if (index + 1 < CPU_PMP_ENTRIES &&
-        (pmp->pmpcfg[index + 1] & (PMP_LOCK | PMP_AMATCH)) == (PMP_LOCK | tor))
+        (pmp->pmpcfg[index + 1] & (PMP_LOCK | PMP_AMATCH)) ==
+            (PMP_LOCK | PMP_AMATCH_TOR))
       return;
     pmp->pmpaddr[index] = value & PMPADDR_ADDR_RV64;
   } else {
@@ -54,6 +58,9 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
       uint8_t cfg = (uint8_t)((value >> (BITS_PER_BYTE * i)) & keep);
       if ((cfg & PMP_READ) == 0)
         cfg = (uint8_t)(cfg & ~PMP_WRITE);
+      if (CONFIG_RV_PMP_GRANULARITY > PMP_NA4_BYTES &&
+          (cfg & PMP_AMATCH) == PMP_AMATCH_NA4)
+        cfg |= PMP_AMATCH_NAPOT;
       pmp->pmpcfg[first + i] = cfg;
     }
   }

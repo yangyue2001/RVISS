@@ -32,6 +32,7 @@ typedef struct {
   const char *const *extensions;
   size_t extension_count;
   unsigned paging_bits, pmp_entries;
+  uint64_t pmp_granularity_bytes;
   bool misaligned;
   RefMmio mmio;
   RefStore store;

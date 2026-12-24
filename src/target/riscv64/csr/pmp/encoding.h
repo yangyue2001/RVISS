@@ -12,17 +12,20 @@ enum {
   PMP_WRITE = 1 << 1,
   PMP_EXEC = 1 << 2,
   PMP_AMATCH_SHIFT = 3,
-  PMP_AMATCH = (3 << PMP_AMATCH_SHIFT),
+  PMP_AMATCH = 3 << PMP_AMATCH_SHIFT,
   PMP_LOCK = 1 << 7
 };
 
+/* Encoded values of pmpcfg.A, ready to compare with cfg & PMP_AMATCH. */
 enum {
-  PMP_AMATCH_OFF,  /* Null (off)                            */
-  PMP_AMATCH_TOR,  /* Top of Range                          */
-  PMP_AMATCH_NA4,  /* Naturally aligned four-byte region    */
-  PMP_AMATCH_NAPOT /* Naturally aligned power-of-two region */
+  PMP_AMATCH_OFF = 0,
+  PMP_AMATCH_TOR = 1 << PMP_AMATCH_SHIFT,
+  PMP_AMATCH_NA4 = 2 << PMP_AMATCH_SHIFT,
+  PMP_AMATCH_NAPOT = 3 << PMP_AMATCH_SHIFT
 };
 
+#define PMPADDR_SHIFT 2
+#define PMP_NA4_BYTES (1u << PMPADDR_SHIFT)
 #define PMPADDR_ADDR_RV64 ((1ull << 54) - 1) /* paddr[55:2], bits 53:0 */
 
 #endif
