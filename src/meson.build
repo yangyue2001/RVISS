@@ -5,6 +5,14 @@
 common_sources = files('common/log.c', 'common/mapping.c', 'common/panic.c')
 memory_sources = files('memory/paddr.c', 'memory/ram.c', 'memory/region.c')
 
+riscv = ss.source_set()
+subdir('target/riscv64')
+riscv_sources = riscv.apply(config, strict: false).sources()
+
+if not get_option('build_cli')
+  subdir_done()
+endif
+
 host = ss.source_set()
 host.add(files(
   'host/board.c',
@@ -24,9 +32,5 @@ machine = ss.source_set()
 machine.add(files('machine/irq.c', 'machine/machine.c'))
 subdir('device')
 
-riscv = ss.source_set()
-subdir('target/riscv64')
-
 host_sources = host.apply(config, strict: false).sources()
 machine_sources = machine.apply(config, strict: false).sources()
-riscv_sources = riscv.apply(config, strict: false).sources()

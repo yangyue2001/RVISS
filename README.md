@@ -161,7 +161,7 @@ Kconfiglib's `genconfig` to produce two files in each build directory:
 `.config` selects sources for Meson, and `autoconf.h` supplies the same
 `CONFIG_*` macros to the decoder, CSR handlers, MMU, and other C code.
 
-`-Dconfig` takes a fragment path relative to the repository root. Ninja
+`-Dconfig` accepts an absolute path or one relative to the repository root. Ninja
 reconfigures the build when the fragment changes. Fragment builds do not
 offer `menuconfig` or `defconfig`. To import a legacy Make configuration,
 run `just configure` in a new build directory without `-Dconfig`, then
@@ -206,6 +206,38 @@ run `just deps build` (or `just deps`) followed by `just compile`.
 Use `just --list deps` to list the dependency commands.
 
 </details>
+
+### Embed the core in another program
+
+Use `-Dbuild_cli=false` to build just the RV64 hart and memory library.
+This skips the board, devices, and Host, so cJSON and zstd are not required.
+If your project already builds Berkeley SoftFloat with `SPECIALIZE_TYPE=RISCV`,
+point `-Dsoftfloat_prefix` at the directory containing `include/softfloat/`
+and `lib/libsoftfloat.a`. It defaults to RVISS's `install/`.
+
+From the RVISS source root, set `prefix` to your project's dependency directory
+and optionally pass its Kconfig fragment with `-Dconfig=/path/to/rviss.config`:
+
+```sh
+prefix="$PWD/install"
+meson setup build/core --buildtype=release -Dbuild_cli=false \
+    -Dsoftfloat_prefix="$prefix" --prefix="$prefix" --libdir=lib
+meson compile -C build/core
+meson install -C build/core
+```
+
+The install step copies `lib/librviss_core.a` and the matching headers to
+`include/rviss/` under the prefix. Keep the generated `autoconf.h` with
+these headers: the configuration determines the layout of `CpuState`.
+The archive can be moved without its build directory. Link SoftFloat separately:
+
+```sh
+cc -std=gnu11 -I"$prefix/include/rviss" driver.c \
+    -L"$prefix/lib" -lrviss_core -lsoftfloat -lm -o driver
+```
+
+See [CPU state and reset](include/cpu/cpu.h), [single stepping](include/cpu/step.h),
+and [memory regions](include/memory/region.h) for the C interfaces.
 
 ## Memory and paging
 

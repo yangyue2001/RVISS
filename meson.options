@@ -2,8 +2,12 @@
 #
 # SPDX-License-Identifier: MulanPSL-2.0
 
+option('build_cli', type: 'boolean', value: true,
+       description: 'Build the simulator executable in addition to the core library')
+option('softfloat_prefix', type: 'string', value: 'install',
+       description: 'SoftFloat installation prefix, absolute or relative to the source root')
 option('config', type: 'string', value: '',
-       description: 'Kconfig fragment relative to the source root (empty: local .config)')
+       description: 'Absolute or source-relative Kconfig fragment (empty: local .config)')
 option('native', type: 'boolean', value: false,
        description: 'Optimize for the build machine (-march=native)')
 option('difftest', type: 'array', choices: ['spike'], value: [],

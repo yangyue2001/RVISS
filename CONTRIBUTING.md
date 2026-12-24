@@ -183,8 +183,9 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   权限检查、别名和读改写行为由 [CSR 模块](src/target/riscv64/csr/csr.c) 处理。
   [计数器](src/target/riscv64/csr/counters.h) 在执行前采样使能，退休时跳过本条指令显式写入的计数器。
 
-[源码清单](src/meson.build) 将 RV64、内存和公共代码编入内部静态库 `rviss_core`。
-Host、板卡和外设不进入核心库。新增设备类型时，
+[源码清单](src/meson.build) 将 RV64、内存和公共代码编入静态库 `rviss_core`。
+Host、板卡和外设不进入核心库。使用 [独立构建](README.md#embed-the-core-in-another-program)
+时，库和安装的 `autoconf.h` 必须来自同一次构建。新增设备类型时，
 在 [设备清单](src/device/meson.build) 和 `board_parts[]` 中使用同一个 Kconfig 开关。
 
 [对拍](src/host/difftest/difftest.c) 是可选的 Host 功能。`host_init()` 装载镜像后创建参考端并比较复位状态。

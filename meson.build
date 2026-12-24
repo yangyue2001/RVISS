@@ -10,27 +10,25 @@ project('rviss', 'c',
 )
 
 fs = import('fs')
-# Require the local installation even if the host has a library of the same name.
+cc = meson.get_compiler('c')
+if not get_option('build_cli') and get_option('difftest').length() > 0
+  error('DiffTest requires -Dbuild_cli=true.')
+endif
+
+# Use the headers and archive from the same RISC-V SoftFloat build.
+softfloat_prefix = meson.project_source_root() / get_option('softfloat_prefix')
 foreach artifact : [
-  'include/cjson/cJSON.h', 'lib/libcjson.a',
   'include/softfloat/softfloat.h', 'include/softfloat/softfloat_types.h', 'lib/libsoftfloat.a',
 ]
-  if not fs.is_file('install' / artifact)
-    error('Missing install/' + artifact + '. Run "just deps build" before configuring RVISS.')
+  if not fs.is_file(softfloat_prefix / artifact)
+    error('Missing ' + (softfloat_prefix / artifact) + '. Run "just deps build" or set -Dsoftfloat_prefix.')
   endif
 endforeach
 
-cc = meson.get_compiler('c')
-libdir = meson.project_source_root() / 'install/lib'
-cjson_dep = declare_dependency(
-  include_directories: include_directories('install/include/cjson'),
-  dependencies: cc.find_library('cjson', dirs: libdir, static: true),
-)
 softfloat_dep = declare_dependency(
-  include_directories: include_directories('install/include/softfloat'),
-  dependencies: cc.find_library('softfloat', dirs: libdir, static: true),
+  compile_args: ['-I' + (softfloat_prefix / 'include/softfloat')],
+  dependencies: cc.find_library('softfloat', dirs: softfloat_prefix / 'lib', static: true),
 )
-host_deps = [dependency('libzstd'), cjson_dep]
 core_deps = [softfloat_dep, cc.find_library('m')]
 
 python = import('python').find_installation(modules: ['kconfiglib', 'genconfig'])
@@ -40,8 +38,8 @@ config_input = config_file
 fragment = get_option('config')
 if fragment != ''
   # Track the fragment and reject invalid assignments before replacing either output.
-  fs.read(fragment)
   config_input = meson.project_source_root() / fragment
+  fs.read(config_input)
   validation = run_command(python, '-m', 'genconfig', '--header-path', '/dev/null',
     env: {'KCONFIG_CONFIG': config_input, 'KCONFIG_WARN_UNDEF_ASSIGN': 'y'}, check: true)
   if validation.stderr().strip() != ''
@@ -79,7 +77,29 @@ target_includes = include_directories('src/target/riscv64', 'src/target/riscv64/
 core = static_library('rviss_core', common_sources, memory_sources, riscv_sources,
   # Catch handlers whose implementation omitted its local instruction list.
   c_args: cc.get_supported_arguments('-Wmissing-prototypes'),
-  include_directories: [includes, target_includes], dependencies: core_deps)
+  include_directories: [includes, target_includes], dependencies: core_deps,
+  install: true)
+
+# The public state layout depends on the configuration used for this archive.
+install_headers('include/common.h', build_dir / 'autoconf.h', subdir: 'rviss')
+foreach dir : ['common', 'cpu', 'memory']
+  install_subdir('include' / dir, install_dir: get_option('includedir') / 'rviss')
+endforeach
+
+if not get_option('build_cli')
+  subdir_done()
+endif
+
+foreach artifact : ['include/cjson/cJSON.h', 'lib/libcjson.a']
+  if not fs.is_file('install' / artifact)
+    error('Missing install/' + artifact + '. Run "just deps build" before configuring RVISS.')
+  endif
+endforeach
+cjson_dep = declare_dependency(
+  include_directories: include_directories('install/include/cjson'),
+  dependencies: cc.find_library('cjson', dirs: meson.project_source_root() / 'install/lib', static: true),
+)
+host_deps = [dependency('libzstd'), cjson_dep]
 
 boards = meson.project_source_root() / 'src/machine/boards'
 host_args = ['-DRVISS_DEFAULT_BOARD="' + (boards / 'minimal.json') + '"']

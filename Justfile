@@ -37,9 +37,9 @@ _configured:
         exit 1; \
     fi
 
-# Compile the simulator, optionally passing additional Ninja flags.
+# Build the configured targets, optionally passing additional Ninja flags.
 compile *options: _configured
-    ninja -C "$BUILD_DIR" "$@" rviss
+    ninja -C "$BUILD_DIR" "$@"
 
 # Configure with -Ddifftest=spike after running just deps spike.
 difftest *args: compile
