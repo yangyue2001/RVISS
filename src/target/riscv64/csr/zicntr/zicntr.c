@@ -8,19 +8,19 @@
 
 #include "csr/addr.h"
 
-bool csr_check_counter(const CpuState *hart, const CsrDesc *csr) {
-  if (hart->priv >= PRV_M)
+bool csr_check_counter(const CpuArchState *arch, const CsrDesc *csr) {
+  if (arch->priv >= PRV_M)
     return true;
   const unsigned index = (unsigned)(csr->addr - CSR_cycle);
   const word_t bit = 1ull << index;
-  if ((hart->csr.mcounteren & bit) == 0)
+  if ((arch->csr.mcounteren & bit) == 0)
     return false;
-  if (hart->priv == PRV_U && (hart->csr.scounteren & bit) == 0)
+  if (arch->priv == PRV_U && (arch->csr.scounteren & bit) == 0)
     return false;
   return true;
 }
 
-word_t csr_read_time(CpuState *hart, const CsrDesc *csr) {
+word_t csr_read_time(const CpuState *hart, const CsrDesc *csr) {
   (void)csr;
   return hart->inputs.time;
 }

@@ -7,7 +7,7 @@
 #ifndef RVISS_RISCV64_ACCESS_H
 #define RVISS_RISCV64_ACCESS_H
 
-#include "access_types.h" // IWYU pragma: export
+#include "trap.h"
 #include <common.h>
 #include <cpu/cpu.h>
 #include <memory/paddr.h>
@@ -21,27 +21,21 @@ typedef struct {
   };
 } MemResult;
 
-/* The low halfword is always valid on success. For a compressed instruction
- * any bits above it are lookahead and must be discarded. */
-MemResult riscv_ifetch(const CpuState *hart, vaddr_t pc);
+MemResult riscv_load(CpuState *hart, vaddr_t addr, size_t len);
+MemResult riscv_store(CpuState *hart, vaddr_t addr, size_t len, word_t data);
 
-MemResult riscv_load(const CpuState *hart, vaddr_t addr, size_t len);
-MemResult riscv_store(const CpuState *hart, vaddr_t addr, size_t len,
-                      word_t data);
-
+/* Data operations that need a prepared target rather than a scalar transfer. */
 typedef enum {
-  kRamOnly,
-  kAllowMmio,
-  kMisalignedScalar, /* A whole misaligned load/store or either fragment. */
-  kAmo, /* A write that also requires read permission and AMO support. */
-} AccessPolicy;
+  kRamRead,     /* LR */
+  kRamWrite,    /* SC and CBO.ZERO */
+  kAmo,         /* A write requiring read permission and AMO support. */
+  kCacheManage, /* A read permission check that also allows MMIO. */
+} DataAccess;
 
-/* Resolve one span without transferring target data. Page walks may read PTEs.
- * Only kMisalignedScalar allows arbitrary byte lengths and alignment; the
- * caller splits paged accesses first. Only success publishes a target, valid
- * for the current instruction. */
-TrapResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
-                                MemAccessType type, AccessPolicy policy,
-                                MemTarget *target);
+/* Resolve a naturally aligned data span without transferring target data.
+ * Page walks may read PTEs. Only success publishes an instruction-local target.
+ */
+TrapResult riscv_access_prepare(CpuState *hart, vaddr_t addr, size_t len,
+                                DataAccess access, MemTarget *target);
 
 #endif /* RVISS_RISCV64_ACCESS_H */

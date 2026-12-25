@@ -14,6 +14,8 @@
  * See the RISC-V Instruction Set Manual, Volume I, Chapter 2.
  */
 
+static inline bool riscv_is_compressed(uint32_t raw) { return (raw & 3) != 3; }
+
 /* Common fields */
 #define RD(i) ((uint8_t)BITS(i, 11, 7))
 #define RS1(i) ((uint8_t)BITS(i, 19, 15))

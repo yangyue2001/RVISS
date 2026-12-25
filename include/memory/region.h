@@ -32,8 +32,9 @@ typedef struct MemRegion {
   size_t size;
   PmaType pma;
   MemObject object;
-  /* Memory-internal shortcut for a fully backed, unwrapped RAM mapping. */
-  uint8_t *direct_ram;
+  /* A wrapped direction must go through its callback. */
+  const uint8_t *direct_read;
+  uint8_t *direct_write;
 } MemRegion;
 
 /* Copy object. Its name and ctx must outlive the mapping. */

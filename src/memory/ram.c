@@ -50,12 +50,19 @@ static bool ram_write(void *ctx, size_t offset, size_t len,
   return true;
 }
 
-uint8_t *ram_direct_data(const MemObject *object, size_t size) {
+void ram_init_views(MemRegion *region) {
+  const MemObject *object = &region->object;
+  if (region->pma != PMA_MEMORY ||
+      (object->read != ram_read && object->write != ram_write))
+    return;
   /* A prepared span is sufficient only if the entire mapping fits. */
-  if (object->read != ram_read || object->write != ram_write)
-    return NULL;
   const Ram *ram = object->ctx;
-  return size <= ram->size ? ram->data : NULL;
+  if (!ram || region->size > ram->size)
+    return;
+  if (object->read == ram_read)
+    region->direct_read = ram->data;
+  if (object->write == ram_write)
+    region->direct_write = ram->data;
 }
 
 MemObject ram_object(Ram *ram) {

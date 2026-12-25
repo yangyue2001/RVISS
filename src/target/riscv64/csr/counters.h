@@ -13,7 +13,8 @@
 #include <cpu/cpu.h>
 
 #ifdef CONFIG_RV_ZIHPM
-void csr_count_hpm(CpuState *hart, uint32_t active);
+void csr_rebuild_hpm(CpuState *hart);
+void csr_count_hpm(CsrState *csr, uint32_t active);
 #endif
 
 /* An explicit counter write replaces that instruction's increment. */
@@ -31,22 +32,23 @@ static inline uint32_t csr_counter_write_mask(uint16_t addr) {
 
 /* Sample enables and privilege before execution. Commit only on retirement. */
 static inline uint32_t csr_counter_mask(const CpuState *hart) {
+  const CpuArchState *arch = &hart->arch;
   uint32_t mask = MCOUNTINHIBIT_CY | MCOUNTINHIBIT_IR;
 #ifdef CONFIG_RV_ZIHPM
-  mask |= hart->csr.hpm.active[hart->priv];
+  mask |= hart->runtime.hpm_active[arch->priv];
 #endif
-  return mask & ~(uint32_t)hart->csr.mcountinhibit;
+  return mask & ~(uint32_t)arch->csr.mcountinhibit;
 }
 
-static inline void csr_retire_counters(CpuState *hart, uint32_t mask) {
+static inline void csr_retire_counters(CsrState *csr, uint32_t mask) {
   if (mask & MCOUNTINHIBIT_CY)
-    hart->csr.mcycle++;
+    csr->mcycle++;
   if (mask & MCOUNTINHIBIT_IR)
-    hart->csr.minstret++;
+    csr->minstret++;
 #ifdef CONFIG_RV_ZIHPM
   const uint32_t hpm = mask & ~((1u << CPU_HPM_FIRST) - 1);
   if (hpm)
-    csr_count_hpm(hart, hpm);
+    csr_count_hpm(csr, hpm);
 #endif
 }
 

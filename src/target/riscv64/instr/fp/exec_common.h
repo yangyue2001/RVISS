@@ -33,8 +33,8 @@ typedef enum {
   FP_CLASS_QNAN = 9
 } FpClass;
 
-typedef word_t (*FpRawRead)(CpuState *hart, uint8_t reg);
-typedef void (*FpRawWrite)(CpuState *hart, uint8_t reg, word_t value);
+typedef word_t (*FpRawRead)(const CpuArchState *arch, uint8_t reg);
+typedef void (*FpRawWrite)(CpuArchState *arch, uint8_t reg, word_t value);
 typedef word_t (*FpRawUnaryOp)(word_t value);
 typedef word_t (*FpRawBinaryOp)(word_t lhs, word_t rhs);
 typedef word_t (*FpRawTernaryOp)(word_t lhs, word_t rhs, word_t third);
@@ -81,12 +81,12 @@ static inline void fp_begin(void) { softfloat_exceptionFlags = 0; }
 
 /* Only instructions with an rm operand consult the rounding mode. */
 static inline bool fp_prepare_rounding(ExecContext *ctx, FpRoundingMode mode) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return false;
 
   unsigned rm = (unsigned)mode;
   if (rm == (unsigned)kDyn)
-    rm = fp_frm(ctx->hart);
+    rm = fp_frm(&ctx->hart->arch.csr);
   if (rm > (unsigned)kRmm)
     return false;
 
@@ -100,54 +100,54 @@ static inline void fp_finish(ExecContext *ctx, bool writes_fpr) {
   const uint_fast8_t flags =
       (uint_fast8_t)(softfloat_exceptionFlags & FCSR_FFLAGS);
   if (flags != 0)
-    ctx->hart->csr.fcsr |= flags;
+    ctx->hart->arch.csr.fcsr |= flags;
   if (writes_fpr || flags != 0)
-    fp_mark_dirty(ctx->hart);
+    fp_mark_dirty(&ctx->hart->arch.csr);
   softfloat_exceptionFlags = 0;
 }
 
-static inline word_t fp32_read(CpuState *hart, uint8_t rs) {
-  const word_t value = hart->fpr[rs];
+static inline word_t fp32_read(const CpuArchState *arch, uint8_t rs) {
+  const word_t value = arch->fpr[rs];
   if ((value >> FP32_BITS) != fp_low_mask(FP32_BITS)) {
     return fp_canonical_nan(FP32_MANT_BITS, FP32_EXP_BITS);
   }
   return (uint32_t)value;
 }
 
-static inline void fp32_write(CpuState *hart, uint8_t rd, word_t value) {
-  hart->fpr[rd] = ~fp_low_mask(FP32_BITS) | (word_t)(uint32_t)value;
+static inline void fp32_write(CpuArchState *arch, uint8_t rd, word_t value) {
+  arch->fpr[rd] = ~fp_low_mask(FP32_BITS) | (word_t)(uint32_t)value;
 }
 
-static inline word_t fp64_read(CpuState *hart, uint8_t rs) {
-  return hart->fpr[rs];
+static inline word_t fp64_read(const CpuArchState *arch, uint8_t rs) {
+  return arch->fpr[rs];
 }
 
-static inline void fp64_write(CpuState *hart, uint8_t rd, word_t value) {
-  hart->fpr[rd] = value;
+static inline void fp64_write(CpuArchState *arch, uint8_t rd, word_t value) {
+  arch->fpr[rd] = value;
 }
 
 static inline TrapResult fp_load(ExecContext *ctx, const FpLoadOperands *op,
                                  size_t len, FpRawWrite write) {
   CpuState *hart = ctx->hart;
-  if (!fp_enabled(hart))
+  if (!fp_enabled(&hart->arch.csr))
     return fp_illegal(ctx);
   const vaddr_t addr = vaddr_from_bits(gpr_read(hart, op->rs1) + op->imm);
   const MemResult mem = riscv_load(hart, addr, len);
   if (mem.exception)
     return trap_exception(mem.cause, mem.tval);
-  write(hart, op->fd, mem.data);
-  fp_mark_dirty(hart);
+  write(&hart->arch, op->fd, mem.data);
+  fp_mark_dirty(&hart->arch.csr);
   return trap_none();
 }
 
 static inline TrapResult fp_store(ExecContext *ctx, const FpStoreOperands *op,
                                   size_t len) {
-  const CpuState *hart = ctx->hart;
-  if (!fp_enabled(hart))
+  CpuState *hart = ctx->hart;
+  if (!fp_enabled(&hart->arch.csr))
     return fp_illegal(ctx);
   const vaddr_t addr = vaddr_from_bits(gpr_read(hart, op->rs1) + op->imm);
   /* Transfer the low bytes verbatim, without a NaN-boxing check. */
-  const MemResult mem = riscv_store(hart, addr, len, hart->fpr[op->fs2]);
+  const MemResult mem = riscv_store(hart, addr, len, hart->arch.fpr[op->fs2]);
   return mem.exception ? trap_exception(mem.cause, mem.tval) : trap_none();
 }
 
@@ -223,9 +223,9 @@ static inline TrapResult fp_binary(ExecContext *ctx, const FpBinaryOperands *op,
   if (!fp_prepare_rounding(ctx, op->rm))
     return fp_illegal(ctx);
 
-  const word_t lhs = read(ctx->hart, op->fs1);
-  const word_t rhs = read(ctx->hart, op->fs2);
-  write(ctx->hart, op->fd, operation(lhs, rhs));
+  const word_t lhs = read(&ctx->hart->arch, op->fs1);
+  const word_t rhs = read(&ctx->hart->arch, op->fs2);
+  write(&ctx->hart->arch, op->fd, operation(lhs, rhs));
   fp_finish(ctx, true);
   return trap_none();
 }
@@ -236,8 +236,8 @@ static inline TrapResult fp_unary(ExecContext *ctx, const FpUnaryOperands *op,
   if (!fp_prepare_rounding(ctx, op->rm))
     return fp_illegal(ctx);
 
-  const word_t value = read(ctx->hart, op->fs1);
-  write(ctx->hart, op->fd, operation(value));
+  const word_t value = read(&ctx->hart->arch, op->fs1);
+  write(&ctx->hart->arch, op->fd, operation(value));
   fp_finish(ctx, true);
   return trap_none();
 }
@@ -249,14 +249,14 @@ static inline TrapResult fp_fma(ExecContext *ctx, const FpFmaOperands *op,
   if (!fp_prepare_rounding(ctx, op->rm))
     return fp_illegal(ctx);
 
-  word_t lhs = read(ctx->hart, op->fs1);
-  const word_t rhs = read(ctx->hart, op->fs2);
-  word_t addend = read(ctx->hart, op->fs3);
+  word_t lhs = read(&ctx->hart->arch, op->fs1);
+  const word_t rhs = read(&ctx->hart->arch, op->fs2);
+  word_t addend = read(&ctx->hart->arch, op->fs3);
   if (negate_product)
     lhs ^= sign_bit;
   if (negate_addend)
     addend ^= sign_bit;
-  write(ctx->hart, op->fd, operation(lhs, rhs, addend));
+  write(&ctx->hart->arch, op->fd, operation(lhs, rhs, addend));
   fp_finish(ctx, true);
   return trap_none();
 }
@@ -264,12 +264,12 @@ static inline TrapResult fp_fma(ExecContext *ctx, const FpFmaOperands *op,
 static inline TrapResult fp_compare(ExecContext *ctx,
                                     const FpCompareOperands *op, FpRawRead read,
                                     FpRawCompareOp operation) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
 
   fp_begin();
-  const word_t lhs = read(ctx->hart, op->fs1);
-  const word_t rhs = read(ctx->hart, op->fs2);
+  const word_t lhs = read(&ctx->hart->arch, op->fs1);
+  const word_t rhs = read(&ctx->hart->arch, op->fs2);
   gpr_write(ctx->hart, op->rd, operation(lhs, rhs) ? 1 : 0);
   fp_finish(ctx, false);
   return trap_none();
@@ -282,7 +282,7 @@ static inline TrapResult fp_to_int(ExecContext *ctx, const FpToIntOperands *op,
     return fp_illegal(ctx);
 
   const word_t value =
-      operation(read(ctx->hart, op->fs1), softfloat_roundingMode, true);
+      operation(read(&ctx->hart->arch, op->fs1), softfloat_roundingMode, true);
   word_t result = value;
   if (word_result)
     result = (word_t)(sword_t)(int32_t)(uint32_t)value;
@@ -299,7 +299,7 @@ static inline TrapResult fp_from_int(ExecContext *ctx,
     return fp_illegal(ctx);
 
   const word_t value = gpr_read(ctx->hart, op->rs1);
-  write(ctx->hart, op->fd, operation(value));
+  write(&ctx->hart->arch, op->fd, operation(value));
   fp_finish(ctx, true);
   return trap_none();
 }
@@ -308,13 +308,13 @@ static inline TrapResult fp_minmax(ExecContext *ctx, const FpPairOperands *op,
                                    FpRawRead read, FpRawWrite write,
                                    unsigned mant_bits, unsigned exp_bits,
                                    FpRawCompareOp less, FpMinMaxOp kind) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
 
   fp_begin();
-  const word_t lhs = read(ctx->hart, op->fs1);
-  const word_t rhs = read(ctx->hart, op->fs2);
-  write(ctx->hart, op->fd,
+  const word_t lhs = read(&ctx->hart->arch, op->fs1);
+  const word_t rhs = read(&ctx->hart->arch, op->fs2);
+  write(&ctx->hart->arch, op->fd,
         fp_minmax_bits(lhs, rhs, kind, mant_bits, exp_bits, less));
   fp_finish(ctx, true);
   return trap_none();
@@ -343,10 +343,10 @@ static inline TrapResult fp64_minmax(ExecContext *ctx, const FpPairOperands *op,
 static inline TrapResult fp_classify(ExecContext *ctx,
                                      const FpToGprOperands *op, FpRawRead read,
                                      FpRawClassifyOp operation) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
 
-  const word_t value = read(ctx->hart, op->fs1);
+  const word_t value = read(&ctx->hart->arch, op->fs1);
   gpr_write(ctx->hart, op->rd, operation(value));
   return trap_none();
 }
@@ -359,18 +359,18 @@ static inline word_t fp_sign_inject(word_t lhs, word_t rhs, word_t sign_bit,
 
 static inline TrapResult
 fp_fmv_to_gpr(ExecContext *ctx, const FpToGprOperands *op, FpRawRead read) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
-  gpr_write(ctx->hart, op->rd, read(ctx->hart, op->fs1));
+  gpr_write(ctx->hart, op->rd, read(&ctx->hart->arch, op->fs1));
   return trap_none();
 }
 
 static inline TrapResult
 fp_fmv_from_gpr(ExecContext *ctx, const GprToFpOperands *op, FpRawWrite write) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
-  write(ctx->hart, op->fd, gpr_read(ctx->hart, op->rs1));
-  fp_mark_dirty(ctx->hart);
+  write(&ctx->hart->arch, op->fd, gpr_read(ctx->hart, op->rs1));
+  fp_mark_dirty(&ctx->hart->arch.csr);
   return trap_none();
 }
 
@@ -379,13 +379,13 @@ static inline TrapResult fp_sign_inject_exec(ExecContext *ctx,
                                              FpRawRead read, FpRawWrite write,
                                              word_t sign_bit, bool negate,
                                              bool xor_sign) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
-  const word_t lhs = read(ctx->hart, op->fs1);
-  const word_t rhs = read(ctx->hart, op->fs2);
-  write(ctx->hart, op->fd,
+  const word_t lhs = read(&ctx->hart->arch, op->fs1);
+  const word_t rhs = read(&ctx->hart->arch, op->fs2);
+  write(&ctx->hart->arch, op->fd,
         fp_sign_inject(lhs, rhs, sign_bit, negate, xor_sign));
-  fp_mark_dirty(ctx->hart);
+  fp_mark_dirty(&ctx->hart->arch.csr);
   return trap_none();
 }
 

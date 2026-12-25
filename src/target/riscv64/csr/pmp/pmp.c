@@ -6,6 +6,7 @@
 
 #include "pmp.h"
 
+#include "cache.h"
 #include "csr/addr.h"
 #include "local_include/pmp.h"
 #include <autoconf.h>
@@ -19,25 +20,26 @@ static unsigned pmp_cfg_index(uint16_t addr) {
   return (unsigned)(addr - CSR_pmpcfg0) / 2 * PMP_CFG_BYTES;
 }
 
-word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr) {
+word_t csr_read_pmp(const CpuState *hart, const CsrDesc *csr) {
   const uint16_t addr = csr->addr;
   if (addr >= CSR_pmpaddr0) {
     unsigned index = (unsigned)(addr - CSR_pmpaddr0);
     if (index >= CPU_PMP_ENTRIES)
       return 0;
-    const PmpState *pmp = &hart->csr.pmp;
+    const PmpState *pmp = &hart->arch.csr.pmp;
     return pmpaddr_view(pmp->pmpaddr[index], pmp->pmpcfg[index]);
   }
   unsigned first = pmp_cfg_index(addr);
   word_t value = 0;
   for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < CPU_PMP_ENTRIES; i++) {
-    value |= (word_t)hart->csr.pmp.pmpcfg[first + i] << (BITS_PER_BYTE * i);
+    value |= (word_t)hart->arch.csr.pmp.pmpcfg[first + i]
+             << (BITS_PER_BYTE * i);
   }
   return value;
 }
 
 void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
-  PmpState *pmp = &hart->csr.pmp;
+  PmpState *pmp = &hart->arch.csr.pmp;
   const uint16_t addr = csr->addr;
   if (addr >= CSR_pmpaddr0) {
     unsigned index = (unsigned)(addr - CSR_pmpaddr0);
@@ -47,10 +49,15 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
         (pmp->pmpcfg[index + 1] & (PMP_LOCK | PMP_AMATCH)) ==
             (PMP_LOCK | PMP_AMATCH_TOR))
       return;
-    pmp->pmpaddr[index] = value & PMPADDR_ADDR_RV64;
+    /* Compare storage, not the mode-dependent read view. */
+    value &= PMPADDR_ADDR_RV64;
+    if (pmp->pmpaddr[index] == value)
+      return;
+    pmp->pmpaddr[index] = value;
   } else {
-    unsigned first = pmp_cfg_index(addr);
-    word_t keep = PMP_READ | PMP_WRITE | PMP_EXEC | PMP_AMATCH | PMP_LOCK;
+    const unsigned first = pmp_cfg_index(addr);
+    const word_t keep = PMP_READ | PMP_WRITE | PMP_EXEC | PMP_AMATCH | PMP_LOCK;
+    bool changed = false;
     for (unsigned i = 0; i < PMP_CFG_BYTES && first + i < CPU_PMP_ENTRIES;
          i++) {
       if ((pmp->pmpcfg[first + i] & PMP_LOCK) != 0)
@@ -61,8 +68,15 @@ void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value) {
       if (CONFIG_RV_PMP_GRANULARITY > PMP_NA4_BYTES &&
           (cfg & PMP_AMATCH) == PMP_AMATCH_NA4)
         cfg |= PMP_AMATCH_NAPOT;
-      pmp->pmpcfg[first + i] = cfg;
+      if (pmp->pmpcfg[first + i] != cfg) {
+        pmp->pmpcfg[first + i] = cfg;
+        changed = true;
+      }
     }
+    if (!changed)
+      return;
   }
-  riscv_pmp_rebuild(pmp);
+  riscv_pmp_rebuild(pmp, &hart->runtime.pmp);
+  /* Cached walks and instructions can both bypass a changed PMP check. */
+  riscv_flush_translations(hart);
 }

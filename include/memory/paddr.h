@@ -38,7 +38,7 @@ static inline bool mem_target_writable(const MemTarget *target) {
 static inline const uint8_t *mem_target_read_view(const MemTarget *target) {
   Assert(target != NULL && target->region != NULL,
          "missing prepared memory target");
-  const uint8_t *ram = target->region->direct_ram;
+  const uint8_t *ram = target->region->direct_read;
   return ram ? ram + target->offset : NULL;
 }
 

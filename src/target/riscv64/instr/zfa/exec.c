@@ -52,20 +52,20 @@ static const struct {
 };
 
 TrapResult exec_fli_s(ExecContext *ctx, const FpImmOperands *op) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
   word_t bits = (word_t)fli_constants[op->index].single << 16;
-  fp32_write(ctx->hart, op->fd, bits);
-  fp_mark_dirty(ctx->hart);
+  fp32_write(&ctx->hart->arch, op->fd, bits);
+  fp_mark_dirty(&ctx->hart->arch.csr);
   return trap_none();
 }
 
 TrapResult exec_fli_d(ExecContext *ctx, const FpImmOperands *op) {
-  if (!fp_enabled(ctx->hart))
+  if (!fp_enabled(&ctx->hart->arch.csr))
     return fp_illegal(ctx);
   word_t bits = (word_t)fli_constants[op->index].double_precision << 48;
-  fp64_write(ctx->hart, op->fd, bits);
-  fp_mark_dirty(ctx->hart);
+  fp64_write(&ctx->hart->arch, op->fd, bits);
+  fp_mark_dirty(&ctx->hart->arch.csr);
   return trap_none();
 }
 

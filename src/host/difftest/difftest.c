@@ -84,7 +84,7 @@ HostResult difftest_check(StepEvent result) {
   diff.waits += result == STEP_WAITING;
   diff.unmapped_vector =
       (result == STEP_EXCEPTION || result == STEP_INTERRUPT) &&
-      (hart->priv == PRV_M || !hart->csr.satp) &&
+      (hart->arch.priv == PRV_M || !hart->arch.csr.satp) &&
       diff.pc - diff.config.base >= diff.config.ram_size;
   return HOST_OK;
 }

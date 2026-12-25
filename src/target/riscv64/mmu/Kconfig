@@ -4,6 +4,22 @@
 
 menu "Address translation, memory protection and access"
 
+config RV_SOFT_TLB
+	bool "Cache address translations per hart"
+	default y
+	help
+	  Cache successful page walks for instruction and data accesses.
+	  Disable to walk the page tables on every paged access.
+
+config RV_INSN_CACHE
+	bool "Cache fetched and decoded instructions per hart"
+	depends on RV_SOFT_TLB
+	default y
+	help
+	  Reuse instructions fetched directly from RAM until FENCE.I or
+	  translation invalidation. Uses about 192 KiB per hart. Disable
+	  to fetch and decode on every step while keeping the software TLB.
+
 config RV_SV48
 	bool "Sv48 paging"
 	help

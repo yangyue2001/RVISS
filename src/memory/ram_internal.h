@@ -10,7 +10,7 @@
 #include <memory/region.h>
 #include <string.h>
 
-uint8_t *ram_direct_data(const MemObject *object, size_t size);
+void ram_init_views(MemRegion *region);
 
 /* Constant sizes let the compiler inline common, possibly unaligned copies. */
 static inline void ram_copy(uint8_t *dst, const uint8_t *src, size_t len) {

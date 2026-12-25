@@ -13,7 +13,7 @@
 /* Memory accesses run in order. Svinval ordering instructions only check
  * privilege. */
 TrapResult exec_svinval_order(ExecContext *ctx) {
-  if (ctx->hart->priv < PRV_S)
+  if (ctx->hart->arch.priv < PRV_S)
     return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
   return trap_none();
 }

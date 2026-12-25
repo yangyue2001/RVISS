@@ -13,11 +13,10 @@
 typedef struct {
   uint32_t raw;
   uint8_t length;
+  bool cacheable; /* Direct RAM read within one page, default memory type. */
 } FetchedInstr;
 
-static inline bool riscv_is_compressed(uint32_t raw) { return (raw & 3) != 3; }
-
 /* Publish a complete instruction only on success. */
-TrapResult riscv_fetch(const CpuState *hart, vaddr_t pc, FetchedInstr *instr);
+TrapResult riscv_fetch(CpuState *hart, vaddr_t pc, FetchedInstr *instr);
 
 #endif

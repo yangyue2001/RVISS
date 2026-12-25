@@ -18,13 +18,13 @@ static inline TrapResult amo_lr(ExecContext *ctx, const UnaryOperands *op,
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
   const TrapResult check =
-      riscv_access_prepare(ctx->hart, addr, len, kMemRead, kRamOnly, &target);
+      riscv_access_prepare(ctx->hart, addr, len, kRamRead, &target);
   if (check.exception)
     return check;
   uint8_t bytes[sizeof(word_t)];
   if (!mem_target_read(&target, bytes))
     return trap_exception(EXCP_LOAD_ACCESS_FAULT, vaddr_bits(addr));
-  reservation_set(&ctx->hart->reservation, mem_target_paddr(&target), len);
+  reservation_set(&ctx->hart->arch.reservation, mem_target_paddr(&target), len);
   gpr_write(ctx->hart, op->rd, amo_sext(load_le_word(bytes, len), len));
   return trap_none();
 }
@@ -34,10 +34,10 @@ static inline TrapResult amo_sc(ExecContext *ctx, const ROperands *op,
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
   const TrapResult check =
-      riscv_access_prepare(ctx->hart, addr, len, kMemWrite, kRamOnly, &target);
+      riscv_access_prepare(ctx->hart, addr, len, kRamWrite, &target);
   if (check.exception)
     return check;
-  Reservation *res = &ctx->hart->reservation;
+  Reservation *res = &ctx->hart->arch.reservation;
   const bool reserved = reservation_match(res, mem_target_paddr(&target), len);
   if (reserved) {
     uint8_t bytes[sizeof(word_t)];

@@ -10,6 +10,15 @@
 #include "encoding.h"
 #include "pmp.h"
 #include <memory/paddr.h>
+#ifdef CONFIG_RV_SOFT_TLB
+
+static RiscvTlbEntry *tlb_slot(RiscvTlbState *tlb, MemAccessType type,
+                               uint64_t vpn) {
+  if (type == kMemIFetch)
+    return &tlb->instruction[vpn % ARRLEN(tlb->instruction)];
+  return &tlb->data[vpn % ARRLEN(tlb->data)];
+}
+#endif
 
 /*
  * satp.MODE selects Sv39 or Sv48. Each page-table index is 9 bits.
@@ -29,7 +38,7 @@ static word_t pte_ppn(word_t pte) {
   return (pte & PTE_PPN) >> RISCV_PTE_PPN_SHIFT;
 }
 
-static bool read_pte(const PmpState *pmp, paddr_t addr, word_t *value) {
+static bool read_pte(const PmpTable *pmp, paddr_t addr, word_t *value) {
   MemTarget target;
   uint8_t bytes[RISCV_PTE_BYTES];
   if (!riscv_pmp_check(pmp, addr, sizeof(bytes), PMP_READ, PRV_S) ||
@@ -38,6 +47,107 @@ static bool read_pte(const PmpState *pmp, paddr_t addr, word_t *value) {
     return false;
   *value = load_le_word(bytes, sizeof(bytes));
   return true;
+}
+
+/* A cached leaf conveys no authority beyond its PTE. Re-evaluate the
+ * current effective mode, SUM, MXR and access type on every use. */
+static bool leaf_permitted(const MmuRequest *req, uint8_t permissions) {
+  const bool user_page = (permissions & PTE_U) != 0;
+  if (req->privilege == PRV_U) {
+    if (!user_page)
+      return false;
+  } else if (user_page && (req->type == kMemIFetch || !req->sum)) {
+    return false;
+  }
+
+  /* Svade: fault instead of setting A or D. */
+  if (!(permissions & PTE_A))
+    return false;
+  if (req->type == kMemIFetch)
+    return (permissions & PTE_X) != 0;
+  if (req->type == kMemWrite)
+    return (permissions & (PTE_W | PTE_D)) == (PTE_W | PTE_D);
+  return (permissions & PTE_R) != 0 || (req->mxr && (permissions & PTE_X) != 0);
+}
+
+static MmuResult translate_leaf(const MmuRequest *req,
+                                const PageMapping *leaf) {
+  if (!leaf_permitted(req, leaf->permissions))
+    return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
+
+  const word_t offset = vaddr_bits(req->vaddr) & (RISCV_PAGE_SIZE - 1);
+  MmuResult result = mmu_result_paddr(paddr_add(leaf->pa_base, offset));
+#ifdef CONFIG_RV_SVPBMT
+  result.pbmt = leaf->pbmt;
+#endif
+  return result;
+}
+
+static TrapResult mmu_walk(const MmuRequest *req, int levels,
+                           PageMapping *mapping) {
+  const word_t va = vaddr_bits(req->vaddr);
+  const word_t vpn = va >> RISCV_PAGE_SHIFT;
+  word_t reserved_mask = PTE_RESERVED;
+#ifdef CONFIG_RV_SVPBMT
+  if (!req->pbmte)
+    reserved_mask |= PTE_PBMT;
+#endif
+
+  const word_t ppn_mask = (UINT64_C(1) << RISCV_PPN_BITS) - 1;
+  const word_t vpn_mask = (UINT64_C(1) << RISCV_VPN_BITS) - 1;
+  paddr_t table = paddr_from_bits((req->satp & ppn_mask) << RISCV_PAGE_SHIFT);
+
+  for (int level = levels - 1; level >= 0; level--) {
+    const unsigned shift = (unsigned)level * RISCV_VPN_BITS;
+    const word_t index = (vpn >> shift) & vpn_mask;
+    paddr_t pte_addr = paddr_add(table, index * RISCV_PTE_BYTES);
+    word_t pte = 0;
+    if (!read_pte(req->pmp, pte_addr, &pte)) {
+      return trap_exception(mem_access_fault(req->type), va);
+    }
+
+    if ((pte & PTE_V) == 0 || (pte & (PTE_R | PTE_W)) == PTE_W ||
+        (pte & reserved_mask) != 0)
+      return trap_exception(mem_page_fault(req->type), va);
+
+    word_t ppn = pte_ppn(pte);
+    // Check non-leaf PTEs before descending to the next level.
+    if ((pte & (PTE_R | PTE_X)) == 0) {
+      if (level == 0 || (pte & PTE_NONLEAF_RESERVED_MASK) != 0) {
+        return trap_exception(mem_page_fault(req->type), va);
+      }
+      table = paddr_from_bits(ppn << RISCV_PAGE_SHIFT);
+      continue;
+    }
+
+    /* Validate the leaf encoding and superpage alignment. */
+#ifdef CONFIG_RV_SVPBMT
+    if ((pte & PTE_PBMT) == PTE_PBMT)
+      return trap_exception(mem_page_fault(req->type), va);
+#endif
+    /* Resolve the selected 4 KiB page, keeping its own PTE attributes. */
+    const word_t low_mask = (UINT64_C(1) << shift) - 1;
+    if (ppn & low_mask)
+      return trap_exception(mem_page_fault(req->type), va);
+    ppn |= vpn & low_mask;
+#ifdef CONFIG_RV_SVNAPOT
+    if (pte & PTE_N) {
+      if (level != 0 || (ppn & NAPOT_64K_MASK) != NAPOT_64K_PPN)
+        return trap_exception(mem_page_fault(req->type), va);
+      ppn = (ppn & ~NAPOT_64K_MASK) | (vpn & NAPOT_64K_MASK);
+    }
+#endif
+
+    *mapping = (PageMapping){
+        .pa_base = paddr_from_bits(ppn << RISCV_PAGE_SHIFT),
+        .permissions = pte & PTE_PERMISSIONS,
+#ifdef CONFIG_RV_SVPBMT
+        .pbmt = (Pbmt)((pte & PTE_PBMT) >> PTE_PBMT_SHIFT),
+#endif
+    };
+    return trap_none();
+  }
+  return trap_exception(mem_page_fault(req->type), va);
 }
 
 MmuResult riscv_mmu_translate(const MmuRequest *req) {
@@ -52,96 +162,24 @@ MmuResult riscv_mmu_translate(const MmuRequest *req) {
   if (bits != (uint64_t)SEXT(bits, va_bits))
     return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
 
-  word_t reserved_mask = PTE_RESERVED;
-#ifdef CONFIG_RV_SVPBMT
-  if (!req->pbmte)
-    reserved_mask |= PTE_PBMT;
+#ifdef CONFIG_RV_SOFT_TLB
+  Assert(req->tlb != NULL, "riscv_mmu_translate: missing hart TLB");
+  const word_t vpn = bits >> RISCV_PAGE_SHIFT;
+  /* The page offset was removed, so even the largest VPN can add one. */
+  const word_t tag = vpn + 1;
+  RiscvTlbEntry *slot = tlb_slot(req->tlb, req->type, vpn);
+  if (slot->tag == tag)
+    return translate_leaf(req, &slot->mapping);
 #endif
 
-  const word_t ppn_mask = (UINT64_C(1) << RISCV_PPN_BITS) - 1;
-  const word_t vpn_mask = (UINT64_C(1) << RISCV_VPN_BITS) - 1;
-  paddr_t table = paddr_from_bits((req->satp & ppn_mask) << RISCV_PAGE_SHIFT);
-
-  for (int level = levels - 1; level >= 0; level--) {
-    unsigned shift = RISCV_PAGE_SHIFT + (unsigned)level * RISCV_VPN_BITS;
-    word_t vpn = (bits >> shift) & vpn_mask;
-    paddr_t pte_addr = paddr_add(table, vpn * RISCV_PTE_BYTES);
-    word_t pte = 0;
-    if (!read_pte(req->pmp, pte_addr, &pte)) {
-      return mmu_result_fault(mem_access_fault(req->type), req->vaddr);
-    }
-
-    if ((pte & PTE_V) == 0 || (pte & (PTE_R | PTE_W)) == PTE_W ||
-        (pte & reserved_mask) != 0)
-      return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-
-    word_t ppn = pte_ppn(pte);
-    // Check non-leaf PTEs before descending to the next level.
-    if ((pte & (PTE_R | PTE_X)) == 0) {
-      if (level == 0 || (pte & PTE_NONLEAF_RESERVED_MASK) != 0) {
-        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-      }
-      table = paddr_from_bits(ppn << RISCV_PAGE_SHIFT);
-    } else {
-      MmuResult result = {0};
-#ifdef CONFIG_RV_SVPBMT
-      result.pbmt = (Pbmt)((pte & PTE_PBMT) >> PTE_PBMT_SHIFT);
-      if (result.pbmt == kPbmtReserved)
-        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
+  PageMapping mapping;
+  const TrapResult walk = mmu_walk(req, levels, &mapping);
+  if (walk.exception)
+    return mmu_result_fault(walk.cause, req->vaddr);
+  const MmuResult result = translate_leaf(req, &mapping);
+#ifdef CONFIG_RV_SOFT_TLB
+  if (!result.exception)
+    *slot = (RiscvTlbEntry){.tag = tag, .mapping = mapping};
 #endif
-#ifdef CONFIG_RV_SVNAPOT
-      if (pte & PTE_N) {
-        /* Only a level-0 64 KiB run is defined. Check the selected PTE's
-         * own A/D bits below; never fetch or modify adjacent PTEs. */
-        if (level != 0 || (ppn & NAPOT_64K_MASK) != NAPOT_64K_PPN)
-          return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-        ppn = (ppn & ~NAPOT_64K_MASK) | (vpn & NAPOT_64K_MASK);
-      }
-#endif
-
-      bool user_page = (pte & PTE_U) != 0;
-      // U-mode can only access user pages. S-mode cannot fetch from them.
-      // SUM controls S-mode loads and stores to user pages.
-      if (req->privilege == PRV_U) {
-        if (!user_page)
-          return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-      } else if (user_page && (req->type == kMemIFetch || !req->sum)) {
-        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-      }
-
-      // Check leaf permissions.
-      const bool writes = req->type == kMemWrite;
-      bool permitted;
-      if (req->type == kMemIFetch)
-        permitted = (pte & PTE_X) != 0;
-      else if (writes)
-        permitted = (pte & PTE_W) != 0;
-      else
-        permitted = (pte & PTE_R) != 0 || (req->mxr && (pte & PTE_X) != 0);
-
-      if (!permitted)
-        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-
-      word_t dropped = (word_t)level * RISCV_VPN_BITS;
-      word_t low_mask = dropped == 0 ? 0 : (UINT64_C(1) << dropped) - 1;
-      if ((ppn & low_mask) != 0) {
-        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-      }
-
-      /* Without Svadu, a missing A bit or a store without D causes a page
-       * fault. Leave the PTE unchanged. */
-      word_t needed = PTE_A | (writes ? PTE_D : 0);
-      if ((pte & needed) != needed) {
-        return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
-      }
-
-      word_t page_off = bits & (RISCV_PAGE_SIZE - 1);
-      result.paddr =
-          paddr_from_bits(((ppn | ((bits >> RISCV_PAGE_SHIFT) & low_mask))
-                           << RISCV_PAGE_SHIFT) |
-                          page_off);
-      return result;
-    }
-  }
-  return mmu_result_fault(mem_page_fault(req->type), req->vaddr);
+  return result;
 }

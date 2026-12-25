@@ -12,9 +12,11 @@
 #include "mmu/encoding.h"
 #include <autoconf.h>
 #include <cpu/cpu.h>
+#include <cpu/page_mapping.h>
 
-/* The caller supplies effective privilege, including MPRV for data accesses.
- * PMP state is used only for the page-table walk. */
+/* The caller supplies the issuing hart's translation state and effective
+ * privilege, including MPRV for data accesses. The walker uses PMP only
+ * for implicit PTE reads. */
 typedef struct {
   vaddr_t vaddr;
   MemAccessType type;
@@ -25,17 +27,11 @@ typedef struct {
 #ifdef CONFIG_RV_SVPBMT
   bool pbmte;
 #endif
-  const PmpState *pmp;
-} MmuRequest;
-
-#ifdef CONFIG_RV_SVPBMT
-typedef enum {
-  kPbmtPma = 0, /* No override, including Bare. */
-  kPbmtNc = 1,
-  kPbmtIo = 2,
-  kPbmtReserved = 3,
-} Pbmt;
+  const PmpTable *pmp;
+#ifdef CONFIG_RV_SOFT_TLB
+  RiscvTlbState *tlb;
 #endif
+} MmuRequest;
 
 /* Success carries a physical address and its attributes. On failure only
  * cause and tval are valid. */

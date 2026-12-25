@@ -7,6 +7,7 @@
 #include "decode.h"
 #include <common/log.h>
 
+#include "encoding.h"
 #include "instr/exec.h"
 
 /* formats.def calls decode_##d from the generated unpack helpers. */
@@ -81,7 +82,8 @@ static const InstrEntry *candidates[NR_INSTRS * NR_FUNCT3];
 static bool decode_index_ready;
 
 static unsigned opcode_row(uint32_t instr) {
-  return (instr & 3) == 3 ? BITS(instr, 6, 2) : NR_OPCODES + (instr & 3);
+  return riscv_is_compressed(instr) ? NR_OPCODES + (instr & 3)
+                                    : BITS(instr, 6, 2);
 }
 
 static unsigned funct3_shift(unsigned row) {
@@ -100,7 +102,7 @@ static void compile_pattern(InstrEntry *e) {
     mask = (mask << 1) | (*p != '?');
     width++;
   }
-  const bool compressed = (key & 3) != 3;
+  const bool compressed = riscv_is_compressed(key);
   const unsigned fixed = compressed ? 3 : 0x7f;
   if (width != (compressed ? 16 : 32) || (mask & fixed) != fixed)
     panic("invalid instruction length or opcode for %s: %s", e->name,

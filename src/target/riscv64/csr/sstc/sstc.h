@@ -9,6 +9,6 @@
 
 #include "csr/internal.h"
 
-bool csr_check_stimecmp(const CpuState *hart, const CsrDesc *csr);
+bool csr_check_stimecmp(const CpuArchState *arch, const CsrDesc *csr);
 
 #endif

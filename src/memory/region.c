@@ -38,13 +38,14 @@ bool mem_region_add(paddr_t base, size_t size, PmaType pma,
       return false;
     }
   }
-  regions[nr_regions++] = (MemRegion){
+  MemRegion *region = &regions[nr_regions++];
+  *region = (MemRegion){
       .base = base,
       .size = size,
       .pma = pma,
       .object = *object,
-      .direct_ram = pma == PMA_MEMORY ? ram_direct_data(object, size) : NULL,
   };
+  ram_init_views(region);
 
   LogDevice("region %-9s [" FMT_PADDR ", " FMT_PADDR "]", object->name,
             paddr_bits(base), paddr_bits(base) + size - 1);
@@ -69,11 +70,15 @@ const MemRegion *mem_region_find(paddr_t addr, size_t len) {
 void mem_region_wrap(PmaType pma,
                      void (*wrap)(paddr_t base, MemObject *object)) {
   for (int i = 0; i < nr_regions; ++i) {
-    if (regions[i].pma == pma) {
-      /* Every access must pass through the installed observers. */
-      regions[i].direct_ram = NULL;
-      wrap(regions[i].base, &regions[i].object);
-    }
+    MemRegion *region = &regions[i];
+    if (region->pma != pma)
+      continue;
+    const MemObject prev = region->object;
+    wrap(region->base, &region->object);
+    if (region->object.read != prev.read || region->object.ctx != prev.ctx)
+      region->direct_read = NULL;
+    if (region->object.write != prev.write || region->object.ctx != prev.ctx)
+      region->direct_write = NULL;
   }
 }
 

@@ -42,8 +42,8 @@ static inline TrapResult exec_branch(ExecContext *ctx, const BOperands *op,
   return trap_none();
 }
 
-static inline Exception ecall_exception(const CpuState *hart) {
-  switch (hart->priv) {
+static inline Exception ecall_exception(Priv priv) {
+  switch (priv) {
   case PRV_U:
     return EXCP_U_ECALL;
   case PRV_S:
@@ -51,7 +51,7 @@ static inline Exception ecall_exception(const CpuState *hart) {
   case PRV_M:
     return EXCP_M_ECALL;
   default:
-    panic("invalid ECALL privilege %u", (unsigned)hart->priv);
+    panic("invalid ECALL privilege %u", (unsigned)priv);
   }
 }
 /* ================= U-type: LUI / AUIPC ================= */
@@ -357,7 +357,7 @@ TrapResult exec_nop(ExecContext *ctx) {
 
 /* ================= Environment calls ================= */
 TrapResult exec_ecall(ExecContext *ctx) {
-  return trap_exception(ecall_exception(ctx->hart), 0);
+  return trap_exception(ecall_exception(ctx->hart->arch.priv), 0);
 }
 
 TrapResult exec_ebreak(ExecContext *ctx) {

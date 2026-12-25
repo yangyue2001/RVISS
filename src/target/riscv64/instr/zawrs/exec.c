@@ -16,8 +16,8 @@
  * lower modes. STO always completes and neither form consumes the LR. */
 TrapResult exec_wrs_nto(ExecContext *ctx) {
   const CpuState *hart = ctx->hart;
-  if (hart->priv != PRV_M && (hart->csr.mstatus & MSTATUS_TW) &&
-      hart->reservation.valid && !riscv_pending_intr(hart))
+  if (hart->arch.priv != PRV_M && (hart->arch.csr.mstatus & MSTATUS_TW) &&
+      hart->arch.reservation.valid && !riscv_pending_intr(hart))
     return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
   return trap_none();
 }

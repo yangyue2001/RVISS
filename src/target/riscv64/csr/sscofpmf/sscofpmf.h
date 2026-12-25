@@ -23,6 +23,6 @@ static inline bool csr_hpm_inhibited(word_t event, Priv mode) {
 }
 
 void csr_hpm_overflow(CsrState *csr, unsigned index);
-word_t csr_read_scountovf(CpuState *hart, const CsrDesc *csr);
+word_t csr_read_scountovf(const CpuState *hart, const CsrDesc *csr);
 
 #endif

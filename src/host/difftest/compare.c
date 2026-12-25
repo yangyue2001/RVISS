@@ -35,17 +35,18 @@ static bool compare_regs(char prefix, const uint64_t *dut,
 }
 
 bool compare_state(const CpuState *dut, const ArchState *ref) {
-  bool match = same("pc", vaddr_bits(dut->pc), ref->pc);
-  match &= same("priv", dut->priv, ref->priv);
+  const CpuArchState *arch = &dut->arch;
+  bool match = same("pc", vaddr_bits(arch->pc), ref->pc);
+  match &= same("priv", arch->priv, ref->priv);
   match &= same("waiting", dut->wfi_sleep, ref->waiting);
-  match &= compare_regs('x', dut->gpr, ref->gpr);
-  match &= compare_regs('f', dut->fpr, ref->fpr);
+  match &= compare_regs('x', arch->gpr, ref->gpr);
+  match &= compare_regs('f', arch->fpr, ref->fpr);
   match &= same("mip", cpu_read_mip(dut), ref->mip);
   /* Compare the interrupt enable and privilege stacks: xIE, xPIE, xPP. */
   const uint64_t irq_stack = 0x19aa;
-  match &= same("mstatus (interrupt stack)", dut->csr.mstatus & irq_stack,
+  match &= same("mstatus (interrupt stack)", arch->csr.mstatus & irq_stack,
                 ref->mstatus & irq_stack);
-#define CHECK_CSR(field) match &= same(#field, dut->csr.field, ref->field)
+#define CHECK_CSR(field) match &= same(#field, arch->csr.field, ref->field)
   CHECK_CSR(fcsr);
   CHECK_CSR(minstret);
   CHECK_CSR(mie);

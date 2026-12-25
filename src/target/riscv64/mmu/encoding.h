@@ -30,6 +30,7 @@
 #define PTE_G (UINT64_C(1) << 5)
 #define PTE_A (UINT64_C(1) << 6)
 #define PTE_D (UINT64_C(1) << 7)
+#define PTE_PERMISSIONS (PTE_R | PTE_W | PTE_X | PTE_U | PTE_A | PTE_D)
 #define PTE_RSW (UINT64_C(3) << 8)
 #define PTE_PPN (((UINT64_C(1) << RISCV_PPN_BITS) - 1) << RISCV_PTE_PPN_SHIFT)
 #define PTE_PBMT_SHIFT 61
@@ -52,7 +53,9 @@
 #define PTE_RESERVED ((UINT64_C(0x3ff) << 54) & ~PTE_LEAF_EXT_MASK)
 #define PTE_NONLEAF_RESERVED_MASK (PTE_U | PTE_A | PTE_D | PTE_LEAF_EXT_MASK)
 
-#define NAPOT_64K_MASK UINT64_C(0xf)
+#define NAPOT_64K_SHIFT 16
+#define NAPOT_64K_MASK                                                         \
+  ((UINT64_C(1) << (NAPOT_64K_SHIFT - RISCV_PAGE_SHIFT)) - 1)
 #define NAPOT_64K_PPN UINT64_C(0x8)
 
 #endif /* RVISS_RISCV64_MMU_ENCODING_H */

@@ -6,6 +6,7 @@
 
 #include "instr/exec.h"
 #include "access.h"
+#include "access_types.h"
 #include "csr/priv-m/encoding.h"
 #include <autoconf.h>
 
@@ -17,8 +18,8 @@ static TrapResult cbo(ExecContext *ctx, const BaseOperands *op, word_t enable) {
   CpuState *hart = ctx->hart;
   /* Check the executing mode before applying MPRV to the memory access.
    * CBIE=01 (flush) and 11 (invalidate) coincide without a data cache. */
-  if ((hart->priv != PRV_M && !(hart->csr.menvcfg & enable)) ||
-      (hart->priv == PRV_U && !(hart->csr.senvcfg & enable)))
+  if ((hart->arch.priv != PRV_M && !(hart->arch.csr.menvcfg & enable)) ||
+      (hart->arch.priv == PRV_U && !(hart->arch.csr.senvcfg & enable)))
     return trap_exception(EXCP_ILLEGAL_INST, ctx->raw_instr);
 
   const vaddr_t addr = vaddr_from_bits(gpr_read(hart, op->rs1));
@@ -27,16 +28,16 @@ static TrapResult cbo(ExecContext *ctx, const BaseOperands *op, word_t enable) {
   /* Valid writable PTEs and PMP entries also allow reads. Management
    * checks read permission (A, not D) without reading the block. */
   const bool zero = enable == ENVCFG_CBZE;
-  const MemAccessType type = zero ? kMemWrite : kMemRead;
+  const DataAccess access = zero ? kRamWrite : kCacheManage;
   MemTarget target;
   const TrapResult check =
-      riscv_access_prepare(hart, base, CPU_CACHE_BLOCK_BYTES, type,
-                           zero ? kRamOnly : kAllowMmio, &target);
+      riscv_access_prepare(hart, base, CPU_CACHE_BLOCK_BYTES, access, &target);
   if (check.exception) {
     /* All CBO faults report a store cause and the original rs1 address. */
-    const Exception cause = check.cause == mem_page_fault(type)
-                                ? EXCP_STORE_AMO_PAGE_FAULT
-                                : EXCP_STORE_AMO_ACCESS_FAULT;
+    const Exception cause =
+        check.cause == mem_page_fault(zero ? kMemWrite : kMemRead)
+            ? EXCP_STORE_AMO_PAGE_FAULT
+            : EXCP_STORE_AMO_ACCESS_FAULT;
     return trap_exception(cause, vaddr_bits(addr));
   }
   if (zero) {

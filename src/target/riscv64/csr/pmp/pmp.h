@@ -9,7 +9,7 @@
 
 #include "csr/internal.h"
 
-word_t csr_read_pmp(CpuState *hart, const CsrDesc *csr);
+word_t csr_read_pmp(const CpuState *hart, const CsrDesc *csr);
 void csr_write_pmp(CpuState *hart, const CsrDesc *csr, word_t value);
 
 #endif

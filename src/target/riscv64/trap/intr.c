@@ -13,11 +13,11 @@
 #include "trap.h"
 
 word_t cpu_read_mip(const CpuState *hart) {
-  word_t mip = hart->csr.mip;
+  word_t mip = hart->arch.csr.mip;
 #ifdef CONFIG_RV_SSTC
-  if (hart->csr.menvcfg & MENVCFG_STCE) {
+  if (hart->arch.csr.menvcfg & MENVCFG_STCE) {
     mip &= ~MIP_STIP;
-    if (hart->inputs.time >= hart->csr.stimecmp)
+    if (hart->inputs.time >= hart->arch.csr.stimecmp)
       mip |= MIP_STIP;
   }
 #endif
@@ -40,16 +40,16 @@ static const int intr_priority[] = {
 #endif
 };
 
-word_t riscv_query_intr(const CpuState *hart, word_t pending) {
+word_t riscv_query_intr(const CpuArchState *arch, word_t pending) {
   word_t eligible = 0;
-  if (hart->priv < PRV_M ||
-      (hart->priv == PRV_M && (hart->csr.mstatus & MSTATUS_MIE))) // M-mode
-    eligible = pending & ~hart->csr.mideleg;
+  if (arch->priv < PRV_M ||
+      (arch->priv == PRV_M && (arch->csr.mstatus & MSTATUS_MIE))) // M-mode
+    eligible = pending & ~arch->csr.mideleg;
 
   if (!eligible &&
-      (hart->priv < PRV_S ||
-       (hart->priv == PRV_S && (hart->csr.mstatus & MSTATUS_SIE)))) // S-mode
-    eligible = pending & hart->csr.mideleg;
+      (arch->priv < PRV_S ||
+       (arch->priv == PRV_S && (arch->csr.mstatus & MSTATUS_SIE)))) // S-mode
+    eligible = pending & arch->csr.mideleg;
 
   if (!eligible)
     return 0;

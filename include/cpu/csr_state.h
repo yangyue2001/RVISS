@@ -13,18 +13,8 @@
 enum { CPU_PMP_ENTRIES = 16 };
 
 typedef struct {
-  uint64_t low;
-  uint64_t high; /* Exclusive. */
-  uint8_t cfg;
-} PmpRange;
-
-typedef struct {
   uint8_t pmpcfg[CPU_PMP_ENTRIES];
   word_t pmpaddr[CPU_PMP_ENTRIES];
-
-  /* Derived from the CSRs in priority order. Reset leaves all entries OFF. */
-  PmpRange ranges[CPU_PMP_ENTRIES];
-  unsigned range_count;
 } PmpState;
 
 #ifdef CONFIG_RV_ZIHPM
@@ -32,8 +22,6 @@ enum { CPU_HPM_FIRST = 3, CPU_HPM_COUNT = 32 - CPU_HPM_FIRST };
 typedef struct {
   reg_t counter[CPU_HPM_COUNT];
   reg_t event[CPU_HPM_COUNT];
-  /* Derived when a selector changes, indexed by privilege encoding. */
-  uint32_t active[4];
 } HpmState;
 #endif
 

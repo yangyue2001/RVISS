@@ -89,8 +89,8 @@ static word_t fp32_from_ui64(word_t value) { return ui64_to_f32(value).v; }
 
 /* FMV.X.W moves the raw low word. fp32_read would turn a bad NaN-box into a
  * canonical NaN. */
-static word_t fp32_move_to_x(CpuState *hart, uint8_t rs) {
-  return (word_t)(sword_t)(int32_t)(uint32_t)hart->fpr[rs];
+static word_t fp32_move_to_x(const CpuArchState *arch, uint8_t rs) {
+  return (word_t)(sword_t)(int32_t)(uint32_t)arch->fpr[rs];
 }
 
 TrapResult exec_flw(ExecContext *ctx, const FpLoadOperands *op) {

@@ -162,12 +162,13 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   Machine 把 RAM 映射为 `PMA_MEMORY`，把外设寄存器映射为 `PMA_MMIO`，释放前先解除映射。
   [镜像装载器](src/host/image.c) 通过 `machine_ram_ptr(addr, len)` 校验整段地址属于板上 RAM。
   [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
-  [取指](src/target/riscv64/fetch.c) 调用 `riscv_ifetch()`，根据低两位判断指令长度，
-  压缩指令只保留低 16 位。[访存层](src/target/riscv64/mmu/access.c) 在同一页内、
+  [取指](src/target/riscv64/fetch.c) 和译码共用 `riscv_is_compressed()` 判断指令长度，
+  压缩指令只保留低 16 位。取指与普通数据访问共用[地址准备](src/target/riscv64/mmu/prepare.h)。同一页内、
   PBMT 无覆盖且 4 字节均通过 PMP 和物理区域检查时，可从普通 RAM 一次读取 4 字节。
-  无法合并时（包括带观察回调的映射），先取低半字，只有需要时才取高半字。
+  无法合并时（包括带读观察回调的映射），先取低半字，只有需要时才取高半字。
   两个半字分别检查 PMP 和物理区域；同页复用翻译，跨页重新翻译。
   高半字故障时以 `pc + 2` 报告故障地址。
+  只包装写回调时保留 RAM 直读；替换上下文时两个方向都回退到回调。
   普通数据读写通过 `riscv_load()` 和 `riscv_store()` 进入私有的 `riscv_vaddr_access()`。
   它负责按长度和对齐策略组织传输，与取指共用地址翻译和权限检查。
   只有分页时跨 4 KiB 边界的非对齐读写才分成两段，两段检查均通过后才传输数据。
@@ -175,6 +176,11 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
 - [RV64](src/target/riscv64/step.c) 负责取指、译码、执行、访存权限和陷阱。
   取指和指令执行用 [TrapResult](src/target/riscv64/local_include/trap.h) 报告同步异常。
   `riscv_step()` 在取指前仲裁中断，只有正常退休才提交指令的下一条 PC 和计数器增量。
+  开启 `CONFIG_RV_INSN_CACHE` 时，在仲裁和 WFI 检查之后按虚拟 PC、特权级和当前代数查找。
+  只有同页普通 RAM 直读且译码成功才填入。命中时复用取指权限检查结果，仍按当前状态
+  读取寄存器、检查指令自身的特权要求并采样计数器使能。
+  [缓存失效](src/target/riscv64/local_include/cache.h) 分两类：`FENCE.I` 只清本 hart 的指令缓存；
+  翻译或取指权限失效时统一调用 `riscv_flush_translations()`，同时清除 TLB 和指令缓存。
   [StepResult.event](include/cpu/step.h) 区分退休、同步异常、WFI 等待和中断入口。
   WFI 根据 `mie & mip` 唤醒；能否进入中断还取决于当前特权级、全局使能和委托。
   每次 `riscv_step()` 只返回一个结果。xRET、CSR 写入或计数器溢出后，
@@ -238,12 +244,16 @@ Sv48 由 `mmu-type` 表示。平台预设放在根 [Kconfig](Kconfig)。
 CSR 层处理字段的读写约束。[CBO 执行层](src/target/riscv64/instr/cbo/exec.c)
 检查指令权限、计算块首地址、转换异常，并在检查通过后执行清零。
 CBO、LR/SC、AMO 和 AMOCAS 调用
-[`riscv_access_prepare()`](src/target/riscv64/local_include/access.h) 准备一个自然对齐的目标。
+[`riscv_access_prepare()`](src/target/riscv64/local_include/access.h) 按 `DataAccess` 准备一个自然对齐的数据目标。
+执行层不能自行组合访存方向和策略；取指不走该接口。
 该接口复用 `mmu_prepare_span()`，AMO 和 AMOCAS 只匹配一次目标 PMP 条目，同时要求读写权限。
 接口返回 `TrapResult`，成功时才填入仅供本条指令使用的 `MemTarget`。
 页表遍历可以读取 PTE，准备阶段不读写目标数据。
 `RV_HAS_CBO` 只控制共享指令实现的编译。`senvcfg` 固定存在，字段由各自的扩展控制。
-Zihpm 的事件选择器必须通过 `csr_access` 写入，写回调会同步更新各特权级的计数掩码。
+正常执行通过 `csr_access` 写入 PMP 和 Zihpm 选择器。PMP 存储值变化时重建区间表并刷新
+TLB 和指令缓存；选择器写入时按实际存储值更新各特权级的计数掩码。以上派生状态都属于 `hart->runtime`。
+外部驱动直接替换已初始化 hart 的 `arch`，或在执行期间直接更改代码、页表或物理映射后，
+在继续执行前调用 `cpu_rebuild_runtime()`。
 
 ### 添加 CSR
 

@@ -55,16 +55,16 @@ enum {
 };
 
 /* trap/trap.c: enter a trap and return the handler address. */
-vaddr_t riscv_raise_trap(CpuState *hart, word_t cause, vaddr_t epc,
+vaddr_t riscv_raise_trap(CpuArchState *arch, word_t cause, vaddr_t epc,
                          word_t tval);
 
 /* WFI wakes on individually enabled interrupts, even with xIE clear. */
 static inline word_t riscv_pending_intr(const CpuState *hart) {
-  const word_t enabled = hart->csr.mie;
+  const word_t enabled = hart->arch.csr.mie;
   return enabled ? cpu_read_mip(hart) & enabled : 0;
 }
 
 /* Select the highest-priority eligible interrupt from a nonempty sample. */
-word_t riscv_query_intr(const CpuState *hart, word_t pending);
+word_t riscv_query_intr(const CpuArchState *arch, word_t pending);
 
 #endif /* RVISS_RISCV64_TRAP_H */

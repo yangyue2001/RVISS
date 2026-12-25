@@ -28,11 +28,11 @@ static const char *const abi_name[32] = {
 };
 
 static void print_regs(void) {
-  const CpuState *hart = machine_hart(0);
-  printf("pc = " FMT_VADDR "  priv = %s\n", vaddr_bits(hart->pc),
-         cpu_priv_name(hart->priv));
+  const CpuArchState *arch = &machine_hart(0)->arch;
+  printf("pc = " FMT_VADDR "  priv = %s\n", vaddr_bits(arch->pc),
+         cpu_priv_name(arch->priv));
   for (int i = 0; i < 32; i++) {
-    printf("x%-2d/%-4s = " FMT_WORD "%s", i, abi_name[i], (word_t)hart->gpr[i],
+    printf("x%-2d/%-4s = " FMT_WORD "%s", i, abi_name[i], (word_t)arch->gpr[i],
            (i % 4 == 3) ? "\n" : "  ");
   }
 }

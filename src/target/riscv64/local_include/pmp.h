@@ -25,13 +25,13 @@ static inline word_t pmpaddr_view(word_t raw, uint8_t cfg) {
                                                 : raw & ~mask;
 }
 
-void riscv_pmp_rebuild(PmpState *pmp);
+void riscv_pmp_rebuild(const PmpState *pmp, PmpTable *table);
 
 /* The first matching entry must grant every requested permission. */
-bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
+bool riscv_pmp_check(const PmpTable *pmp, paddr_t addr, size_t len,
                      unsigned permissions, Priv privilege);
 #else
-static inline bool riscv_pmp_check(const PmpState *pmp, paddr_t addr,
+static inline bool riscv_pmp_check(const PmpTable *pmp, paddr_t addr,
                                    size_t len, unsigned permissions,
                                    Priv privilege) {
   return pmp_span_valid(addr, len);

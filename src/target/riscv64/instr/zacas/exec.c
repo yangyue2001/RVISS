@@ -21,8 +21,8 @@ static TrapResult amocas(ExecContext *ctx, const ROperands *op, int len) {
 
   const vaddr_t addr = vaddr_from_bits(gpr_read(ctx->hart, op->rs1));
   MemTarget target;
-  const TrapResult check = riscv_access_prepare(ctx->hart, addr, (size_t)len,
-                                                kMemWrite, kAmo, &target);
+  const TrapResult check =
+      riscv_access_prepare(ctx->hart, addr, (size_t)len, kAmo, &target);
   if (check.exception)
     return check;
   uint8_t bytes[2 * sizeof(word_t)];

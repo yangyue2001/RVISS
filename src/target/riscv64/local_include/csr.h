@@ -25,6 +25,6 @@ bool csr_access(CpuState *hart, uint16_t addr, CsrOp op, word_t src,
                 word_t *old);
 
 /* Apply nonzero reset values after cpu_reset clears the hart. */
-void csr_init(CpuState *hart, word_t hart_id);
+void csr_init(CsrState *csr, word_t hart_id);
 
 #endif /* RVISS_RISCV64_CSR_H */

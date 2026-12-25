@@ -25,11 +25,11 @@ typedef struct {
 
 static inline void gpr_write(CpuState *hart, uint8_t rd, word_t value) {
   if (rd != 0)
-    hart->gpr[rd] = value;
+    hart->arch.gpr[rd] = value;
 }
 
 static inline word_t gpr_read(const CpuState *hart, uint8_t rs) {
-  return (rs == 0) ? 0 : hart->gpr[rs];
+  return (rs == 0) ? 0 : hart->arch.gpr[rs];
 }
 
 // Return status with xIE <- xPIE and xPIE <- 1.

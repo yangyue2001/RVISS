@@ -239,11 +239,49 @@ cc -std=gnu11 -I"$prefix/include/rviss" driver.c \
 See [CPU state and reset](include/cpu/cpu.h), [single stepping](include/cpu/step.h),
 and [memory regions](include/memory/region.h) for the C interfaces.
 
+Read the PC, privilege mode, registers, CSRs, and LR/SC reservation through
+`hart->arch` (for example, `hart->arch.pc` and `hart->arch.gpr[10]`).
+Supply time and interrupt levels through `hart->inputs` before calling
+`riscv_step(hart)`. The WFI wait flag is `hart->wfi_sleep`.
+
+The core keeps derived state in `hart->runtime`: PMP ranges, per-mode HPM
+masks, software TLBs and decoded instructions, each only when enabled.
+If a driver replaces `hart->arch` or edits executable memory, page tables
+or memory mappings after execution has started, call
+`cpu_rebuild_runtime(hart)` before resuming. This rebuilds the ranges and
+masks and invalidates the caches. Guest CSR writes maintain them automatically.
+Rebuild clients with the headers matching the core library.
+
 ## Memory and paging
 
 RVISS resets in Bare mode (`satp.MODE=0`). Every build supports Sv39
 (`MODE=8`), independently of the Linux preset. `CONFIG_RV_SV48` adds Sv48
 (`MODE=9`). Writing an unsupported mode leaves the entire `satp` unchanged.
+
+`CONFIG_RV_SOFT_TLB` is on by default. Each hart has two direct-mapped
+caches: 256 entries for instruction fetches and 1024 shared by loads and
+stores. A successful walk caches only the accessed 4 KiB page, including
+for superpages and Svnapot mappings. Hits still check current permissions
+and the final physical address. Disable this option to omit both TLBs and
+the decoded instruction cache and walk the page tables on every paged access.
+
+`CONFIG_RV_INSN_CACHE` defaults to on with the software TLB. Each hart
+has 4096 direct-mapped entries (about 192 KiB) keyed by virtual PC and
+privilege. The core checks interrupts before lookup. A hit skips fetch
+and decode, including instruction translation and execute permission checks.
+The handler still reads live registers. Only successful direct RAM fetches
+within one page with default memory attributes qualify. Split fetches and
+read callbacks always use the regular fetch path. After modifying code,
+guest software must execute `FENCE.I` before relying on the new instructions.
+This invalidates local decoded instructions without flushing the TLBs.
+
+RVISS flushes both TLBs and decoded instructions on the local hart for
+`SFENCE.VMA`, `SINVAL.VMA`, accepted `satp` writes, changes to stored PMP
+values, and changes to `menvcfg.PBMTE`. Ignored or unchanged PMP writes
+do not flush the caches. RVISS does not track ASIDs or snoop ordinary
+stores to page tables. The extra
+flush on PMP updates is an implementation choice. M-mode software must
+still execute `SFENCE.VMA x0, x0` after changing PMP settings.
 
 With `CONFIG_RV_PMP=y`, all 16 PMP entries share one minimum region size.
 Set `CONFIG_RV_PMP_GRANULARITY` in bytes to a power of two, starting at `4`

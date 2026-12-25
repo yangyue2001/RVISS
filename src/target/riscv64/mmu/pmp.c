@@ -27,10 +27,10 @@ _Static_assert((unsigned)CPU_PMP_ENTRIES <= (unsigned)PMP_ADDR_CSR_COUNT,
 
 /* A pmpaddr write can also move the next TOR entry's lower bound, even
  * when the entry being written is OFF. Rebuild in CSR order on writes. */
-void riscv_pmp_rebuild(PmpState *pmp) {
-  Assert(pmp != NULL, "riscv_pmp_rebuild: missing PMP state");
+void riscv_pmp_rebuild(const PmpState *pmp, PmpTable *table) {
+  Assert(pmp != NULL && table != NULL, "riscv_pmp_rebuild: missing PMP state");
 
-  pmp->range_count = 0;
+  table->range_count = 0;
   for (unsigned i = 0; i < CPU_PMP_ENTRIES; i++) {
     uint8_t cfg = pmp->pmpcfg[i];
     unsigned mode = cfg & PMP_AMATCH;
@@ -56,12 +56,12 @@ void riscv_pmp_rebuild(PmpState *pmp) {
       low = (addr << PMPADDR_SHIFT) & ~(size - 1);
       high = low + size;
     }
-    pmp->ranges[pmp->range_count++] =
+    table->ranges[table->range_count++] =
         (PmpRange){.low = low, .high = high, .cfg = cfg};
   }
 }
 
-bool riscv_pmp_check(const PmpState *pmp, paddr_t addr, size_t len,
+bool riscv_pmp_check(const PmpTable *pmp, paddr_t addr, size_t len,
                      unsigned permissions, Priv privilege) {
   Assert(pmp != NULL, "riscv_pmp_check: missing PMP state");
   Assert(permissions && !(permissions & ~(PMP_READ | PMP_WRITE | PMP_EXEC)),

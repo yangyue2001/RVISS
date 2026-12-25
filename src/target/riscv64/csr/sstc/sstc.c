@@ -8,8 +8,8 @@
 
 #include "csr/priv-m/encoding.h"
 
-bool csr_check_stimecmp(const CpuState *hart, const CsrDesc *csr) {
+bool csr_check_stimecmp(const CpuArchState *arch, const CsrDesc *csr) {
   (void)csr;
-  return hart->priv == PRV_M || ((hart->csr.menvcfg & MENVCFG_STCE) &&
-                                 (hart->csr.mcounteren & MCOUNTEREN_TM));
+  return arch->priv == PRV_M || ((arch->csr.menvcfg & MENVCFG_STCE) &&
+                                 (arch->csr.mcounteren & MCOUNTEREN_TM));
 }

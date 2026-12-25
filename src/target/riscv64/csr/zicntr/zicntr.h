@@ -9,7 +9,7 @@
 
 #include "csr/internal.h"
 
-bool csr_check_counter(const CpuState *hart, const CsrDesc *csr);
-word_t csr_read_time(CpuState *hart, const CsrDesc *csr);
+bool csr_check_counter(const CpuArchState *arch, const CsrDesc *csr);
+word_t csr_read_time(const CpuState *hart, const CsrDesc *csr);
 
 #endif
