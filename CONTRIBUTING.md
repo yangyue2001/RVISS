@@ -162,10 +162,12 @@ LR/SC 检查在 LR 后写入另一个地址，再通过同一物理地址的虚�
   Machine 把 RAM 映射为 `PMA_MEMORY`，把外设寄存器映射为 `PMA_MMIO`，释放前先解除映射。
   [镜像装载器](src/host/image.c) 通过 `machine_ram_ptr(addr, len)` 校验整段地址属于板上 RAM。
   [物理地址空间](src/memory/paddr.c) 只解析区域并传输字节。
-  [取指](src/target/riscv64/fetch.c) 为每条指令新建 `FetchCursor`，调用
-  `riscv_ifetch16()` 取低半字，只有需要高半字时才再调用一次。
-  [访存层](src/target/riscv64/mmu/access.c) 在同一页内复用本次翻译，跨页则重新翻译。
-  两次读取分别检查 PMP 和物理区域，第二次故障时以 `pc + 2` 报告故障地址。
+  [取指](src/target/riscv64/fetch.c) 调用 `riscv_ifetch()`，根据低两位判断指令长度，
+  压缩指令只保留低 16 位。[访存层](src/target/riscv64/mmu/access.c) 在同一页内、
+  PBMT 无覆盖且 4 字节均通过 PMP 和物理区域检查时，可从普通 RAM 一次读取 4 字节。
+  无法合并时（包括带观察回调的映射），先取低半字，只有需要时才取高半字。
+  两个半字分别检查 PMP 和物理区域；同页复用翻译，跨页重新翻译。
+  高半字故障时以 `pc + 2` 报告故障地址。
   普通数据读写通过 `riscv_load()` 和 `riscv_store()` 进入私有的 `riscv_vaddr_access()`。
   它负责按长度和对齐策略组织传输，与取指共用地址翻译和权限检查。
   只有分页时跨 4 KiB 边界的非对齐读写才分成两段，两段检查均通过后才传输数据。

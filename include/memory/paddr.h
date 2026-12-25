@@ -33,6 +33,15 @@ static inline bool mem_target_writable(const MemTarget *target) {
   return mem_target_object(target)->write != NULL;
 }
 
+/* A read-only view of this span, or NULL if reads require a callback.
+ * The view has the same lifetime as the prepared target. */
+static inline const uint8_t *mem_target_read_view(const MemTarget *target) {
+  Assert(target != NULL && target->region != NULL,
+         "missing prepared memory target");
+  const uint8_t *ram = target->region->direct_ram;
+  return ram ? ram + target->offset : NULL;
+}
+
 /* Physical lookup requires an output target. An unmapped span returns false. */
 bool paddr_prepare(paddr_t addr, size_t len, MemTarget *target);
 

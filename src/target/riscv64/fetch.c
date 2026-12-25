@@ -9,23 +9,18 @@
 
 TrapResult riscv_fetch(const CpuState *hart, vaddr_t pc, FetchedInstr *instr) {
   Assert(hart != NULL && instr != NULL, "riscv_fetch: missing hart or output");
-  FetchCursor cursor = {.addr = pc};
-  const MemResult low = riscv_ifetch16(hart, &cursor);
-  if (low.exception)
-    return trap_exception(low.cause, low.tval);
+  const MemResult read = riscv_ifetch(hart, pc);
+  if (read.exception)
+    return trap_exception(read.cause, read.tval);
 
-  if ((low.data & 3) != 3) {
-    *instr = (FetchedInstr){.raw = low.data, .length = 2};
+  const uint32_t raw = read.data;
+  if (riscv_is_compressed(raw)) {
+    *instr = (FetchedInstr){.raw = (uint16_t)raw, .length = 2};
     return trap_none();
   }
 
-  const MemResult high = riscv_ifetch16(hart, &cursor);
-  if (high.exception)
-    return trap_exception(high.cause, high.tval);
-
   /* Fetch faults take priority over an unsupported instruction length.
    * Sstvala reports the first ILEN bits in that case. */
-  const uint32_t raw = low.data | (high.data << 16);
   if ((raw & 0x1f) == 0x1f)
     return trap_exception(EXCP_ILLEGAL_INST, raw);
   *instr = (FetchedInstr){.raw = raw, .length = 4};

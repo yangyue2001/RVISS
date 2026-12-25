@@ -9,6 +9,7 @@
 #include <autoconf.h>
 
 #include "csr/priv-m/encoding.h"
+#include "fetch.h"
 #include "mmu.h"
 #include "mmu/encoding.h"
 #include "pmp.h"
@@ -136,28 +137,63 @@ TrapResult riscv_access_prepare(const CpuState *hart, vaddr_t addr, size_t len,
   return check;
 }
 
-MemResult riscv_ifetch16(const CpuState *hart, FetchCursor *cursor) {
-  Assert(hart && cursor, "riscv_ifetch16: missing hart or cursor");
-  const vaddr_t addr = cursor->addr;
+static MemResult ifetch_halfword(const MmuRequest *req, paddr_t pa) {
   MemTarget target;
   uint8_t bytes[2];
-  /* Only the translation may be reused. A different PMP entry or physical
-   * region can start at the second halfword, even on the same page. */
-  const MmuRequest req = mmu_request(hart, addr, kMemIFetch);
   const TrapResult check =
-      cursor->translated
-          ? mmu_prepare_physical(&req, cursor->next_pa, sizeof(bytes), kRamOnly,
-                                 &target)
-          : mmu_prepare_span(&req, sizeof(bytes), kRamOnly, &target);
+      mmu_prepare_physical(req, pa, sizeof(bytes), kRamOnly, &target);
   if (check.exception)
     return mem_result_fault(check.cause, check.tval);
   if (!mem_target_read(&target, bytes))
-    return mem_result_fault(EXCP_INST_ACCESS_FAULT, vaddr_bits(addr));
-
-  cursor->addr = vaddr_add(addr, sizeof(bytes));
-  cursor->translated = !vaddr_aligned(cursor->addr, RISCV_PAGE_SIZE);
-  cursor->next_pa = paddr_add(mem_target_paddr(&target), sizeof(bytes));
+    return mem_result_fault(EXCP_INST_ACCESS_FAULT, vaddr_bits(req->vaddr));
   return mem_result_data(load_le_word(bytes, sizeof(bytes)));
+}
+
+static MemResult ifetch_split(MmuRequest req, paddr_t pa) {
+  const MemResult low = ifetch_halfword(&req, pa);
+  if (low.exception || riscv_is_compressed(low.data))
+    return low;
+
+  /* Reuse only the translation, and only within the same page. */
+  req.vaddr = vaddr_add(req.vaddr, 2);
+  if (vaddr_aligned(req.vaddr, RISCV_PAGE_SIZE)) {
+    const MmuResult translated = riscv_mmu_translate(&req);
+    if (translated.exception)
+      return mem_result_fault(translated.cause, translated.tval);
+    pa = translated.paddr;
+  } else {
+    pa = paddr_add(pa, 2);
+  }
+  const MemResult high = ifetch_halfword(&req, pa);
+  if (high.exception)
+    return high;
+  return mem_result_data(low.data | (high.data << 16));
+}
+
+MemResult riscv_ifetch(const CpuState *hart, vaddr_t pc) {
+  Assert(hart != NULL, "riscv_ifetch: missing hart");
+  if (!vaddr_aligned(pc, 2))
+    return mem_result_fault(EXCP_INST_ADDR_MIS, vaddr_bits(pc));
+  const MmuRequest req = mmu_request(hart, pc, kMemIFetch);
+  const MmuResult translated = riscv_mmu_translate(&req);
+  if (translated.exception)
+    return mem_result_fault(translated.cause, translated.tval);
+
+  /* A failed four-byte probe is not a fault: the second halfword may be
+   * unnecessary or independently executable under a different PMP entry. */
+  const paddr_t pa = translated.paddr;
+#ifdef CONFIG_RV_SVPBMT
+  if (translated.pbmt != kPbmtPma)
+    return ifetch_split(req, pa);
+#endif
+  MemTarget target;
+  if (page_remaining(pc) >= 4 &&
+      !mmu_prepare_physical(&req, pa, 4, kRamOnly, &target).exception) {
+    const uint8_t *bytes = mem_target_read_view(&target);
+    if (bytes)
+      return mem_result_data(load_le_word(bytes, 4));
+  }
+  return ifetch_split(req, pa);
 }
 
 static MemResult transfer(const MemTarget *target, vaddr_t addr,

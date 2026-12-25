@@ -21,15 +21,9 @@ typedef struct {
   };
 } MemResult;
 
-/* Start at {.addr = pc} for each instruction. Only the access layer advances
- * the cursor and decides whether the next halfword needs translation. */
-typedef struct {
-  vaddr_t addr;
-  paddr_t next_pa;
-  bool translated;
-} FetchCursor;
-
-MemResult riscv_ifetch16(const CpuState *hart, FetchCursor *cursor);
+/* The low halfword is always valid on success. For a compressed instruction
+ * any bits above it are lookahead and must be discarded. */
+MemResult riscv_ifetch(const CpuState *hart, vaddr_t pc);
 
 MemResult riscv_load(const CpuState *hart, vaddr_t addr, size_t len);
 MemResult riscv_store(const CpuState *hart, vaddr_t addr, size_t len,

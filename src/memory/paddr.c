@@ -25,9 +25,9 @@ bool paddr_prepare(paddr_t addr, size_t len, MemTarget *target) {
 inline bool mem_target_read(const MemTarget *target, uint8_t *dst) {
   Assert(dst != NULL, "mem_target_read: missing destination buffer");
   const MemObject *obj = mem_target_object(target);
-  const uint8_t *ram = target->region->direct_ram;
-  if (ram) {
-    ram_copy(dst, ram + target->offset, target->len);
+  const uint8_t *bytes = mem_target_read_view(target);
+  if (bytes) {
+    ram_copy(dst, bytes, target->len);
     return true;
   }
   return obj->read && obj->read(obj->ctx, target->offset, target->len, dst);
