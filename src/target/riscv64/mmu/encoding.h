@@ -30,7 +30,6 @@
 #define PTE_G (UINT64_C(1) << 5)
 #define PTE_A (UINT64_C(1) << 6)
 #define PTE_D (UINT64_C(1) << 7)
-#define PTE_PERMISSIONS (PTE_R | PTE_W | PTE_X | PTE_U | PTE_A | PTE_D)
 #define PTE_RSW (UINT64_C(3) << 8)
 #define PTE_PPN (((UINT64_C(1) << RISCV_PPN_BITS) - 1) << RISCV_PTE_PPN_SHIFT)
 #define PTE_PBMT_SHIFT 61

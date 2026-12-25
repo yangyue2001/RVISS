@@ -33,12 +33,19 @@ static inline bool mem_target_writable(const MemTarget *target) {
   return mem_target_object(target)->write != NULL;
 }
 
-/* A read-only view of this span, or NULL if reads require a callback.
- * The view has the same lifetime as the prepared target. */
+/* Direct RAM views remain valid until the mapping or its callbacks change.
+ * NULL means the caller must go through the corresponding callback. */
 static inline const uint8_t *mem_target_read_view(const MemTarget *target) {
   Assert(target != NULL && target->region != NULL,
          "missing prepared memory target");
   const uint8_t *ram = target->region->direct_read;
+  return ram ? ram + target->offset : NULL;
+}
+
+static inline uint8_t *mem_target_write_view(const MemTarget *target) {
+  Assert(target != NULL && target->region != NULL,
+         "missing prepared memory target");
+  uint8_t *ram = target->region->direct_write;
   return ram ? ram + target->offset : NULL;
 }
 

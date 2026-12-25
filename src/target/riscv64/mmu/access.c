@@ -6,6 +6,7 @@
 
 #include "access.h"
 
+#include "host_tlb.h"
 #include "prepare.h"
 
 static inline MemResult mem_result_ok(void) { return (MemResult){0}; }
@@ -43,25 +44,29 @@ static bool valid_span(const MmuRequest *req, size_t len, AccessPolicy policy) {
          (policy == kAtomicReadWrite && req->type == kMemWrite);
 }
 
-static inline TrapResult mmu_prepare_span(const MmuRequest *req, size_t len,
-                                          AccessPolicy policy,
-                                          MemTarget *target) {
+/* Keep the translation attributes for a possible scalar HostTLB fill. */
+static inline MmuResult mmu_prepare_span(const MmuRequest *req, size_t len,
+                                         AccessPolicy policy,
+                                         MemTarget *target) {
   Assert(valid_span(req, len, policy), "invalid access span or policy");
   if (policy != kMisalignedScalar && !vaddr_aligned(req->vaddr, len))
-    return trap_exception(mem_misaligned_fault(req->type),
-                          vaddr_bits(req->vaddr));
+    return mmu_result_fault(mem_misaligned_fault(req->type), req->vaddr);
 
   const MmuResult translated = riscv_mmu_translate(req);
   if (translated.exception)
-    return trap_exception(translated.cause, translated.tval);
+    return translated;
 
 #ifdef CONFIG_RV_SVPBMT
   /* LR/SC requires reservable RAM but does not use the AMO policy. */
   if ((policy == kAtomicReadWrite && translated.pbmt != kPbmtPma) ||
       (policy == kMisalignedScalar && translated.pbmt == kPbmtIo))
-    return trap_exception(mem_access_fault(req->type), vaddr_bits(req->vaddr));
+    return mmu_result_fault(mem_access_fault(req->type), req->vaddr);
 #endif
-  return mmu_prepare_physical(req, translated.paddr, len, policy, target);
+  const TrapResult check =
+      mmu_prepare_physical(req, translated.paddr, len, policy, target);
+  if (check.exception)
+    return mmu_result_fault(check.cause, req->vaddr);
+  return translated;
 }
 
 TrapResult riscv_access_prepare(CpuState *hart, vaddr_t addr, size_t len,
@@ -80,11 +85,12 @@ TrapResult riscv_access_prepare(CpuState *hart, vaddr_t addr, size_t len,
   Assert((unsigned)access < ARRLEN(rules), "invalid data operation");
   const MmuRequest req = mmu_request(hart, addr, rules[access].type);
   MemTarget resolved;
-  const TrapResult check =
+  const MmuResult check =
       mmu_prepare_span(&req, len, rules[access].policy, &resolved);
-  if (!check.exception)
-    *target = resolved;
-  return check;
+  if (check.exception)
+    return trap_exception(check.cause, check.tval);
+  *target = resolved;
+  return trap_none();
 }
 
 static MemResult transfer(const MemTarget *target, vaddr_t addr,
@@ -107,7 +113,7 @@ static MemResult access_cross_page(MmuRequest req, size_t len, word_t data,
                                    size_t first_len) {
   const vaddr_t addr = req.vaddr;
   MemTarget first, second;
-  TrapResult check =
+  MmuResult check =
       mmu_prepare_span(&req, first_len, kMisalignedScalar, &first);
   if (check.exception)
     return mem_result_fault(check.cause, check.tval);
@@ -126,12 +132,9 @@ static MemResult access_cross_page(MmuRequest req, size_t len, word_t data,
   return mem_result_data(low.data | (high.data << shift));
 }
 
-/* One scalar load or store, including any necessary page split. */
-static MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
-                                    MemAccessType type, word_t write_data) {
-  Assert(hart != NULL, "riscv_vaddr_access: missing hart");
-  Assert(guest_len_ok(len), "riscv_vaddr_access: length must be 1, 2, 4 or 8");
-
+/* Handle misses and all misaligned accesses, including page splits. */
+static MemResult access_slow(CpuState *hart, vaddr_t addr, size_t len,
+                             MemAccessType type, word_t write_data) {
   const MmuRequest req = mmu_request(hart, addr, type);
   AccessPolicy policy = kAllowMmio;
   if (load_store_misaligned_native() && !vaddr_aligned(addr, len)) {
@@ -142,16 +145,44 @@ static MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr, size_t len,
   }
 
   MemTarget target;
-  const TrapResult check = mmu_prepare_span(&req, len, policy, &target);
-  if (check.exception)
-    return mem_result_fault(check.cause, check.tval);
+  const MmuResult translated = mmu_prepare_span(&req, len, policy, &target);
+  if (translated.exception)
+    return mem_result_fault(translated.cause, translated.tval);
+#ifdef CONFIG_RV_SOFT_TLB
+  if (policy == kAllowMmio)
+    host_tlb_try_fill(&hart->runtime.tlb, &req, &translated, &target);
+#endif
   return transfer(&target, addr, type, write_data);
 }
 
-MemResult riscv_load(CpuState *hart, vaddr_t addr, size_t len) {
+static inline MemResult riscv_vaddr_access(CpuState *hart, vaddr_t addr,
+                                           size_t len, MemAccessType type,
+                                           word_t write_data) {
+  Assert(hart != NULL, "riscv_vaddr_access: missing hart");
+  Assert(guest_len_ok(len), "riscv_vaddr_access: length must be 1, 2, 4 or 8");
+#ifdef CONFIG_RV_SOFT_TLB
+  /* A naturally aligned scalar never spans two pages. Keep the probe local
+   * so a hit does not need to materialize a full request for the walker. */
+  if (vaddr_aligned(addr, len)) {
+    const MmuRequest req = mmu_request(hart, addr, type);
+    const HostTlbEntry *hit = host_tlb_lookup(&hart->runtime.tlb, &req);
+    if (hit) {
+      const size_t offset = vaddr_bits(addr) & (RISCV_PAGE_SIZE - 1);
+      if (type == kMemRead)
+        return mem_result_data(load_le_word(hit->read + offset, len));
+      store_le_word(hit->write + offset, len, write_data);
+      return mem_result_ok();
+    }
+  }
+#endif
+  return access_slow(hart, addr, len, type, write_data);
+}
+
+inline MemResult riscv_load(CpuState *hart, vaddr_t addr, size_t len) {
   return riscv_vaddr_access(hart, addr, len, kMemRead, 0);
 }
 
-MemResult riscv_store(CpuState *hart, vaddr_t addr, size_t len, word_t data) {
+inline MemResult riscv_store(CpuState *hart, vaddr_t addr, size_t len,
+                             word_t data) {
   return riscv_vaddr_access(hart, addr, len, kMemWrite, data);
 }

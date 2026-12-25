@@ -6,6 +6,7 @@
 
 #include "fetch.h"
 #include "encoding.h"
+#include "mmu/host_tlb.h"
 #include "mmu/prepare.h"
 
 static TrapResult fetch_halfword(const MmuRequest *req, paddr_t pa,
@@ -52,6 +53,18 @@ static TrapResult fetch_raw(CpuState *hart, vaddr_t pc, FetchedInstr *instr) {
   if (!vaddr_aligned(pc, 2))
     return trap_exception(EXCP_INST_ADDR_MIS, vaddr_bits(pc));
   const MmuRequest req = mmu_request(hart, pc, kMemIFetch);
+  const bool same_page = page_remaining(pc) >= 4;
+#ifdef CONFIG_RV_SOFT_TLB
+  if (same_page) {
+    const HostTlbEntry *hit = host_tlb_lookup(&hart->runtime.tlb, &req);
+    if (hit) {
+      const size_t offset = vaddr_bits(pc) & (RISCV_PAGE_SIZE - 1);
+      instr->raw = load_le_word(hit->read + offset, 4);
+      instr->cacheable = true;
+      return trap_none();
+    }
+  }
+#endif
   const MmuResult translated = riscv_mmu_translate(&req);
   if (translated.exception)
     return trap_exception(translated.cause, translated.tval);
@@ -59,15 +72,14 @@ static TrapResult fetch_raw(CpuState *hart, vaddr_t pc, FetchedInstr *instr) {
   /* A failed four-byte probe is not a fault: the second halfword may be
    * unnecessary or independently executable under a different PMP entry. */
   const paddr_t pa = translated.paddr;
-#ifdef CONFIG_RV_SVPBMT
-  if (translated.pbmt != kPbmtPma)
-    return fetch_split(req, pa, &instr->raw);
-#endif
   MemTarget target;
-  if (page_remaining(pc) >= 4 &&
+  if (same_page && mmu_default_memory_type(&translated) &&
       !mmu_prepare_physical(&req, pa, 4, kRamOnly, &target).exception) {
     const uint8_t *bytes = mem_target_read_view(&target);
     if (bytes) {
+#ifdef CONFIG_RV_SOFT_TLB
+      host_tlb_try_fill(&hart->runtime.tlb, &req, &translated, &target);
+#endif
       instr->raw = load_le_word(bytes, 4);
       instr->cacheable = true;
       return trap_none();

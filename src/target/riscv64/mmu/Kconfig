@@ -5,10 +5,12 @@
 menu "Address translation, memory protection and access"
 
 config RV_SOFT_TLB
-	bool "Cache address translations per hart"
+	bool "Cache checked RAM pages per hart"
 	default y
 	help
-	  Cache successful page walks for instruction and data accesses.
+	  Cache direct host RAM views separately for fetches, loads and stores.
+	  The entire 4 KiB page must pass the checks for that access type.
+	  Uses about 132 KiB per hart on 64-bit hosts.
 	  Disable to walk the page tables on every paged access.
 
 config RV_INSN_CACHE

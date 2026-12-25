@@ -42,9 +42,9 @@ bool mem_target_peek(const MemTarget *target, uint8_t *dst) {
 inline bool mem_target_write(const MemTarget *target, const uint8_t *src) {
   Assert(src != NULL, "mem_target_write: missing source buffer");
   const MemObject *obj = mem_target_object(target);
-  uint8_t *ram = target->region->direct_write;
+  uint8_t *ram = mem_target_write_view(target);
   if (ram) {
-    ram_copy(ram + target->offset, src, target->len);
+    ram_copy(ram, src, target->len);
     return true;
   }
   return obj->write && obj->write(obj->ctx, target->offset, target->len, src);

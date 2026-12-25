@@ -101,7 +101,7 @@ typedef struct {
 CpuFeatures cpu_features(void);
 void cpu_reset(CpuState *hart, word_t hart_id, vaddr_t reset_pc);
 /* Rebuild before resuming after direct changes to arch, executable memory,
- * page tables or mappings outside normal guest execution.
+ * page tables, memory mappings or their callbacks outside guest execution.
  * Does not modify arch, the platform inputs or the WFI wait flag. */
 void cpu_rebuild_runtime(CpuState *hart);
 const char *cpu_priv_name(Priv priv);

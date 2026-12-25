@@ -10,16 +10,21 @@
 #include <autoconf.h>
 
 #ifdef CONFIG_RV_SOFT_TLB
-#include <cpu/page_mapping.h>
+#include <stdint.h>
 
 typedef struct {
-  uint64_t tag; /* VPN + 1; zero denotes an empty slot. */
-  PageMapping mapping;
-} RiscvTlbEntry;
+  uint64_t tag; /* Virtual page and access context. Zero is invalid. */
+  union {
+    const uint8_t *read; /* Instruction or load. */
+    uint8_t *write;
+  };
+} HostTlbEntry;
 
 typedef struct {
-  RiscvTlbEntry instruction[256];
-  RiscvTlbEntry data[1024];
+  uint8_t generation;
+  HostTlbEntry instruction[256];
+  HostTlbEntry load[4096];
+  HostTlbEntry store[4096];
 } RiscvTlbState;
 #endif
 

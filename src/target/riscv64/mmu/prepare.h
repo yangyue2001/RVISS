@@ -19,7 +19,7 @@ typedef enum {
   kAtomicReadWrite,
 } AccessPolicy;
 
-static inline MmuRequest mmu_request(CpuState *hart, vaddr_t vaddr,
+static inline MmuRequest mmu_request(const CpuState *hart, vaddr_t vaddr,
                                      MemAccessType type) {
   Assert(type == kMemIFetch || type == kMemRead || type == kMemWrite,
          "invalid access type");
@@ -29,9 +29,6 @@ static inline MmuRequest mmu_request(CpuState *hart, vaddr_t vaddr,
       .type = type,
       .privilege = arch->priv,
       .satp = arch->csr.satp,
-#ifdef CONFIG_RV_SOFT_TLB
-      .tlb = &hart->runtime.tlb,
-#endif
 #ifdef CONFIG_RV_SVPBMT
       .pbmte = (arch->csr.menvcfg & MENVCFG_PBMTE) != 0,
 #endif

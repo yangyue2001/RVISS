@@ -12,7 +12,14 @@
 #include "mmu/encoding.h"
 #include <autoconf.h>
 #include <cpu/cpu.h>
-#include <cpu/page_mapping.h>
+
+#ifdef CONFIG_RV_SVPBMT
+typedef enum {
+  kPbmtPma = 0, /* No override, including Bare. */
+  kPbmtNc = 1,
+  kPbmtIo = 2,
+} Pbmt;
+#endif
 
 /* The caller supplies the issuing hart's translation state and effective
  * privilege, including MPRV for data accesses. The walker uses PMP only
@@ -28,9 +35,6 @@ typedef struct {
   bool pbmte;
 #endif
   const PmpTable *pmp;
-#ifdef CONFIG_RV_SOFT_TLB
-  RiscvTlbState *tlb;
-#endif
 } MmuRequest;
 
 /* Success carries a physical address and its attributes. On failure only
@@ -48,6 +52,15 @@ typedef struct {
     word_t tval;
   };
 } MmuResult;
+
+static inline bool mmu_default_memory_type(const MmuResult *result) {
+#ifdef CONFIG_RV_SVPBMT
+  return result->pbmt == kPbmtPma;
+#else
+  (void)result;
+  return true;
+#endif
+}
 
 static inline MmuResult mmu_result_paddr(paddr_t paddr) {
   return (MmuResult){.paddr = paddr};

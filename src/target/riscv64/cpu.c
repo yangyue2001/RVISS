@@ -27,7 +27,11 @@ void riscv_flush_instructions(CpuState *hart) {
 
 #ifdef CONFIG_RV_SOFT_TLB
 void riscv_flush_translations(CpuState *hart) {
-  memset(&hart->runtime.tlb, 0, sizeof(hart->runtime.tlb));
+  RiscvTlbState *tlb = &hart->runtime.tlb;
+  if (++tlb->generation == 0) {
+    memset(tlb, 0, sizeof(*tlb));
+    tlb->generation = 1;
+  }
   riscv_flush_instructions(hart);
 }
 #endif
@@ -37,7 +41,7 @@ void cpu_reset(CpuState *hart, word_t hart_id, vaddr_t reset_pc) {
   riscv_decode_init();
 
   memset(hart, 0, sizeof(*hart));
-  riscv_flush_instructions(hart);
+  riscv_flush_translations(hart);
   hart->arch.pc = reset_pc;
   hart->arch.priv = PRV_M; /* RISC-V resets into M-mode. */
   csr_init(&hart->arch.csr, hart_id);

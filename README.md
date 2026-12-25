@@ -246,8 +246,8 @@ Supply time and interrupt levels through `hart->inputs` before calling
 
 The core keeps derived state in `hart->runtime`: PMP ranges, per-mode HPM
 masks, software TLBs and decoded instructions, each only when enabled.
-If a driver replaces `hart->arch` or edits executable memory, page tables
-or memory mappings after execution has started, call
+If a driver replaces `hart->arch` or edits executable memory, page tables,
+memory mappings or their callbacks after execution has started, call
 `cpu_rebuild_runtime(hart)` before resuming. This rebuilds the ranges and
 masks and invalidates the caches. Guest CSR writes maintain them automatically.
 Rebuild clients with the headers matching the core library.
@@ -258,12 +258,21 @@ RVISS resets in Bare mode (`satp.MODE=0`). Every build supports Sv39
 (`MODE=8`), independently of the Linux preset. `CONFIG_RV_SV48` adds Sv48
 (`MODE=9`). Writing an unsupported mode leaves the entire `satp` unchanged.
 
-`CONFIG_RV_SOFT_TLB` is on by default. Each hart has two direct-mapped
-caches: 256 entries for instruction fetches and 1024 shared by loads and
-stores. A successful walk caches only the accessed 4 KiB page, including
-for superpages and Svnapot mappings. Hits still check current permissions
-and the final physical address. Disable this option to omit both TLBs and
-the decoded instruction cache and walk the page tables on every paged access.
+`CONFIG_RV_SOFT_TLB` is on by default. Each hart has a HostTLB with three
+direct-mapped banks: 256 entries for instruction fetches, 4096 for loads
+and 4096 for stores (about 132 KiB total on 64-bit hosts). A hit maps a
+virtual page directly to live host RAM. The tag checks the effective
+privilege and, for data, SUM and MXR. A load hit never grants write or
+execute permission.
+
+Only a full 4 KiB page with default memory attributes and direct RAM
+access can be cached, even for superpages or Svnapot. On a miss, RVISS
+checks translation and physical access permissions. If the requested
+bytes are accessible but the whole page is not, the access still succeeds
+without filling the HostTLB. MMIO, wrapped access directions, split
+fetches, misaligned data accesses, atomics and cache-block operations
+use the regular path. Disabling this option also disables the decoded
+instruction cache and makes every paged access walk the page tables.
 
 `CONFIG_RV_INSN_CACHE` defaults to on with the software TLB. Each hart
 has 4096 direct-mapped entries (about 192 KiB) keyed by virtual PC and
@@ -273,9 +282,9 @@ The handler still reads live registers. Only successful direct RAM fetches
 within one page with default memory attributes qualify. Split fetches and
 read callbacks always use the regular fetch path. After modifying code,
 guest software must execute `FENCE.I` before relying on the new instructions.
-This invalidates local decoded instructions without flushing the TLBs.
+This invalidates local decoded instructions without flushing the HostTLB.
 
-RVISS flushes both TLBs and decoded instructions on the local hart for
+RVISS invalidates all three banks and decoded instructions on the local hart for
 `SFENCE.VMA`, `SINVAL.VMA`, accepted `satp` writes, changes to stored PMP
 values, and changes to `menvcfg.PBMTE`. Ignored or unchanged PMP writes
 do not flush the caches. RVISS does not track ASIDs or snoop ordinary
