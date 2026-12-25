@@ -31,12 +31,32 @@ static bool ram_range_ok(const Ram *ram, size_t offset, size_t len) {
   return len && offset < ram->size && len <= ram->size - offset;
 }
 
+/* Constant sizes let the compiler inline common, possibly unaligned copies. */
+static inline void ram_copy(uint8_t *dst, const uint8_t *src, size_t len) {
+  switch (len) {
+  case 1:
+    memcpy(dst, src, 1);
+    break;
+  case 2:
+    memcpy(dst, src, 2);
+    break;
+  case 4:
+    memcpy(dst, src, 4);
+    break;
+  case 8:
+    memcpy(dst, src, 8);
+    break;
+  default:
+    memcpy(dst, src, len);
+  }
+}
+
 static bool ram_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
   const Ram *ram = ctx;
   Assert(dst != NULL, "null RAM read buffer");
   if (!ram_range_ok(ram, offset, len))
     return false;
-  memcpy(dst, ram->data + offset, len);
+  ram_copy(dst, ram->data + offset, len);
   return true;
 }
 
@@ -46,7 +66,7 @@ static bool ram_write(void *ctx, size_t offset, size_t len,
   Assert(src != NULL, "null RAM write buffer");
   if (!ram_range_ok(ram, offset, len))
     return false;
-  memcpy(ram->data + offset, src, len);
+  ram_copy(ram->data + offset, src, len);
   return true;
 }
 
