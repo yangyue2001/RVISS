@@ -15,7 +15,8 @@ typedef struct {
   size_t size;
 } Ram;
 
-/* Start with a zeroed instance. Remove its mappings before destroying it. */
+/* Start with a zeroed instance. Keep data and size stable while mapped;
+ * remove the mappings before destroying the RAM. */
 bool ram_init(Ram *ram, size_t size);
 void ram_destroy(Ram *ram);
 MemObject ram_object(Ram *ram);

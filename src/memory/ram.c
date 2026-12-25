@@ -4,9 +4,9 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include "ram_internal.h"
 #include <common/mapping.h>
 #include <memory/ram.h>
-#include <string.h>
 
 bool ram_init(Ram *ram, size_t size) {
   Assert(ram != NULL, "ram_init: missing RAM");
@@ -31,26 +31,6 @@ static bool ram_range_ok(const Ram *ram, size_t offset, size_t len) {
   return len && offset < ram->size && len <= ram->size - offset;
 }
 
-/* Constant sizes let the compiler inline common, possibly unaligned copies. */
-static inline void ram_copy(uint8_t *dst, const uint8_t *src, size_t len) {
-  switch (len) {
-  case 1:
-    memcpy(dst, src, 1);
-    break;
-  case 2:
-    memcpy(dst, src, 2);
-    break;
-  case 4:
-    memcpy(dst, src, 4);
-    break;
-  case 8:
-    memcpy(dst, src, 8);
-    break;
-  default:
-    memcpy(dst, src, len);
-  }
-}
-
 static bool ram_read(void *ctx, size_t offset, size_t len, uint8_t *dst) {
   const Ram *ram = ctx;
   Assert(dst != NULL, "null RAM read buffer");
@@ -68,6 +48,14 @@ static bool ram_write(void *ctx, size_t offset, size_t len,
     return false;
   ram_copy(ram->data + offset, src, len);
   return true;
+}
+
+uint8_t *ram_direct_data(const MemObject *object, size_t size) {
+  /* A prepared span is sufficient only if the entire mapping fits. */
+  if (object->read != ram_read || object->write != ram_write)
+    return NULL;
+  const Ram *ram = object->ctx;
+  return size <= ram->size ? ram->data : NULL;
 }
 
 MemObject ram_object(Ram *ram) {

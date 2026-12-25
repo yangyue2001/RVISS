@@ -4,6 +4,7 @@
  * SPDX-License-Identifier: MulanPSL-2.0
  */
 
+#include "ram_internal.h"
 #include <common.h>
 #include <common/log.h>
 #include <memory/region.h>
@@ -42,6 +43,7 @@ bool mem_region_add(paddr_t base, size_t size, PmaType pma,
       .size = size,
       .pma = pma,
       .object = *object,
+      .direct_ram = pma == PMA_MEMORY ? ram_direct_data(object, size) : NULL,
   };
 
   LogDevice("region %-9s [" FMT_PADDR ", " FMT_PADDR "]", object->name,
@@ -67,8 +69,11 @@ const MemRegion *mem_region_find(paddr_t addr, size_t len) {
 void mem_region_wrap(PmaType pma,
                      void (*wrap)(paddr_t base, MemObject *object)) {
   for (int i = 0; i < nr_regions; ++i) {
-    if (regions[i].pma == pma)
+    if (regions[i].pma == pma) {
+      /* Every access must pass through the installed observers. */
+      regions[i].direct_ram = NULL;
       wrap(regions[i].base, &regions[i].object);
+    }
   }
 }
 
